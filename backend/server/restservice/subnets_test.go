@@ -422,7 +422,7 @@ func TestGetSubnet4(t *testing.T) {
 	require.NotNil(t, ls.Pools[0].KeaConfigPoolParameters.Unknown)
 	require.IsType(t, map[string]any(nil), ls.Pools[0].KeaConfigPoolParameters.Unknown)
 	unknown := ls.Pools[0].KeaConfigPoolParameters.Unknown.(map[string]any)
-	require.Len(t, unknown, 13)
+	require.Len(t, unknown, 5)
 	require.Contains(t, unknown, "hostname-char-replacement")
 	require.Equal(t, "x", unknown["hostname-char-replacement"])
 	require.Contains(t, unknown, "hostname-char-set")
@@ -952,7 +952,7 @@ func TestGetSubnet6(t *testing.T) {
 	require.EqualValues(t, 7, poolParams.PoolID)
 	// Ensure that unknown parameters are returned.
 	require.NotNil(t, poolParams.Unknown)
-	require.Len(t, poolParams.Unknown, 13)
+	require.Len(t, poolParams.Unknown, 5)
 
 	// Validate the prefix delegation pools.
 	require.Len(t, ls.PrefixDelegationPools, 1)
@@ -968,8 +968,7 @@ func TestGetSubnet6(t *testing.T) {
 	poolParams = ls.PrefixDelegationPools[0].KeaConfigPoolParameters
 	require.Equal(t, "phones_server1", *poolParams.ClientClass)
 	require.Len(t, poolParams.RequireClientClasses, 1)
-	require.NotNil(t, poolParams.DdnsQualifyingSuffix)
-	require.Equal(t, "pool.example.com.", *poolParams.DdnsQualifyingSuffix)
+	require.Nil(t, poolParams.DdnsQualifyingSuffix)
 	require.EqualValues(t, 2, poolParams.PoolID)
 
 	// Ensure that unknown parameters are returned.
