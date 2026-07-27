@@ -677,6 +677,7 @@ any_system = true
 
 ### Define package versions
 # Golang-related
+
 gocover_cobertura_ver = 'v1.5.0'
 tparse_ver = 'v0.18.0'
 go_junit_report_ver = 'v2.1.0'
@@ -708,14 +709,10 @@ case OS
 when "macos"
     case ARCH
     when "amd64"
-        protoc_suffix = "osx-x86_64"
         golangcilint_suffix = "darwin-amd64"
-        goswagger_suffix = "darwin_amd64"
         shellcheck_suffix = "darwin.x86_64"
     when "arm64"
-        protoc_suffix = "osx-aarch_64"
         golangcilint_suffix = "darwin-arm64"
-        goswagger_suffix = "darwin_arm64"
         shellcheck_suffix = "darwin.aarch64"
         # Shellcheck has no binaries for Darwin ARM: https://github.com/koalaman/shellcheck/issues/2714
     end
@@ -724,14 +721,10 @@ when "macos"
 when "linux"
     case ARCH
     when "amd64"
-        protoc_suffix = "linux-x86_64"
         golangcilint_suffix = "linux-amd64"
-        goswagger_suffix = "linux_amd64"
         shellcheck_suffix = "linux.x86_64"
     when "arm64"
-        protoc_suffix = "linux-aarch_64"
         golangcilint_suffix = "linux-arm64"
-        goswagger_suffix = "linux_arm64"
         shellcheck_suffix = "linux.aarch64"
     end
 when "FreeBSD"
@@ -875,61 +868,27 @@ report_version(SYFT, label: "Syft", version_flag: "version",
                     version_pattern: /Version:\s+(\d+\.\d+(?:\.\d+)?)/,
                     missing_message: "Syft not found; SBOM generation will be skipped")
 
-GOSWAGGER = File.join(go_tools_dir, "goswagger")
-file GOSWAGGER => [WGET, GO, TAR, go_tools_dir] do
-    if OS != 'FreeBSD' && OS != "OpenBSD"
-        fetch_file "https://github.com/go-swagger/go-swagger/releases/download/#{goswagger_ver}/swagger_#{goswagger_suffix}", GOSWAGGER
-        sh "chmod", "u+x", GOSWAGGER
-    else
-        # GoSwagger lacks the packages for BSD-like systems then it must be
-        # built from sources.
-        goswagger_archive = "#{GOSWAGGER}.tar.gz"
-        goswagger_dir = "#{GOSWAGGER}-sources"
-        sh "mkdir", goswagger_dir
-        fetch_file "https://github.com/go-swagger/go-swagger/archive/refs/tags/#{goswagger_ver}.tar.gz", goswagger_archive
-        sh TAR, "-zxf", goswagger_archive, "-C", goswagger_dir
-        # We cannot use --strip-components because OpenBSD tar doesn't support it.
-        goswagger_dir = File.join(goswagger_dir, "go-swagger-#{goswagger_ver[1..-1]}") # Trim 'v' letter
-        goswagger_build_dir = File.join(goswagger_dir, "cmd", "swagger")
-        Dir.chdir(goswagger_build_dir) do
-            sh GO, "build", "-ldflags=-X 'github.com/go-swagger/go-swagger/cmd/swagger/commands.Version=#{goswagger_ver}'"
-        end
-        sh "mv", File.join(goswagger_build_dir, "swagger"), GOSWAGGER
-        sh "rm", "-rf", goswagger_dir
-        sh "rm", goswagger_archive
-    end
-
-    sh "touch", "-c", GOSWAGGER
-    sh GOSWAGGER, "version"
-end
-add_version_guard(GOSWAGGER, goswagger_ver)
-
-protoc = File.join(protoc_dir, "protoc")
-file protoc => [WGET, UNZIP, go_tools_dir] do
-    Dir.chdir(go_tools_dir) do
-        fetch_file "https://github.com/protocolbuffers/protobuf/releases/download/v#{protoc_ver}/protoc-#{protoc_ver}-#{protoc_suffix}.zip", "protoc.zip"
-        sh UNZIP, "-o", "-j", "protoc.zip", "bin/protoc"
-        sh "rm", "protoc.zip"
-    end
-    sh protoc, "--version"
-    sh "touch", "-c", protoc
-end
-PROTOC = require_manual_install_on(protoc, freebsd_system, openbsd_system)
-add_version_guard(PROTOC, protoc_ver)
+# protoc is only needed for Python gRPC stub generation (system tests).
+# Go gRPC stubs are generated via `go tool buf`.
+PROTOC = require_manual_install_on("protoc", any_system)
 
 PROTOC_GEN_GO = File.join(gobin, "protoc-gen-go")
-file PROTOC_GEN_GO => [GO] do
-    sh GO, "install", "google.golang.org/protobuf/cmd/protoc-gen-go@#{protoc_gen_go_ver}"
+file PROTOC_GEN_GO => [GO, gobin] do
+    Dir.chdir("backend") do
+        sh GO, "install", "google.golang.org/protobuf/cmd/protoc-gen-go"
+    end
     sh PROTOC_GEN_GO, "--version"
 end
-add_version_guard(PROTOC_GEN_GO, protoc_gen_go_ver)
+add_hash_guard(PROTOC_GEN_GO, "backend/go.mod")
 
 PROTOC_GEN_GO_GRPC = File.join(gobin, "protoc-gen-go-grpc")
-file PROTOC_GEN_GO_GRPC => [GO] do
-    sh GO, "install", "google.golang.org/grpc/cmd/protoc-gen-go-grpc@#{protoc_gen_go_grpc_ver}"
+file PROTOC_GEN_GO_GRPC => [GO, gobin] do
+    Dir.chdir("backend") do
+        sh GO, "install", "google.golang.org/grpc/cmd/protoc-gen-go-grpc"
+    end
     sh PROTOC_GEN_GO_GRPC, "--version"
 end
-add_version_guard(PROTOC_GEN_GO_GRPC, protoc_gen_go_grpc_ver)
+add_hash_guard(PROTOC_GEN_GO_GRPC, "backend/go.mod")
 
 golangcilint = File.join(go_tools_dir, "golangci-lint")
 file golangcilint => [WGET, GO, TAR, go_tools_dir] do
