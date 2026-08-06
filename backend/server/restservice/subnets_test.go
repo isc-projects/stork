@@ -404,6 +404,8 @@ func TestGetSubnet4(t *testing.T) {
 	require.Len(t, ls.Pools[0].KeaConfigPoolParameters.RequireClientClasses, 1)
 	require.Len(t, ls.Pools[0].KeaConfigPoolParameters.EvaluateAdditionalClasses, 1)
 	require.EqualValues(t, "early", ls.Pools[0].KeaConfigPoolParameters.EvaluateAdditionalClasses[0])
+	require.NotNil(t, ls.Pools[0].KeaConfigPoolParameters.DdnsQualifyingSuffix)
+	require.Equal(t, "pool.example.com.", *ls.Pools[0].KeaConfigPoolParameters.DdnsQualifyingSuffix)
 	require.Len(t, ls.Pools[0].KeaConfigPoolParameters.Options, 1)
 	require.False(t, ls.Pools[0].KeaConfigPoolParameters.Options[0].AlwaysSend)
 	require.EqualValues(t, 3, ls.Pools[0].KeaConfigPoolParameters.Options[0].Code)
@@ -420,7 +422,7 @@ func TestGetSubnet4(t *testing.T) {
 	require.NotNil(t, ls.Pools[0].KeaConfigPoolParameters.Unknown)
 	require.IsType(t, map[string]any(nil), ls.Pools[0].KeaConfigPoolParameters.Unknown)
 	unknown := ls.Pools[0].KeaConfigPoolParameters.Unknown.(map[string]any)
-	require.Len(t, unknown, 14)
+	require.Len(t, unknown, 13)
 	require.Contains(t, unknown, "hostname-char-replacement")
 	require.Equal(t, "x", unknown["hostname-char-replacement"])
 	require.Contains(t, unknown, "hostname-char-set")
@@ -945,10 +947,12 @@ func TestGetSubnet6(t *testing.T) {
 	poolParams := ls.Pools[0].KeaConfigPoolParameters
 	require.Equal(t, "phones_server1", *poolParams.ClientClass)
 	require.Len(t, poolParams.RequireClientClasses, 1)
+	require.NotNil(t, poolParams.DdnsQualifyingSuffix)
+	require.Equal(t, "pool.example.com.", *poolParams.DdnsQualifyingSuffix)
 	require.EqualValues(t, 7, poolParams.PoolID)
 	// Ensure that unknown parameters are returned.
 	require.NotNil(t, poolParams.Unknown)
-	require.Len(t, poolParams.Unknown, 14)
+	require.Len(t, poolParams.Unknown, 13)
 
 	// Validate the prefix delegation pools.
 	require.Len(t, ls.PrefixDelegationPools, 1)
@@ -964,6 +968,8 @@ func TestGetSubnet6(t *testing.T) {
 	poolParams = ls.PrefixDelegationPools[0].KeaConfigPoolParameters
 	require.Equal(t, "phones_server1", *poolParams.ClientClass)
 	require.Len(t, poolParams.RequireClientClasses, 1)
+	require.NotNil(t, poolParams.DdnsQualifyingSuffix)
+	require.Equal(t, "pool.example.com.", *poolParams.DdnsQualifyingSuffix)
 	require.EqualValues(t, 2, poolParams.PoolID)
 
 	// Ensure that unknown parameters are returned.
@@ -1414,6 +1420,9 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 									ClientClass:          storkutil.Ptr("foo"),
 									RequireClientClasses: []string{"foo", "bar"},
 								},
+								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
+									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+								},
 								DHCPOptions: models.DHCPOptions{
 									Options: []*models.DHCPOption{
 										{
@@ -1450,6 +1459,9 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
 									ClientClass:          storkutil.Ptr("foo"),
 									RequireClientClasses: []string{"foo", "bar"},
+								},
+								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
+									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
 								},
 								DHCPOptions: models.DHCPOptions{
 									Options: []*models.DHCPOption{
@@ -1506,6 +1518,7 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 									"pool": "192.0.2.10-192.0.2.20",
 									"client-class": "foo",
 									"require-client-classes": [ "foo", "bar" ],
+									"ddns-qualifying-suffix": "pool.example.org",
 									"option-data": [
 										{
 											"code": 3,
@@ -2457,6 +2470,9 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 								KeaConfigAssortedPoolParameters: models.KeaConfigAssortedPoolParameters{
 									PoolID: 1234,
 								},
+								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
+									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
 									ClientClass:               storkutil.Ptr("foo"),
 									ClientClasses:             []string{"foo", "bar"},
@@ -2506,6 +2522,9 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 							KeaConfigPoolParameters: &models.KeaConfigPoolParameters{
 								KeaConfigAssortedPoolParameters: models.KeaConfigAssortedPoolParameters{
 									PoolID: 1234,
+								},
+								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
+									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
 									ClientClass:               storkutil.Ptr("foo"),
@@ -2576,6 +2595,7 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 									"client-classes": [ "foo", "bar" ],
 									"evaluate-additional-classes": [ "foo", "bar" ],
 									"require-client-classes": [ "foo", "bar" ],
+									"ddns-qualifying-suffix": "pool.example.org",
 									"hostname-char-replacement": "x",
 									"hostname-char-set":         "[^A-Za-z0-9.-]",
 									"option-data": [
@@ -3554,6 +3574,9 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 								KeaConfigAssortedPoolParameters: models.KeaConfigAssortedPoolParameters{
 									PoolID: 2345,
 								},
+								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
+									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
 									ClientClass:               storkutil.Ptr("foo"),
 									ClientClasses:             []string{"foo", "bar"},
@@ -3600,6 +3623,9 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 							KeaConfigPoolParameters: &models.KeaConfigPoolParameters{
 								KeaConfigAssortedPoolParameters: models.KeaConfigAssortedPoolParameters{
 									PoolID: 2345,
+								},
+								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
+									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
 									ClientClass:               storkutil.Ptr("foo"),
@@ -3674,6 +3700,7 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 									"client-classes": [ "foo", "bar" ],
 									"evaluate-additional-classes": [ "foo", "bar" ],
 									"require-client-classes": [ "foo", "bar" ],
+									"ddns-qualifying-suffix": "pool.example.org",
 									"pool-id": 2345,
 									"option-data": [
 										{

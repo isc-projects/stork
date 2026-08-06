@@ -93,12 +93,14 @@ describe('SubnetSetFormService', () => {
             {
                 clientClass: 'foo',
                 clientClasses: ['foo', 'bar'],
+                ddnsQualifyingSuffix: 'pool1.example.org',
                 requireClientClasses: ['foo', 'bar'],
                 evaluateAdditionalClasses: ['baz'],
             },
             {
                 clientClass: 'bar',
                 clientClasses: ['foo', 'bar'],
+                ddnsQualifyingSuffix: 'pool2.example.org',
                 requireClientClasses: ['foo', 'bar'],
                 evaluateAdditionalClasses: ['baz'],
             },
@@ -133,6 +135,9 @@ describe('SubnetSetFormService', () => {
 
         fg = form.get('evaluateAdditionalClasses') as SharedParameterFormGroup<any>
         expect(fg).toBeFalsy()
+
+        fg = form.get('ddnsQualifyingSuffix') as SharedParameterFormGroup<any>
+        expect(fg).toBeFalsy()
     })
 
     it('should convert Kea pool parameters to a form group with client-classes and evaluate-additional-classes', () => {
@@ -140,12 +145,14 @@ describe('SubnetSetFormService', () => {
             {
                 clientClass: 'foo',
                 clientClasses: ['foo', 'bar'],
+                ddnsQualifyingSuffix: 'pool1.example.org',
                 requireClientClasses: ['foo', 'bar'],
                 evaluateAdditionalClasses: ['baz'],
             },
             {
                 clientClass: 'bar',
                 clientClasses: ['foo', 'bar'],
+                ddnsQualifyingSuffix: 'pool2.example.org',
                 requireClientClasses: ['foo', 'bar'],
                 evaluateAdditionalClasses: ['baz'],
             },
@@ -203,6 +210,18 @@ describe('SubnetSetFormService', () => {
             expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
             expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toEqual(['baz'])
             expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toEqual(['baz'])
+
+            fg = form.get('ddnsQualifyingSuffix') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('string')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBe('pool1.example.org')
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBe('pool2.example.org')
+            } else {
+                expect(fg).toBeFalsy()
+            }
         }
     })
 
@@ -219,6 +238,7 @@ describe('SubnetSetFormService', () => {
                                 clientClass: 'foo',
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
+                                ddnsQualifyingSuffix: 'pool.example.org',
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
@@ -252,6 +272,7 @@ describe('SubnetSetFormService', () => {
                                 clientClass: 'foo',
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
+                                ddnsQualifyingSuffix: 'pool.example.org',
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
@@ -312,6 +333,7 @@ describe('SubnetSetFormService', () => {
                                 clientClass: 'foo',
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
+                                ddnsQualifyingSuffix: 'pool.example.org',
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 unknown: {
@@ -372,6 +394,9 @@ describe('SubnetSetFormService', () => {
         expect(params.get('poolID.unlocked')?.value).toBeFalse()
         expect(params.get('poolID.values.0')?.value).toBe(50)
         expect(params.get('poolID.values.1')?.value).toBe(50)
+        expect(params.get('ddnsQualifyingSuffix.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsQualifyingSuffix.values.0')?.value).toBe('pool.example.org')
+        expect(params.get('ddnsQualifyingSuffix.values.1')?.value).toBe('pool.example.org')
 
         // Unknown pool parameters.
         const fr = params.get('unknown') as FormRecord<SharedParameterFormGroup<any>>
@@ -415,6 +440,9 @@ describe('SubnetSetFormService', () => {
         expect(params.get('poolID.unlocked')?.value).toBeTrue()
         expect(params.get('poolID.values.0')?.value).toBe(50)
         expect(params.get('poolID.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsQualifyingSuffix.unlocked')?.value).toBeTrue()
+        expect(params.get('ddnsQualifyingSuffix.values.0')?.value).toBe('pool.example.org')
+        expect(params.get('ddnsQualifyingSuffix.values.1')?.value).toBeFalsy()
 
         options = formArray.get('1.options.data') as UntypedFormArray
         expect(options.length).toBe(2)
@@ -464,6 +492,7 @@ describe('SubnetSetFormService', () => {
                                 clientClass: 'foo',
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
+                                ddnsQualifyingSuffix: 'pool1.example.org',
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
@@ -551,6 +580,7 @@ describe('SubnetSetFormService', () => {
                                 clientClass: 'foo',
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 80,
+                                ddnsQualifyingSuffix: 'pool2.example.org',
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 unknown: {
@@ -596,6 +626,7 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters).toBeTruthy()
         expect(pools[0].keaConfigPoolParameters.clientClass).toBe('foo')
         expect(pools[0].keaConfigPoolParameters.clientClasses).toEqual(['foo', 'bar'])
+        expect(pools[0].keaConfigPoolParameters.ddnsQualifyingSuffix).toBe('pool1.example.org')
         expect(pools[0].keaConfigPoolParameters.poolID).toBe(50)
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.evaluateAdditionalClasses).toEqual(['foo', 'bar'])
@@ -651,6 +682,7 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters).toBeTruthy()
         expect(pools[0].keaConfigPoolParameters.clientClass).toBe('foo')
         expect(pools[0].keaConfigPoolParameters.clientClasses).toEqual(['foo', 'bar'])
+        expect(pools[0].keaConfigPoolParameters.ddnsQualifyingSuffix).toBe('pool2.example.org')
         expect(pools[0].keaConfigPoolParameters.poolID).toBe(80)
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.evaluateAdditionalClasses).toEqual(['foo', 'bar'])
@@ -704,6 +736,7 @@ describe('SubnetSetFormService', () => {
                                 clientClass: 'foo',
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
+                                ddnsQualifyingSuffix: 'pool1.example.org',
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
@@ -797,6 +830,7 @@ describe('SubnetSetFormService', () => {
                                 clientClass: 'foo',
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
+                                ddnsQualifyingSuffix: 'pool2.example.org',
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 unknown: {
@@ -862,6 +896,9 @@ describe('SubnetSetFormService', () => {
         expect(params.get('poolID.unlocked')?.value).toBeFalse()
         expect(params.get('poolID.values.0')?.value).toBe(50)
         expect(params.get('poolID.values.1')?.value).toBe(50)
+        expect(params.get('ddnsQualifyingSuffix.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsQualifyingSuffix.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsQualifyingSuffix.values.1')?.value).toBeUndefined()
 
         // Unknown pool parameters.
         const fr = params.get('unknown') as FormRecord<SharedParameterFormGroup<any>>
@@ -904,6 +941,9 @@ describe('SubnetSetFormService', () => {
         expect(params.get('poolID.unlocked')?.value).toBeTrue()
         expect(params.get('poolID.values.0')?.value).toBe(60)
         expect(params.get('poolID.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsQualifyingSuffix.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsQualifyingSuffix.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsQualifyingSuffix.values.1')?.value).toBeUndefined()
 
         options = formArray.get('1.options.data') as UntypedFormArray
         expect(options.length).toBe(2)
@@ -966,6 +1006,7 @@ describe('SubnetSetFormService', () => {
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
                                 requireClientClasses: ['foo', 'bar'],
+                                ddnsQualifyingSuffix: 'pool1.example.org',
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
                                     {
@@ -1058,6 +1099,7 @@ describe('SubnetSetFormService', () => {
                                 clientClass: 'foo',
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
+                                ddnsQualifyingSuffix: 'pool2.example.org',
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 unknown: {
@@ -1094,7 +1136,7 @@ describe('SubnetSetFormService', () => {
             ],
         }
         const formArray = service.convertPrefixPoolsToForm(
-            ['2.7.0', '2.7.5'],
+            ['2.7.6', '3.0.0'],
             subnet,
             createDaemonGroupsFromSubnet(subnet)
         )
@@ -1111,6 +1153,7 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters).toBeTruthy()
         expect(pools[0].keaConfigPoolParameters.clientClass).toBe('foo')
         expect(pools[0].keaConfigPoolParameters.clientClasses).toEqual(['foo', 'bar'])
+        expect(pools[0].keaConfigPoolParameters.ddnsQualifyingSuffix).toBe('pool1.example.org')
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.evaluateAdditionalClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.options?.length).toBe(1)
@@ -1173,6 +1216,7 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters).toBeTruthy()
         expect(pools[0].keaConfigPoolParameters.clientClass).toBe('foo')
         expect(pools[0].keaConfigPoolParameters.clientClasses).toEqual(['foo', 'bar'])
+        expect(pools[0].keaConfigPoolParameters.ddnsQualifyingSuffix).toBe('pool2.example.org')
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.evaluateAdditionalClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.options).toEqual([])
@@ -1223,7 +1267,7 @@ describe('SubnetSetFormService', () => {
         expect(form.get('range.end')?.value).toBe('')
         const parameters = form.get('parameters') as FormGroup<KeaPoolParametersForm>
         expect(parameters).toBeTruthy()
-        expect(Object.keys(parameters.controls).length).toBe(6)
+        expect(Object.keys(parameters.controls).length).toBe(7)
         expect(form.get('options')).toBeTruthy()
         expect(parameters.get('unknown')).toBeTruthy()
     })

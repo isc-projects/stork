@@ -483,6 +483,9 @@ func TestCreateSubnet4(t *testing.T) {
 			EvaluateAdditionalClasses: []string{"bar"},
 			RequireClientClasses:      []string{"foo"},
 		},
+		DDNSParameters: keaconfig.DDNSParameters{
+			DDNSQualifyingSuffix: ptr("pool.example.org"),
+		},
 		PoolID: 7,
 	})
 	// Return DHCP options in the pool.
@@ -631,6 +634,7 @@ func TestCreateSubnet4(t *testing.T) {
 	require.Equal(t, "foo", subnet4.GetPools()[0].RequireClientClasses[0])
 	require.Len(t, subnet4.GetPools()[0].EvaluateAdditionalClasses, 1)
 	require.Equal(t, "bar", subnet4.GetPools()[0].EvaluateAdditionalClasses[0])
+	require.Equal(t, "pool.example.org", *subnet4.GetPools()[0].DDNSQualifyingSuffix)
 	require.Len(t, subnet4.GetPools()[0].OptionData, 1)
 	require.EqualValues(t, 6, subnet4.GetPools()[0].OptionData[0].Code)
 	require.Equal(t, "dhcp4", subnet4.GetPools()[0].OptionData[0].Space)
@@ -694,6 +698,9 @@ func TestCreateSubnet6(t *testing.T) {
 			EvaluateAdditionalClasses: []string{"bar"},
 			RequireClientClasses:      []string{"foo"},
 		},
+		DDNSParameters: keaconfig.DDNSParameters{
+			DDNSQualifyingSuffix: ptr("pool.example.org"),
+		},
 		PoolID: 7,
 	})
 	// Return DHCP options in the pool.
@@ -718,6 +725,9 @@ func TestCreateSubnet6(t *testing.T) {
 			ClientClasses:             []string{"bar"},
 			EvaluateAdditionalClasses: []string{"bar"},
 			RequireClientClasses:      []string{"foo"},
+		},
+		DDNSParameters: keaconfig.DDNSParameters{
+			DDNSQualifyingSuffix: ptr("pdpool.example.org"),
 		},
 		PoolID: 2,
 	})
@@ -858,6 +868,7 @@ func TestCreateSubnet6(t *testing.T) {
 	require.Equal(t, "foo", subnet6.GetPools()[0].RequireClientClasses[0])
 	require.Len(t, subnet6.GetPools()[0].EvaluateAdditionalClasses, 1)
 	require.Equal(t, "bar", subnet6.GetPools()[0].EvaluateAdditionalClasses[0])
+	require.Equal(t, "pool.example.org", *subnet6.GetPools()[0].DDNSQualifyingSuffix)
 	require.Len(t, subnet6.GetPools()[0].OptionData, 1)
 	require.EqualValues(t, 6, subnet6.GetPools()[0].OptionData[0].Code)
 	require.Equal(t, "dhcp6", subnet6.GetPools()[0].OptionData[0].Space)
@@ -874,6 +885,7 @@ func TestCreateSubnet6(t *testing.T) {
 	require.Equal(t, "foo", subnet6.GetPDPools()[0].RequireClientClasses[0])
 	require.Len(t, subnet6.GetPDPools()[0].EvaluateAdditionalClasses, 1)
 	require.Equal(t, "bar", subnet6.GetPDPools()[0].EvaluateAdditionalClasses[0])
+	require.Equal(t, "pdpool.example.org", *subnet6.GetPDPools()[0].DDNSQualifyingSuffix)
 	require.Len(t, subnet6.GetPDPools()[0].OptionData, 1)
 	require.EqualValues(t, 7, subnet6.GetPDPools()[0].OptionData[0].Code)
 	require.Equal(t, "dhcp6", subnet6.GetPDPools()[0].OptionData[0].Space)

@@ -282,12 +282,19 @@
         type: number
         format: int64
 
+  KeaConfigPoolDdnsParameters:
+    type: object
+    properties:
+      ddnsQualifyingSuffix:
+        type: string
+        x-nullable: true
 
   KeaConfigPoolParameters:
     type: object
     allOf:
       - $ref: '#/definitions/KeaConfigClientClassParameters'
       - $ref: '#/definitions/KeaConfigAssortedPoolParameters'
+      - $ref: '#/definitions/KeaConfigPoolDdnsParameters'
       - $ref: '#/definitions/DHCPOptions'
       - $ref: '#/definitions/KeaConfigUnknownParameters'
 

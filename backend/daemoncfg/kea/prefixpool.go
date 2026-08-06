@@ -24,6 +24,7 @@ type PDPoolKnownParameters struct {
 	PoolID            int64              `json:"pool-id,omitempty"`
 	OptionData        []SingleOptionData `json:"option-data,omitempty"`
 	ClientClassParameters
+	DDNSParameters
 }
 
 // Represents prefix delegation pool structure within Kea configuration.
@@ -77,6 +78,7 @@ func (p PDPool) GetPoolParameters() PoolParameters {
 	return PoolParameters{
 		PoolID:                p.PoolID,
 		ClientClassParameters: p.ClientClassParameters,
+		DDNSParameters:        p.DDNSParameters,
 		UnknownParameters:     p.UnknownParameters,
 	}
 }

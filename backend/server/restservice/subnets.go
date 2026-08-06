@@ -127,6 +127,9 @@ func (r *RestAPI) convertSubnetToRestAPI(sn *dbmodel.Subnet) *models.Subnet {
 					EvaluateAdditionalClasses: poolDetails.KeaParameters.EvaluateAdditionalClasses,
 					RequireClientClasses:      poolDetails.KeaParameters.RequireClientClasses,
 				},
+				KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
+					DdnsQualifyingSuffix: storkutil.NullifyEmptyString(poolDetails.KeaParameters.DDNSQualifyingSuffix),
+				},
 				KeaConfigUnknownParameters: models.KeaConfigUnknownParameters{
 					Unknown: poolDetails.KeaParameters.UnknownParameters,
 				},
@@ -159,6 +162,9 @@ func (r *RestAPI) convertSubnetToRestAPI(sn *dbmodel.Subnet) *models.Subnet {
 					ClientClasses:             prefixPoolDetails.KeaParameters.ClientClasses,
 					EvaluateAdditionalClasses: prefixPoolDetails.KeaParameters.EvaluateAdditionalClasses,
 					RequireClientClasses:      prefixPoolDetails.KeaParameters.RequireClientClasses,
+				},
+				KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
+					DdnsQualifyingSuffix: storkutil.NullifyEmptyString(prefixPoolDetails.KeaParameters.DDNSQualifyingSuffix),
 				},
 				KeaConfigUnknownParameters: models.KeaConfigUnknownParameters{
 					Unknown: prefixPoolDetails.KeaParameters.UnknownParameters,
@@ -343,6 +349,9 @@ func (r *RestAPI) convertSubnetFromRestAPI(restSubnet *models.Subnet) (*dbmodel.
 						EvaluateAdditionalClasses: poolDetails.KeaConfigPoolParameters.EvaluateAdditionalClasses,
 						RequireClientClasses:      poolDetails.KeaConfigPoolParameters.RequireClientClasses,
 					},
+					DDNSParameters: keaconfig.DDNSParameters{
+						DDNSQualifyingSuffix: storkutil.NullifyEmptyString(poolDetails.KeaConfigPoolParameters.DdnsQualifyingSuffix),
+					},
 					PoolID: poolDetails.KeaConfigPoolParameters.PoolID,
 				}
 				// Unknown pool parameters.
@@ -369,6 +378,9 @@ func (r *RestAPI) convertSubnetFromRestAPI(restSubnet *models.Subnet) (*dbmodel.
 						ClientClasses:             prefixPoolDetails.KeaConfigPoolParameters.ClientClasses,
 						EvaluateAdditionalClasses: prefixPoolDetails.KeaConfigPoolParameters.EvaluateAdditionalClasses,
 						RequireClientClasses:      prefixPoolDetails.KeaConfigPoolParameters.RequireClientClasses,
+					},
+					DDNSParameters: keaconfig.DDNSParameters{
+						DDNSQualifyingSuffix: storkutil.NullifyEmptyString(prefixPoolDetails.KeaConfigPoolParameters.DdnsQualifyingSuffix),
 					},
 					PoolID: prefixPoolDetails.KeaConfigPoolParameters.PoolID,
 				}

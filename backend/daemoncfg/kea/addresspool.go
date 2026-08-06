@@ -26,6 +26,7 @@ type AddressPool interface {
 // when they are implemented in Kea.
 type PoolParameters struct {
 	ClientClassParameters
+	DDNSParameters
 	PoolID            int64 `json:"pool-id,omitempty"`
 	UnknownParameters map[string]any
 }
@@ -36,6 +37,7 @@ type PoolKnownParameters struct {
 	PoolID     int64              `json:"pool-id,omitempty"`
 	OptionData []SingleOptionData `json:"option-data,omitempty"`
 	ClientClassParameters
+	DDNSParameters
 }
 
 // Represents an address pool structure within a Kea configuration.
@@ -105,6 +107,7 @@ func (p Pool) GetBoundaries() (net.IP, net.IP, error) {
 func (p Pool) GetPoolParameters() PoolParameters {
 	return PoolParameters{
 		ClientClassParameters: p.ClientClassParameters,
+		DDNSParameters:        p.DDNSParameters,
 		PoolID:                p.PoolID,
 		UnknownParameters:     p.UnknownParameters,
 	}

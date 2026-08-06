@@ -167,6 +167,9 @@ func TestAddressPoolGetParameters(t *testing.T) {
 				RequireClientClasses:      []string{"foo", "bar"},
 				EvaluateAdditionalClasses: []string{"baz"},
 			},
+			DDNSParameters: DDNSParameters{
+				DDNSQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+			},
 		},
 		UnknownParameters: map[string]any{
 			"foo": "bar",
@@ -183,6 +186,8 @@ func TestAddressPoolGetParameters(t *testing.T) {
 	require.Equal(t, "bar", params.RequireClientClasses[1])
 	require.Len(t, params.EvaluateAdditionalClasses, 1)
 	require.Equal(t, "baz", params.EvaluateAdditionalClasses[0])
+	require.NotNil(t, params.DDNSQualifyingSuffix)
+	require.Equal(t, "pool.example.org", *params.DDNSQualifyingSuffix)
 	require.EqualValues(t, 1234, params.PoolID)
 	require.NotNil(t, params.UnknownParameters)
 	require.Len(t, params.UnknownParameters, 1)
@@ -202,5 +207,6 @@ func TestAddressPoolGetNoParameters(t *testing.T) {
 	require.Empty(t, params.ClientClasses)
 	require.Empty(t, params.RequireClientClasses)
 	require.Empty(t, params.EvaluateAdditionalClasses)
+	require.Nil(t, params.DDNSQualifyingSuffix)
 	require.Zero(t, params.PoolID)
 }

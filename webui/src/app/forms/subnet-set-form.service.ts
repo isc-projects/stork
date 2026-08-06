@@ -73,6 +73,8 @@ export interface KeaPoolParametersForm {
     clientClass?: SharedParameterFormGroup<string>
     // New since Kea 2.7.4.
     clientClasses?: SharedParameterFormGroup<string[]>
+    // New since Kea 2.7.6.
+    ddnsQualifyingSuffix?: SharedParameterFormGroup<string>
     poolID?: SharedParameterFormGroup<number>
     // Deprecated since Kea 2.7.4.
     requireClientClasses?: SharedParameterFormGroup<string[]>
@@ -628,6 +630,18 @@ export class SubnetSetFormService {
                     versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.4') ? '2.7.4' : undefined,
                 },
                 parameters.map((params) => new FormControl<string[]>(params?.evaluateAdditionalClasses ?? []))
+            )
+        }
+        if (!keaVersionRange || gte(keaVersionRange[1], '2.7.6')) {
+            form.ddnsQualifyingSuffix = new SharedParameterFormGroup<string>(
+                {
+                    type: 'string',
+                    invalidText: 'Please specify a valid suffix.',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map(
+                    (params) => new FormControl<string>(params?.ddnsQualifyingSuffix ?? null, StorkValidators.fqdn)
+                )
             )
         }
         form.unknown = new FormRecord<SharedParameterFormGroup<any>>({})

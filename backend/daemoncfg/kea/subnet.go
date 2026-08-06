@@ -494,6 +494,7 @@ func CreateSubnet4(daemonID int64, lookup DHCPOptionDefinitionLookup, subnet Sub
 		keaPool.ClientClasses = params.ClientClasses
 		keaPool.RequireClientClasses = params.RequireClientClasses
 		keaPool.EvaluateAdditionalClasses = params.EvaluateAdditionalClasses
+		keaPool.DDNSQualifyingSuffix = params.DDNSQualifyingSuffix
 		keaPool.PoolID = params.PoolID
 		keaPool.UnknownParameters = params.UnknownParameters
 
@@ -577,6 +578,7 @@ func CreateSubnet6(daemonID int64, lookup DHCPOptionDefinitionLookup, subnet Sub
 		keaPool.ClientClasses = params.ClientClasses
 		keaPool.RequireClientClasses = params.RequireClientClasses
 		keaPool.EvaluateAdditionalClasses = params.EvaluateAdditionalClasses
+		keaPool.DDNSQualifyingSuffix = params.DDNSQualifyingSuffix
 		keaPool.PoolID = params.PoolID
 		keaPool.UnknownParameters = params.UnknownParameters
 
@@ -624,6 +626,7 @@ func CreateSubnet6(daemonID int64, lookup DHCPOptionDefinitionLookup, subnet Sub
 		keaPool.ClientClasses = params.ClientClasses
 		keaPool.RequireClientClasses = params.RequireClientClasses
 		keaPool.EvaluateAdditionalClasses = params.EvaluateAdditionalClasses
+		keaPool.DDNSQualifyingSuffix = params.DDNSQualifyingSuffix
 		keaPool.PoolID = params.PoolID
 		keaPool.UnknownParameters = params.UnknownParameters
 
