@@ -677,7 +677,6 @@ any_system = true
 
 ### Define package versions
 # Golang-related
-goswagger_ver = 'v0.36.6'
 # TODO: In case of a new release, check if the false-positive detection in
 # the "isInternalRun" function in "backend/server/configreview/dispatcher.go"
 # is observed. If it isn't, remove the gosec suppression.
