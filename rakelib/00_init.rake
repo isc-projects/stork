@@ -678,7 +678,6 @@ any_system = true
 ### Define package versions
 # Golang-related
 tparse_ver = 'v0.18.0'
-go_junit_report_ver = 'v2.1.0'
 go_live_pprof_ver = 'v1.0.9'
 dlv_ver = 'v1.26.3'
 gdlv_ver = 'v1.17.0'
@@ -907,13 +906,6 @@ file TPARSE => [GO] do
     sh TPARSE, "--version"
 end
 add_version_guard(TPARSE, tparse_ver)
-
-GO_JUNIT_REPORT = "#{gobin}/go-junit-report"
-file GO_JUNIT_REPORT => [GO] do
-    sh GO, "install", "github.com/jstemmer/go-junit-report/v2@#{go_junit_report_ver}"
-    sh GO_JUNIT_REPORT, "--version"
-end
-add_version_guard(GO_JUNIT_REPORT, go_junit_report_ver)
 
 DLV = File.join(gobin, "dlv")
 file DLV => [GO] do

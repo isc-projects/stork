@@ -138,6 +138,7 @@ require (
 	github.com/invopop/jsonschema v0.14.0 // indirect
 	github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
+	github.com/jstemmer/go-junit-report/v2 v2.1.0 // indirect
 	github.com/kevinburke/ssh_config v1.6.0 // indirect
 	github.com/klauspost/compress v1.20.3 // indirect
 	github.com/klauspost/cpuid/v2 v2.3.0 // indirect
@@ -214,6 +215,7 @@ tool (
 	github.com/boumenot/gocover-cobertura
 	github.com/go-swagger/go-swagger/cmd/swagger
 	github.com/goreleaser/nfpm/v2/cmd/nfpm
+	github.com/jstemmer/go-junit-report/v2
 	go.uber.org/mock/mockgen
 	golang.org/x/vuln/cmd/govulncheck
 	google.golang.org/grpc/cmd/protoc-gen-go-grpc
