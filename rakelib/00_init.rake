@@ -677,8 +677,6 @@ any_system = true
 
 ### Define package versions
 # Golang-related
-dlv_ver = 'v1.26.3'
-gdlv_ver = 'v1.17.0'
 goswagger_ver = 'v0.36.6'
 # TODO: In case of a new release, check if the false-positive detection in
 # the "isInternalRun" function in "backend/server/configreview/dispatcher.go"
@@ -888,22 +886,6 @@ file shellcheck => [WGET, TAR, shellcheck_tools_dir] do
 end
 SHELLCHECK = require_manual_install_on(shellcheck, freebsd_system, openbsd_system)
 add_version_guard(SHELLCHECK, shellcheck_ver)
-
-DLV = File.join(gobin, "dlv")
-file DLV => [GO] do
-    sh GO, "install", "github.com/go-delve/delve/cmd/dlv@#{dlv_ver}"
-    sh DLV, "version"
-end
-add_version_guard(DLV, dlv_ver)
-
-GDLV = File.join(gobin, "gdlv")
-file GDLV => [GO] do
-    sh GO, "install", "github.com/aarzilli/gdlv@#{gdlv_ver}"
-    if !File.file?(GDLV)
-        fail
-    end
-end
-add_version_guard(GDLV, gdlv_ver)
 
 # Python version and requirements.
 begin
