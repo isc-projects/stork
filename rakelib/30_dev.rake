@@ -1048,12 +1048,14 @@ namespace :profile do
     end
 
     # Internal task to connect the live profiler to a Go binary.
-    task :go_app_live, [:host, :port] => [GOLIVEPPROF] do |t, args|
+    task :go_app_live, [:host, :port] => [GO] do |t, args|
         # Build URL
         url = "http://#{args.host}:#{args.port}/debug/pprof"
 
         puts "Profiling live on #{args.host}:#{args.port}..."
-        sh GOLIVEPPROF, url
+        Dir.chdir("backend") do
+            sh GO, "tool", "live-pprof", url
+        end
     end
 
     desc 'Run profiling on running Stork agent

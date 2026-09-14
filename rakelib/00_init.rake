@@ -677,7 +677,6 @@ any_system = true
 
 ### Define package versions
 # Golang-related
-go_live_pprof_ver = 'v1.0.9'
 dlv_ver = 'v1.26.3'
 gdlv_ver = 'v1.17.0'
 goswagger_ver = 'v0.36.6'
@@ -872,15 +871,6 @@ file golangcilint => [WGET, GO, TAR, go_tools_dir] do
 end
 GOLANGCILINT = require_manual_install_on(golangcilint, openbsd_system)
 add_version_guard(GOLANGCILINT, golangcilint_ver)
-
-GOLIVEPPROF = File.join(gobin, "live-pprof")
-file GOLIVEPPROF => [GO] do
-    sh GO, "install", "github.com/moderato-app/live-pprof@#{go_live_pprof_ver}"
-    if !File.file?(GOLIVEPPROF)
-        fail
-    end
-end
-add_version_guard(GOLIVEPPROF, go_live_pprof_ver)
 
 shellcheck = File.join(shellcheck_tools_dir, "shellcheck")
 file shellcheck => [WGET, TAR, shellcheck_tools_dir] do
