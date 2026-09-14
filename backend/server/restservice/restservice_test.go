@@ -29,8 +29,8 @@ type authenticationCalloutCarrier interface { //nolint:unused
 	hooks.CalloutCarrier
 }
 
-//go:generate mockgen -package=restservice -destination=authenticationcalloutsmock_test.go -source=../authdata/authdata.go isc.org/server/hookmanager AuthenticationMetadata
-//go:generate mockgen -package=restservice -destination=authenticationcalloutcarriermock_test.go -source=restservice_test.go -mock_names=authenticationCalloutCarrier=MockAuthenticationCalloutCarrier isc.org/server/hookmanager authenticationCalloutCarrier
+//go:generate go tool mockgen -package=restservice -destination=authenticationcalloutsmock_test.go -source=../authdata/authdata.go isc.org/server/hookmanager AuthenticationMetadata
+//go:generate go tool mockgen -package=restservice -destination=authenticationcalloutcarriermock_test.go -source=restservice_test.go -mock_names=authenticationCalloutCarrier=MockAuthenticationCalloutCarrier isc.org/server/hookmanager authenticationCalloutCarrier
 
 // Tests instantiating RestAPI.
 func TestNewRestAPI(t *testing.T) {

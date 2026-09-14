@@ -8,8 +8,8 @@ import (
 	storkutil "isc.org/stork/util"
 )
 
-//go:generate mockgen -package=keaconfig_test -destination=addresspoolmock_test.go isc.org/stork/daemoncfg/kea AddressPool
-//go:generate mockgen -package=keaconfig_test -destination=addresspoolaccessormock_test.go isc.org/stork/datamodel/dhcp AddressPoolAccessor
+//go:generate go tool mockgen -package=keaconfig_test -destination=addresspoolmock_test.go isc.org/stork/daemoncfg/kea AddressPool
+//go:generate go tool mockgen -package=keaconfig_test -destination=addresspoolaccessormock_test.go isc.org/stork/datamodel/dhcp AddressPoolAccessor
 
 // Test parsing a pool address range, ensuring that the whitespace
 // is removed between the lower bound and the upper bound.

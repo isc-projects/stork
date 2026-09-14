@@ -28,7 +28,7 @@ import (
 	"isc.org/stork/testutil"
 )
 
-//go:generate mockgen -package=dnsop -destination=connectedagentsmock_test.go -source=../agentcomm/agentcomm.go ConnectedAgents
+//go:generate go tool mockgen -package=dnsop -destination=connectedagentsmock_test.go -source=../agentcomm/agentcomm.go ConnectedAgents
 
 //go:embed testdata/valid-zone.json
 var validZoneData []byte

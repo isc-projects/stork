@@ -20,7 +20,7 @@ import (
 	storkutil "isc.org/stork/util"
 )
 
-//go:generate mockgen -package=kea -destination=connectedagentsmock_test.go -source=../../agentcomm/agentcomm.go ConnectedAgents
+//go:generate go tool mockgen -package=kea -destination=connectedagentsmock_test.go -source=../../agentcomm/agentcomm.go ConnectedAgents
 
 // Return a fake daemon that can be filtered by filterDaemons in the tests below.
 func mockFilterableDaemon(name daemonname.Name, id, machineID int64) *dbmodel.Daemon {

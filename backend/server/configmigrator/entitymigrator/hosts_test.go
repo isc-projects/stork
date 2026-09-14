@@ -20,9 +20,9 @@ import (
 	storkutil "isc.org/stork/util"
 )
 
-//go:generate mockgen -package=entitymigrator -destination=agentcommmock_test.go isc.org/stork/server/agentcomm ConnectedAgents
-//go:generate mockgen -package=entitymigrator -destination=daemonlockermock_test.go isc.org/stork/server/config DaemonLocker
-//go:generate mockgen -package=entitymigrator -destination=pausermock_test.go isc.org/stork/server/configmigrator/entitymigrator Pauser
+//go:generate go tool mockgen -package=entitymigrator -destination=agentcommmock_test.go isc.org/stork/server/agentcomm ConnectedAgents
+//go:generate go tool mockgen -package=entitymigrator -destination=daemonlockermock_test.go isc.org/stork/server/config DaemonLocker
+//go:generate go tool mockgen -package=entitymigrator -destination=pausermock_test.go isc.org/stork/server/configmigrator/entitymigrator Pauser
 
 // Test that the hosts are migrated and all errors are collected.
 func TestMigrate(t *testing.T) {

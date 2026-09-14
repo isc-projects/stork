@@ -212,6 +212,7 @@ require (
 tool (
 	github.com/go-swagger/go-swagger/cmd/swagger
 	github.com/goreleaser/nfpm/v2/cmd/nfpm
+	go.uber.org/mock/mockgen
 	golang.org/x/vuln/cmd/govulncheck
 	google.golang.org/grpc/cmd/protoc-gen-go-grpc
 	google.golang.org/protobuf/cmd/protoc-gen-go

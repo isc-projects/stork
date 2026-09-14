@@ -682,7 +682,6 @@ gocover_cobertura_ver = 'v1.5.0'
 tparse_ver = 'v0.18.0'
 go_junit_report_ver = 'v2.1.0'
 go_live_pprof_ver = 'v1.0.9'
-mockgen_ver = 'v0.6.0'
 dlv_ver = 'v1.26.3'
 gdlv_ver = 'v1.17.0'
 goswagger_ver = 'v0.36.6'
@@ -925,13 +924,6 @@ file GOCOVER_COBERTURA => [GO] do
         fail
     end
 end
-
-MOCKGEN = File.join(gobin, "mockgen")
-file MOCKGEN => [GO] do
-    sh GO, "install", "go.uber.org/mock/mockgen@#{mockgen_ver}"
-    sh MOCKGEN, "--version"
-end
-add_version_guard(MOCKGEN, mockgen_ver)
 
 DLV = File.join(gobin, "dlv")
 file DLV => [GO] do
