@@ -293,7 +293,7 @@ namespace :unittest do
         PRESERVE_COVERAGE - Do not remove the coverage file after the tests - default: false
         See "db:migrate" task for the database-related parameters
     '
-    task :backend => [GO, TPARSE, "db:remove_remaining", "db:migrate", "gen:backend:mocks"] + go_codebase do
+    task :backend => [GO, "db:remove_remaining", "db:migrate", "gen:backend:mocks"] + go_codebase do
         scope = ENV["SCOPE"] || "./..."
         benchmark = ENV["BENCHMARK"] || "false"
         short = ENV["SHORT"] || "false"
@@ -345,7 +345,7 @@ namespace :unittest do
             checked_pipeline(
                 [GO, "test", "-json", *opts, "-race", scope],
                 [GO, "tool", "go-junit-report", "-iocopy", "-out", "./junit.xml"],
-                [TPARSE, "-progress", *tparse_otps]
+                [GO, "tool", "tparse", "-progress", *tparse_otps]
             )
 
             if with_cov_tests
@@ -646,7 +646,7 @@ namespace :fuzz do
             checked_pipeline(
                 [GO, "test", "-run", "^$", "-json", *opts, "-race", scope],
                 [GO, "tool", "go-junit-report", "-iocopy", "-out", "./junit.xml"],
-                [TPARSE, "-progress", *tparse_otps]
+                [GO, "tool", "tparse", "-progress", *tparse_otps]
             )
         end
     end

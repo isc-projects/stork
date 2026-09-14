@@ -677,7 +677,6 @@ any_system = true
 
 ### Define package versions
 # Golang-related
-tparse_ver = 'v0.18.0'
 go_live_pprof_ver = 'v1.0.9'
 dlv_ver = 'v1.26.3'
 gdlv_ver = 'v1.17.0'
@@ -899,13 +898,6 @@ file shellcheck => [WGET, TAR, shellcheck_tools_dir] do
 end
 SHELLCHECK = require_manual_install_on(shellcheck, freebsd_system, openbsd_system)
 add_version_guard(SHELLCHECK, shellcheck_ver)
-
-TPARSE = "#{gobin}/tparse"
-file TPARSE => [GO] do
-    sh GO, "install", "github.com/mfridman/tparse@#{tparse_ver}"
-    sh TPARSE, "--version"
-end
-add_version_guard(TPARSE, tparse_ver)
 
 DLV = File.join(gobin, "dlv")
 file DLV => [GO] do
