@@ -765,7 +765,6 @@ directory shellcheck_tools_dir
 python_tools_dir = File.join(tools_dir, "python")
 pythonpath = File.join(python_tools_dir, "lib")
 pip_cache_dir = File.join(python_tools_dir, "pip_cache")
-protoc_dir = go_tools_dir
 
 # Environment variables
 ENV["PATH"] = "#{tools_dir}:#{ENV["PATH"]}"
@@ -867,28 +866,6 @@ SYFT = require_manual_install_on("syft", any_system)
 report_version(SYFT, label: "Syft", version_flag: "version",
                     version_pattern: /Version:\s+(\d+\.\d+(?:\.\d+)?)/,
                     missing_message: "Syft not found; SBOM generation will be skipped")
-
-# protoc is only needed for Python gRPC stub generation (system tests).
-# Go gRPC stubs are generated via `go tool buf`.
-PROTOC = require_manual_install_on("protoc", any_system)
-
-PROTOC_GEN_GO = File.join(gobin, "protoc-gen-go")
-file PROTOC_GEN_GO => [GO, gobin] do
-    Dir.chdir("backend") do
-        sh GO, "install", "google.golang.org/protobuf/cmd/protoc-gen-go"
-    end
-    sh PROTOC_GEN_GO, "--version"
-end
-add_hash_guard(PROTOC_GEN_GO, "backend/go.mod")
-
-PROTOC_GEN_GO_GRPC = File.join(gobin, "protoc-gen-go-grpc")
-file PROTOC_GEN_GO_GRPC => [GO, gobin] do
-    Dir.chdir("backend") do
-        sh GO, "install", "google.golang.org/grpc/cmd/protoc-gen-go-grpc"
-    end
-    sh PROTOC_GEN_GO_GRPC, "--version"
-end
-add_hash_guard(PROTOC_GEN_GO_GRPC, "backend/go.mod")
 
 golangcilint = File.join(go_tools_dir, "golangci-lint")
 file golangcilint => [WGET, GO, TAR, go_tools_dir] do

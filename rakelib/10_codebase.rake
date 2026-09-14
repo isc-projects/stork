@@ -192,7 +192,7 @@ CLEAN.append swagger_server_dir
 agent_proto_file = "backend/api/agent.proto"
 agent_pb_go_file = "backend/api/agent.pb.go"
 agent_grpc_pb_go_file = "backend/api/agent_grpc.pb.go"
-file agent_pb_go_file => [agent_proto_file, GO, PROTOC_GEN_GO, PROTOC_GEN_GO_GRPC] do
+file agent_pb_go_file => [agent_proto_file, GO] do
     Dir.chdir("backend/api") do
         sh GO, "tool", "buf", "generate"
     end
