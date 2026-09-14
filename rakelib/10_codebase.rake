@@ -194,6 +194,10 @@ agent_pb_go_file = "backend/api/agent.pb.go"
 agent_grpc_pb_go_file = "backend/api/agent_grpc.pb.go"
 file agent_pb_go_file => [agent_proto_file, GO] do
     Dir.chdir("backend/api") do
+        # Ensure that the plugins are installed.
+        sh GO, "tool", "protoc-gen-go-grpc", "--version"
+        sh GO, "tool", "protoc-gen-go", "--version"
+        # Generate the Protoc files.
         sh GO, "tool", "buf", "generate"
     end
 end
