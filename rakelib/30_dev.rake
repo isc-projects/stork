@@ -1108,25 +1108,25 @@ namespace :audit do
     end
 
     desc 'Check the backend security issues'
-    task :backend => [GOVULNCHECK] + go_codebase do
+    task :backend => [GO] + go_codebase do
         Dir.chdir("backend") do
             show_opts = ["version", "verbose"]
             if ENV["CI"] != "true"
                 show_opts.append "color"
             end
 
-            sh GOVULNCHECK, "--show", show_opts.join(","), "./..."
+            sh GO, "tool", "govulncheck", "--show", show_opts.join(","), "./..."
         end
     end
 
     desc 'Check the backend security issues (including testing codebase)'
-    task :backend_tests => [GOVULNCHECK, "gen:backend:mocks"] + go_codebase do
+    task :backend_tests => [GO, "gen:backend:mocks"] + go_codebase do
         Dir.chdir("backend") do
             show_opts = ["version"]
             if ENV["CI"] != "true"
                 show_opts.append "color"
             end
-            sh GOVULNCHECK, "--show", show_opts.join(","), "-test", "./..."
+            sh GO, "tool", "govulncheck", "--show", show_opts.join(","), "-test", "./..."
         end
     end
 
