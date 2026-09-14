@@ -177,23 +177,25 @@ agent_hooks = FileList["etc/hooks/**/isc-stork-agent.post*", "etc/hooks/**/isc-s
 agent_nfpm_config_file = "etc/dist/agent.yaml"
 
 AGENT_PACKAGE_STUB_FILE = File.join(pkgs_dir, "agent-built.pkg")
-file AGENT_PACKAGE_STUB_FILE => [
-    NFPM, agent_nfpm_config_file, agent_dist_dir, pkgs_dir, AGENT_BINARY_FILE
-] + agent_hooks do
+file AGENT_PACKAGE_STUB_FILE => [GO, agent_nfpm_config_file, agent_dist_dir, pkgs_dir] + agent_hooks do
     ENV["PKG_NAME"] = "agent"
     Rake::Task["clean:pkgs"].invoke()
 
     ENV["STORK_NFPM_VERSION"] = "#{STORK_VERSION}.#{TIMESTAMP}"
     ENV["STORK_NFPM_ARCH"] = get_target_go_arch()
 
-    sh NFPM, "package",
-        "--config", agent_nfpm_config_file,
-        "--packager", get_package_manager_type(),
-        "--target", pkgs_dir
+    agent_nfpm_config_file = File.expand_path(agent_nfpm_config_file)
+    pkgs_dir = File.expand_path(pkgs_dir)
+
+    Dir.chdir("backend") do
+        sh GO, "tool", "nfpm", "package",
+            "--config", agent_nfpm_config_file,
+            "--packager", get_package_manager_type(),
+            "--target", pkgs_dir
+    end
 
     package_path = get_last_package
     FileUtils.cp(agent_sbom_dist_file, "#{package_path}.spdx.json")
-
     sh "touch", AGENT_PACKAGE_STUB_FILE
 end
 
@@ -296,21 +298,24 @@ server_nfpm_config_file = "etc/dist/server.yaml"
 server_hook_ldap_transitional_nfpm_config_file = "etc/dist/server-hook-ldap-transitional.yaml"
 
 SERVER_PACKAGE_STUB_FILE = File.join(pkgs_dir, "server-built.pkg")
-file SERVER_PACKAGE_STUB_FILE => [
-    NFPM, server_nfpm_config_file, server_hook_ldap_transitional_nfpm_config_file,
-    server_dist_dir, pkgs_dir,
-    SERVER_BINARY_FILE, TOOL_BINARY_FILE, "webui/package.json", "webui/package-lock.json"
-] + server_hooks do
+file SERVER_PACKAGE_STUB_FILE => [GO, server_nfpm_config_file, server_hook_ldap_transitional_nfpm_config_file,
+    server_dist_dir, pkgs_dir] + server_hooks do
     ENV["PKG_NAME"] = "server"
     Rake::Task["clean:pkgs"].invoke()
 
     ENV["STORK_NFPM_VERSION"] = "#{STORK_VERSION}.#{TIMESTAMP}"
     ENV["STORK_NFPM_ARCH"] = get_target_go_arch()
 
-    sh NFPM, "package",
-        "--config", server_nfpm_config_file,
-        "--packager", get_package_manager_type(),
-        "--target", pkgs_dir
+    server_nfpm_config_file = File.expand_path(server_nfpm_config_file)
+    pkgs_dir = File.expand_path(pkgs_dir)
+
+    Dir.chdir("backend") do
+        sh GO, "tool",
+            "nfpm", "package",
+            "--config", server_nfpm_config_file,
+            "--packager", get_package_manager_type(),
+            "--target", pkgs_dir
+    end
 
     package_path = get_last_package
     FileUtils.cp(server_sbom_dist_file, "#{package_path}.spdx.json")
@@ -321,10 +326,13 @@ file SERVER_PACKAGE_STUB_FILE => [
     # etc/dist/server-hook-ldap-transitional.yaml) once it is no longer needed.
     if get_package_manager_type() == "deb" &&
             Gem::Version.new(STORK_VERSION) >= Gem::Version.new("2.7.0") # transitional package must not be built for versions < 2.7.0
-        sh NFPM, "package",
-            "--config", server_hook_ldap_transitional_nfpm_config_file,
-            "--packager", "deb",
-            "--target", pkgs_dir
+        server_hook_ldap_transitional_nfpm_config_file = File.expand_path(server_hook_ldap_transitional_nfpm_config_file)
+        Dir.chdir("backend") do
+            sh GO, "tool", "nfpm", "package",
+                "--config", server_hook_ldap_transitional_nfpm_config_file,
+                "--packager", "deb",
+                "--target", pkgs_dir
+        end
     end
 
     sh "touch", SERVER_PACKAGE_STUB_FILE

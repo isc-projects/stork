@@ -26,41 +26,41 @@ homepage: "https://stork.isc.org"
 license: "MPL 2.0"
 
 contents:
-- src: dist/agent/lib/systemd/system/isc-stork-agent.service
+- src: ../dist/agent/lib/systemd/system/isc-stork-agent.service
   dst: /lib/systemd/system/isc-stork-agent.service
   type: config
-- src: dist/agent/lib/hooks/
+- src: ../dist/agent/lib/hooks/
   dst: /usr/lib/stork-agent/hooks/
   type: dir
-- src: dist/agent/usr/bin/stork-agent
+- src: ../dist/agent/usr/bin/stork-agent
   dst: /usr/bin/stork-agent
-- src: dist/agent/usr/share/man/man8/stork-agent.8
+- src: ../dist/agent/usr/share/man/man8/stork-agent.8
   dst: /usr/share/man/man8/stork-agent.8
-- src: dist/agent/usr/share/doc/isc-stork-agent/sbom.spdx.json
+- src: ../dist/agent/usr/share/doc/isc-stork-agent/sbom.spdx.json
   dst: /usr/share/doc/isc-stork-agent/sbom.spdx.json
-- src: dist/agent/etc/stork/agent.env
+- src: ../dist/agent/etc/stork/agent.env
   dst: /etc/stork/agent.env
   type: config|noreplace
-- src: dist/agent/etc/stork/isc-stork-agent.initd
+- src: ../dist/agent/etc/stork/isc-stork-agent.initd
   dst: /etc/init.d/isc-stork-agent
   packager: apk
 
 overrides:
   deb:
     scripts:
-      preinstall:  etc/hooks/deb/isc-stork-agent.preinst
-      postinstall: etc/hooks/deb/isc-stork-agent.postinst
-      preremove:   etc/hooks/deb/isc-stork-agent.prerm
-      postremove:  etc/hooks/deb/isc-stork-agent.postrm
+      preinstall:  ../etc/hooks/deb/isc-stork-agent.preinst
+      postinstall: ../etc/hooks/deb/isc-stork-agent.postinst
+      preremove:   ../etc/hooks/deb/isc-stork-agent.prerm
+      postremove:  ../etc/hooks/deb/isc-stork-agent.postrm
   rpm:
     scripts:
-      preinstall:  etc/hooks/rpm/isc-stork-agent.preinst
-      postinstall: etc/hooks/rpm/isc-stork-agent.postinst
-      preremove:   etc/hooks/rpm/isc-stork-agent.prerm
-      postremove:  etc/hooks/rpm/isc-stork-agent.postrm
+      preinstall:  ../etc/hooks/rpm/isc-stork-agent.preinst
+      postinstall: ../etc/hooks/rpm/isc-stork-agent.postinst
+      preremove:   ../etc/hooks/rpm/isc-stork-agent.prerm
+      postremove:  ../etc/hooks/rpm/isc-stork-agent.postrm
   apk:
     scripts:
-      preinstall:  etc/hooks/apk/isc-stork-agent.preinst
-      postinstall: etc/hooks/apk/isc-stork-agent.postinst
-      preremove:   etc/hooks/apk/isc-stork-agent.prerm
-      postremove:  etc/hooks/apk/isc-stork-agent.postrm
+      preinstall:  ../etc/hooks/apk/isc-stork-agent.preinst
+      postinstall: ../etc/hooks/apk/isc-stork-agent.postinst
+      preremove:   ../etc/hooks/apk/isc-stork-agent.prerm
+      postremove:  ../etc/hooks/apk/isc-stork-agent.postrm

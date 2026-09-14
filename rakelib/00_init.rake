@@ -686,7 +686,6 @@ mockgen_ver = 'v0.6.0'
 dlv_ver = 'v1.26.3'
 gdlv_ver = 'v1.17.0'
 goswagger_ver = 'v0.36.6'
-nfpm_ver = 'v2.49.0'
 # TODO: In case of a new release, check if the false-positive detection in
 # the "isInternalRun" function in "backend/server/configreview/dispatcher.go"
 # is observed. If it isn't, remove the gosec suppression.
@@ -949,14 +948,6 @@ file GDLV => [GO] do
     end
 end
 add_version_guard(GDLV, gdlv_ver)
-
-NFPM = File.join(gobin, "nfpm")
-file NFPM => [GO] do
-    nfpm_major_ver = nfpm_ver.split('.')[0]
-    sh GO, "install", "github.com/goreleaser/nfpm/#{nfpm_major_ver}/cmd/nfpm@#{nfpm_ver}"
-    sh NFPM, "--version"
-end
-add_version_guard(NFPM, nfpm_ver)
 
 # Python version and requirements.
 begin

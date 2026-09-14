@@ -39,30 +39,30 @@ homepage: "https://stork.isc.org"
 license: "MPL 2.0"
 
 contents:
-- src: dist/server/etc/stork/server.env
+- src: ../dist/server/etc/stork/server.env
   dst: /etc/stork/server.env
   type: config|noreplace
-- src: dist/server/etc/stork/versions.json
+- src: ../dist/server/etc/stork/versions.json
   dst: /etc/stork/versions.json
   type: config
-- src: dist/server/lib/systemd/system/isc-stork-server.service
+- src: ../dist/server/lib/systemd/system/isc-stork-server.service
   dst: /lib/systemd/system/isc-stork-server.service
-- src: dist/server/lib/hooks
+- src: ../dist/server/lib/hooks
   dst: /usr/lib/stork-server/hooks
   type: dir
-- src: dist/server/usr/bin/stork-server
+- src: ../dist/server/usr/bin/stork-server
   dst: /usr/bin/stork-server
-- src: dist/server/usr/bin/stork-tool
+- src: ../dist/server/usr/bin/stork-tool
   dst: /usr/bin/stork-tool
-- src: dist/server/usr/share/man/man8/stork-server.8
+- src: ../dist/server/usr/share/man/man8/stork-server.8
   dst: /usr/share/man/man8/stork-server.8
-- src: dist/server/usr/share/man/man8/stork-tool.8
+- src: ../dist/server/usr/share/man/man8/stork-tool.8
   dst: /usr/share/man/man8/stork-tool.8
-- src: dist/server/usr/share/doc/isc-stork-server/sbom.spdx.json
+- src: ../dist/server/usr/share/doc/isc-stork-server/sbom.spdx.json
   dst: /usr/share/doc/isc-stork-server/sbom.spdx.json
-- src: dist/server/usr/share/stork
+- src: ../dist/server/usr/share/stork
   dst: /usr/share/stork
-- src: dist/server/etc/stork/isc-stork-server.initd
+- src: ../dist/server/etc/stork/isc-stork-server.initd
   dst: /etc/init.d/isc-stork-server
   packager: apk
 - dst: /usr/share/stork/www/assets/authentication-methods
@@ -73,20 +73,20 @@ contents:
 overrides:
   deb:
     scripts:
-      preinstall:  etc/hooks/deb/isc-stork-server.preinst
-      postinstall: etc/hooks/deb/isc-stork-server.postinst
-      preremove:   etc/hooks/deb/isc-stork-server.prerm
-      postremove:  etc/hooks/deb/isc-stork-server.postrm
+      preinstall:  ../etc/hooks/deb/isc-stork-server.preinst
+      postinstall: ../etc/hooks/deb/isc-stork-server.postinst
+      preremove:   ../etc/hooks/deb/isc-stork-server.prerm
+      postremove:  ../etc/hooks/deb/isc-stork-server.postrm
   rpm:
     provides:
     - isc-stork-server-hook-ldap = ${STORK_NFPM_VERSION}
     replaces:
     - isc-stork-server-hook-ldap < ${STORK_NFPM_VERSION}
     scripts:
-      preinstall:  etc/hooks/rpm/isc-stork-server.preinst
-      postinstall: etc/hooks/rpm/isc-stork-server.postinst
-      preremove:   etc/hooks/rpm/isc-stork-server.prerm
-      postremove:  etc/hooks/rpm/isc-stork-server.postrm
+      preinstall:  ../etc/hooks/rpm/isc-stork-server.preinst
+      postinstall: ../etc/hooks/rpm/isc-stork-server.postinst
+      preremove:   ../etc/hooks/rpm/isc-stork-server.prerm
+      postremove:  ../etc/hooks/rpm/isc-stork-server.postrm
   apk:
     provides:
     - isc-stork-server-hook-ldap=${STORK_NFPM_VERSION}
@@ -94,6 +94,6 @@ overrides:
     - isc-stork-server-hook-ldap
     conflicts: []
     scripts:
-      preinstall:  etc/hooks/apk/isc-stork-server.preinst
-      preremove:   etc/hooks/apk/isc-stork-server.prerm
-      postremove:  etc/hooks/apk/isc-stork-server.postrm
+      preinstall:  ../etc/hooks/apk/isc-stork-server.preinst
+      preremove:   ../etc/hooks/apk/isc-stork-server.prerm
+      postremove:  ../etc/hooks/apk/isc-stork-server.postrm
