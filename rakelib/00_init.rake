@@ -677,8 +677,6 @@ any_system = true
 
 ### Define package versions
 # Golang-related
-
-gocover_cobertura_ver = 'v1.5.0'
 tparse_ver = 'v0.18.0'
 go_junit_report_ver = 'v2.1.0'
 go_live_pprof_ver = 'v1.0.9'
@@ -916,14 +914,6 @@ file GO_JUNIT_REPORT => [GO] do
     sh GO_JUNIT_REPORT, "--version"
 end
 add_version_guard(GO_JUNIT_REPORT, go_junit_report_ver)
-
-GOCOVER_COBERTURA = "#{gobin}/gocover-cobertura"
-file GOCOVER_COBERTURA => [GO] do
-    sh GO, "install", "github.com/boumenot/gocover-cobertura@#{gocover_cobertura_ver}"
-    if !File.file?(GOCOVER_COBERTURA)
-        fail
-    end
-end
 
 DLV = File.join(gobin, "dlv")
 file DLV => [GO] do

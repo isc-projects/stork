@@ -293,7 +293,7 @@ namespace :unittest do
         PRESERVE_COVERAGE - Do not remove the coverage file after the tests - default: false
         See "db:migrate" task for the database-related parameters
     '
-    task :backend => [GO, TPARSE, GO_JUNIT_REPORT, GOCOVER_COBERTURA, "db:remove_remaining", "db:migrate", "gen:backend:mocks"] + go_codebase do
+    task :backend => [GO, TPARSE, GO_JUNIT_REPORT, "db:remove_remaining", "db:migrate", "gen:backend:mocks"] + go_codebase do
         scope = ENV["SCOPE"] || "./..."
         benchmark = ENV["BENCHMARK"] || "false"
         short = ENV["SHORT"] || "false"
@@ -352,7 +352,7 @@ namespace :unittest do
                 out, _ = Open3.capture2 GO, "tool", "cover", "-func=coverage.out"
 
                 # Convert the coverage to the Cobertura format.
-                Open3.pipeline_w(GOCOVER_COBERTURA, :out=>"coverage.cobertura.xml") do |i|
+                Open3.pipeline_w(GO, "tool", "gocover-cobertura", :out=>"coverage.cobertura.xml") do |i|
                     i.write File.read("coverage.out")
                 end
 
