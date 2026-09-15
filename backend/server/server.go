@@ -30,6 +30,11 @@ import (
 	"isc.org/stork/server/restservice"
 )
 
+// Merges the Swagger API definitions into a single file and then generates
+// the server code.
+//go:generate ../../api/merge.sh
+//go:generate go tool swagger generate server -m ./gen/models -s ./gen/restapi --exclude-main --name Stork --regenerate-configureapi --spec ../../api/swagger.yaml --template stratoscale
+
 // Global Stork Server state.
 type StorkServer struct {
 	DBSettings dbops.DatabaseSettings

@@ -748,6 +748,12 @@ lint_changelog:
   script:
     - rake lint:changelog
 
+lint_swagger:
+  <<: *checks_template
+  needs: [ ] # this job doesn't need cache, so it can start right away
+  script:
+    - rake lint:swagger
+
 lint_python_pylint:
   <<: *checks_template
   cache:
