@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	keadata "isc.org/stork/daemondata/kea"
 	"isc.org/stork/datamodel/daemonname"
@@ -218,7 +219,7 @@ func newLease6(record []string, cltt uint64, lifetime uint32) (*keadata.Lease, e
 
 // A thing which produces parsed rows from a CSV file as the file changes.
 type RowSource interface {
-	Start() chan []string
+	Start() (chan []string, chan [][]string)
 	EnsureWatching(path string) error
 	Stop()
 }
@@ -234,10 +235,12 @@ type RowSource interface {
 type FSNotifyRowSource struct {
 	path    string
 	results chan []string
+	postLFCContents chan [][]string
 	memfile *os.File
 	reader  *csv.Reader
 	watcher *fsnotify.Watcher
 	running bool
+	sendToLFCChan bool
 	stop    chan bool
 }
 
@@ -249,6 +252,7 @@ func NewRowSource(path string) (RowSource, error) {
 		return nil, err
 	}
 	results := make(chan []string, 1)
+	postLFCContents := make(chan [][]string, 1)
 	stop := make(chan bool)
 	memfile, err := os.Open(realPath)
 	if err != nil {
@@ -266,9 +270,11 @@ func NewRowSource(path string) (RowSource, error) {
 	rs := FSNotifyRowSource{
 		realPath,
 		results,
+		postLFCContents,
 		memfile,
 		reader,
 		watcher,
+		false,
 		false,
 		stop,
 	}
@@ -291,6 +297,27 @@ func (rs *FSNotifyRowSource) readToEOF() {
 		log.WithField("record", record).Trace("Read row from watched file")
 		rs.results <- record
 	}
+}
+
+// readToEOFAfterLFC reads the watched file and collects the rows up to EOF, then
+// sends that whole list of rows through the postLFCContents channel.
+func (rs *FSNotifyRowSource) readToEOFAfterLFC() {
+	results := make([][]string, 0)
+	for {
+		log.Trace("Start of readToEOFAfterLFC loop")
+		record, err := rs.reader.Read()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			log.WithError(err).Error("Failed to read file, stopping loop")
+			break
+		}
+		log.WithField("record", record).Trace("Read row from watched file")
+		results = append(results, record)
+	}
+	rs.postLFCContents <- results
+	rs.sendToLFCChan = false
 }
 
 // Reopen the watched file (after it was renamed or deleted).
@@ -320,10 +347,10 @@ func (rs *FSNotifyRowSource) reopen() error {
 
 // Start a background goroutine which watches the file and puts CSV-parsed rows
 // into the channel (this function's return value).
-func (rs *FSNotifyRowSource) Start() chan []string {
+func (rs *FSNotifyRowSource) Start() (chan []string, chan [][]string) {
 	// Don't start two of them.
 	if rs.running {
-		return rs.results
+		return rs.results, rs.postLFCContents
 	}
 	go func() {
 		// Ensure that we read everything that's already in the file when this starts.
@@ -353,26 +380,33 @@ func (rs *FSNotifyRowSource) Start() chan []string {
 				// * Delete and rename are checked first because those indicate kea-lfc is running.
 				// * Create is checked after delete/rename and before write so that the file descriptor can be opened prior to reading from the file.
 				// * Write and create are checked after delete/remove because different and higher-priority steps must occur first in order to ensure the right data is being read.
-				switch {
-				case event.Has(fsnotify.Remove) || event.Has(fsnotify.Rename):
+				if event.Has(fsnotify.Remove) || event.Has(fsnotify.Rename) {
 					err := rs.reopen()
+					rs.sendToLFCChan = true
 					if err != nil {
 						log.WithError(err).Debug("Failed to reopen log file after REMOVE or RENAME; waiting for it to reappear")
 					}
-				case event.Has(fsnotify.Create):
+				}
+				if event.Has(fsnotify.Create) {
 					err := rs.reopen()
+					rs.sendToLFCChan = true
 					if err != nil {
 						log.WithError(err).Error("Failed to reopen log file after CREATE event")
 						return
 					}
-				case event.Has(fsnotify.Write):
-					rs.readToEOF()
+				}
+				if event.Has(fsnotify.Write) {
+					if rs.sendToLFCChan {
+						rs.readToEOFAfterLFC()
+					} else {
+						rs.readToEOF()
+					}
 				}
 			}
 		}
 	}()
 	rs.running = true
-	return rs.results
+	return rs.results, rs.postLFCContents
 }
 
 // Stop the background goroutine. After this function is called, the RowSource cannot be reused.
@@ -548,8 +582,23 @@ func NewMemfileSnooper(updateLimit int, kind daemonname.Name, rs RowSource) (Mem
 type leaseKey struct {
 	// The IPv[46] address that was leased.
 	IP string
-	// The MAC address or DUID of the client which requested the lease.
-	Identifier string
+	// The MAC address of the client which requested the lease.
+	HWAddr string
+	// The DUID of the client which requested the lease.
+	DUID string
+	// The ClientID of the client which requested the lease.
+	ClientID string
+}
+
+// newLeaseKey creates a new [leaseKey] from the appropriate fields of
+// a [keadata.Lease].
+func newLeaseKey(lease *keadata.Lease) leaseKey {
+	return leaseKey{
+		IP:       lease.IPAddress,
+		HWAddr:   lease.HWAddress,
+		DUID:     lease.DUID.String(),
+		ClientID: lease.ClientID.String(),
+	}
 }
 
 // Retrieve a snapshot of the current leases (ignoring older lease updates
@@ -560,37 +609,37 @@ type leaseKey struct {
 func (ms *RealMemfileSnooper) getSnapshotLockless() []*keadata.Lease {
 	snapshot := make([]*keadata.Lease, 0)
 	index := map[leaseKey]int{}
-	var getIdentifier func(*keadata.Lease) string
-	switch ms.kind {
-	case daemonname.DHCPv4:
-		getIdentifier = func(lease *keadata.Lease) string {
-			return lease.HWAddress
-		}
-	case daemonname.DHCPv6:
-		getIdentifier = func(lease *keadata.Lease) string {
-			return lease.DUID.String()
-		}
-	default:
-		// This should be impossible because the constructor function returns an error if you set a daemonname other than the two above, but let's do something approximately correct rather than calling panic().
-		log.Warn("GetSnapshot was called on a MemfileSnooper with an invalid daemonname. This is a programming error that must be corrected.")
-		return []*keadata.Lease{}
-	}
+	// Set which contains integer indexes of leases that should be deleted
+	// from the final snapshot. Done this way so as to avoid messing up all
+	// of the saved indexes in `snapshot`.
+	deletedIndices := map[int]struct{}{}
 	for _, lease := range ms.leaseUpdates {
-		key := leaseKey{
-			IP:         lease.IPAddress,
-			Identifier: getIdentifier(lease),
-		}
+		key := newLeaseKey(lease)
 		if existsIdx, exists := index[key]; exists {
 			existingLease := snapshot[existsIdx]
-			if lease.CLTT >= existingLease.CLTT {
+			if !lease.DeletedAt.IsZero() {
+				delete(index, key)
+				deletedIndices[existsIdx] = struct{}{}
+			} else if lease.CLTT >= existingLease.CLTT {
 				snapshot[existsIdx] = lease
 			}
 		} else {
-			snapshot = append(snapshot, lease)
-			index[key] = len(snapshot) - 1
+			// Don't add to the snapshot if the lease is already deleted.
+			if lease.DeletedAt.IsZero() {
+				snapshot = append(snapshot, lease)
+				index[key] = len(snapshot) - 1
+			}
 		}
 	}
-	return snapshot
+	// Remove all of the deleted leases in one go.
+	finalSnapshot := make([]*keadata.Lease, 0, len(snapshot))
+	for idx, lease := range snapshot {
+		_, shouldDelete := deletedIndices[idx]
+		if !shouldDelete {
+			finalSnapshot = append(finalSnapshot, lease)
+		}
+	}
+	return finalSnapshot
 }
 
 // Retrieve a snapshot of the current leases (ignoring older lease updates which
@@ -643,18 +692,57 @@ func (ms *RealMemfileSnooper) appendLease(lease *keadata.Lease) {
 	ms.lastCLTT = lease.CLTT
 }
 
+func (ms *RealMemfileSnooper) processLFCSnapshot(snapshot [][]string) {
+	leasesInSnapshot := map[leaseKey]*keadata.Lease{}
+	for _, row := range snapshot {
+		// Always use CLTT 0 so that none of the rows are suppressed;
+		// we need duplicates to tell what was deleted.
+		parsed, err := ms.parser(row, 0)
+		if err != nil {
+			if !errors.Is(err, ErrHeaders) {
+				log.WithError(err).Warn("Unable to parse this lease record")
+			}
+			continue
+		}
+		if parsed == nil {
+			log.WithField("row", row).Warn("Lease record contained a negative Client Last Transaction Time, which is nonsense, something is probably wrong")
+			continue
+		}
+		key := newLeaseKey(parsed)
+		leasesInSnapshot[key] = parsed
+	}
+	deletedNow := time.Now()
+	ms.mutex.Lock()
+	defer ms.mutex.Unlock()
+	for _, update := range ms.leaseUpdates {
+		if !update.DeletedAt.IsZero() {
+			continue
+		}
+		key := newLeaseKey(update)
+		_, isStillInLeasefile := leasesInSnapshot[key]
+		if !isStillInLeasefile {
+			update.DeletedAt = deletedNow
+		}
+	}
+}
+
 // Begin collecting leases. The MemfileSnooper takes care of starting the
 // RowSource; the caller does not need to do that too.
 func (ms *RealMemfileSnooper) Start() error {
 	if ms.running {
 		return errors.New("This snooper is already running.")
 	}
-	channel := ms.rs.Start()
+	channel, lfcSnapshots := ms.rs.Start()
 	go func() {
 		for {
 			select {
 			case <-ms.stop:
 				return
+			case snapshot, ok := <-lfcSnapshots:
+				if !ok {
+					return
+				}
+				ms.processLFCSnapshot(snapshot)
 			case row, ok := <-channel:
 				if !ok {
 					return

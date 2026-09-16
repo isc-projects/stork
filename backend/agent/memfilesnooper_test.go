@@ -128,7 +128,7 @@ func TestRowSourceExistingFile(t *testing.T) {
 	require.NoError(t, err)
 
 	// Act
-	channel := rowsource.Start()
+	channel, _ := rowsource.Start()
 	defer rowsource.Stop()
 	actual, err := readChanToLimit(channel, 4)
 	// Assert
@@ -185,7 +185,7 @@ func TestRowSourceContinuesReadingOverTime(t *testing.T) {
 
 	// Act
 	go writeToLeasefile(infile, leasefile)
-	channel := rowsource.Start()
+	channel, _ := rowsource.Start()
 	defer rowsource.Stop()
 	actual, err := readChanToLimit(channel, 4)
 	// Assert
@@ -223,17 +223,13 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 			infile2 := "testdata/small2-leases4.csv"
 			expected1Addr := "192.110.111.2"
 			expected2Addr := "192.110.111.5"
-			expectedRows := 8
+			expectedRows1 := 4
+			expectedRows2 := 4
 			rowsource, err := NewRowSource(preCleanupName)
 			require.NoError(t, err)
 
 			readCh := make(chan struct{})
-			defer func() {
-				// Wait for the second batch of rows to be read.
-				<-readCh
-				time.Sleep(delay)
-				close(readCh)
-			}()
+			defer close(readCh)
 			writeCh := make(chan struct{})
 			defer close(writeCh)
 
@@ -246,28 +242,32 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 				readCh,
 				writeCh,
 			)
-			results := rowsource.Start()
+			results, afterLFCChan := rowsource.Start()
 			defer rowsource.Stop()
 
-			go func() {
 				// Wait until the first batch of rows has been read before allowing the
 				// file swap to proceed.
 				<-readCh
-				writeCh <- struct{}{}
-			}()
+			writeCh <- struct{}{}
+
+			// Wait for the second batch of rows to be read.
+			<-readCh
+			time.Sleep(delay)
 
 			// Assert
 			parsedRows, err := readChanToLimit(
 				results,
-				expectedRows,
+				expectedRows1,
 			)
+			afterLFCRows := <-afterLFCChan
 			require.NoError(t, err, "Got error while reading channel")
-			require.Len(t, parsedRows, expectedRows)
+			require.Len(t, parsedRows, expectedRows1)
 			fileBytes, err := os.ReadFile(preCleanupName)
 			require.NoError(t, err)
 			fileContents := string(fileBytes)
 			require.EqualValues(t, expected1Addr, parsedRows[1][0], "complete parse results: %v; file contents: '%s'", parsedRows, fileContents)
-			require.EqualValues(t, expected2Addr, parsedRows[5][0], "complete parse results: %v; file contents: '%s'", parsedRows, fileContents)
+			require.Len(t, afterLFCRows, expectedRows2)
+			require.EqualValues(t, expected2Addr, afterLFCRows[1][0], "complete parse results: %v; file contents: '%s'", afterLFCRows, fileContents)
 		})
 	}
 }
@@ -336,7 +336,7 @@ func TestRowSourceEnsureWatchingNoChange(t *testing.T) {
 	require.NoError(t, err)
 
 	// Act
-	channel := rowsource.Start()
+	channel, _ := rowsource.Start()
 	defer rowsource.Stop()
 	actual, errRead1 := readChanToLimit(channel, 4)
 	errEnsure := rowsource.EnsureWatching(leasefileName)
@@ -409,7 +409,7 @@ func TestRowSourceEnsureWatchingWithChange(t *testing.T) {
 	require.NoError(t, err)
 
 	// Act
-	channel := rowsource.Start()
+	channel, _ := rowsource.Start()
 	defer rowsource.Stop()
 	actual, errRead1 := readChanToLimit(channel, 4)
 
@@ -441,9 +441,9 @@ func TestRowSourcePreconditions(t *testing.T) {
 		rowsource, err := NewRowSource("testdata/small-leases4.csv")
 		require.NoError(t, err)
 
-		_ = rowsource.Start()
+		_, _ = rowsource.Start()
 		grCount := runtime.NumGoroutine()
-		_ = rowsource.Start()
+		_, _ = rowsource.Start()
 		grCount2 := runtime.NumGoroutine()
 		require.Equal(t, grCount, grCount2, "the number of goroutines running changed after calling .Start() a second time")
 	})
@@ -985,24 +985,27 @@ func TestParseRowAsLease6(t *testing.T) {
 
 // Create a mock function which emits the given list of rows, one at a time,
 // into the channel. It signals the wait group when complete.
-func mockEmitRows(rows [][]string, wg *sync.WaitGroup) func() chan []string {
-	return func() chan []string {
+func mockEmitRows(rows [][]string, wg *sync.WaitGroup) func() (chan []string, chan [][]string) {
+	return func() (chan []string, chan [][]string) {
 		channel := make(chan []string)
+		afterLFCChan := make(chan [][]string)
 		go func() {
 			for _, row := range rows {
 				channel <- row
 			}
 			wg.Done()
 		}()
-		return channel
+		return channel, afterLFCChan
 	}
 }
 
 // mockEmitRowsWithPause writes groups of rows into the output channel, one at a
-// time, stopping between each group until signaled to continue using continueCh.
-func mockEmitRowsWithPause(rowgroups [][][]string, continueCh chan struct{}) func() chan []string {
-	return func() chan []string {
+// time, stopping between each group until signaled. It signals the wait group
+// when complete.
+ func mockEmitRowsWithPause(rowgroups [][][]string, continueCh chan struct{}) func() (chan []string, chan [][]string) {
+	return func() (chan []string, chan [][]string) {
 		channel := make(chan []string)
+		afterLFCChan := make(chan [][]string)
 		go func() {
 			for _, rowgroup := range rowgroups {
 				for _, row := range rowgroup {
@@ -1011,7 +1014,7 @@ func mockEmitRowsWithPause(rowgroups [][][]string, continueCh chan struct{}) fun
 				<-continueCh
 			}
 		}()
-		return channel
+		return channel, afterLFCChan
 	}
 }
 
@@ -1121,14 +1124,15 @@ func TestMemfileSnooperErrorConditions(t *testing.T) {
 		wg := sync.WaitGroup{}
 		wg.Add(1)
 		rowSource := NewMockRowSource(ctrl)
-		rowSource.EXPECT().Start().DoAndReturn(func() chan []string {
+		rowSource.EXPECT().Start().DoAndReturn(func() (chan []string, chan [][]string) {
 			c := make(chan []string)
+			c2 := make(chan [][]string)
 			go func() {
 				time.Sleep(time.Millisecond)
 				close(c)
 				wg.Done()
 			}()
-			return c
+			return c, c2
 		})
 		memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv6, rowSource)
 		require.NoError(t, err)
@@ -1410,5 +1414,83 @@ func TestMemfileSnooperGetSnapshotExpiresLeases(t *testing.T) {
 		for _, row := range secondSnapshot {
 			require.Equal(t, keadata.LeaseStateExpiredReclaimed, row.State)
 		}
+	})
+}
+// mockEmitRowsWithLFCSwap writes one set of rows into the output channel, one
+// at a time, waits for a signal, and then writes the second set of rows all at
+// once into the afterLFCChannel. It signals the wait group when complete.
+//
+// This mimics the behavior of kea-lfc, which occasionally swaps the lease file
+// for one which has been processed to remove old or duplicated rows.
+func mockEmitRowsWithLFCSwap(beforeRows, afterRows [][]string, wg *sync.WaitGroup) func() (chan []string, chan [][]string) {
+	return func() (chan []string, chan [][]string) {
+		channel := make(chan []string)
+		afterLFCChan := make(chan [][]string)
+		go func() {
+			for _, row := range beforeRows {
+				channel <- row
+			}
+			afterLFCChan <- afterRows
+			wg.Done()
+		}()
+		return channel, afterLFCChan
+	}
+}
+
+// Create a mock RowSource which will emit the groups of rows, one at a time,
+// into the channel when started, pausing between each group until signaled via
+// the readCh. It will signal the wait group when this is all complete.
+func makeMockRowSourceWithLFCSwap(ctrl *gomock.Controller, beforeRows, afterRows [][]string) (RowSource, *sync.WaitGroup) {
+	rowSource := NewMockRowSource(ctrl)
+	wg := sync.WaitGroup{}
+	wg.Add(1)
+	rowSource.EXPECT().Start().DoAndReturn(mockEmitRowsWithLFCSwap(beforeRows, afterRows, &wg))
+	rowSource.EXPECT().Stop()
+	return rowSource, &wg
+}
+
+// Verify that [MemfileSnooper.GetSnapshot] omits leases from the
+// snapshot after they are no longer in the leasefile.
+func TestMemfileSnooperGetSnapshotExcludesDeletedLeasesAfterLFC(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		// Arrange
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		beforeRows := [][]string{
+			{"192.0.2.1", "00:01:02:03:04:01", "", "180", "1784635775", "1", "0", "0", "", "2", "", "0"},
+			{"192.0.2.2", "00:01:02:03:04:02", "", "180", "1784635776", "1", "0", "0", "", "2", "", "0"},
+			{"192.0.2.3", "00:01:02:03:04:03", "", "180", "1784635777", "1", "0", "0", "", "2", "", "0"},
+			{"192.0.2.4", "00:01:02:03:04:04", "", "180", "1784635778", "1", "0", "0", "", "2", "", "0"},
+		}
+		// This test supposes that the first two rows have a CLTT before the cut-off
+		// point where LFC will no longer keep them around.
+		afterRows := [][]string{
+ 			{"192.0.2.3", "00:01:02:03:04:03", "", "180", "1784635777", "1", "0", "0", "", "0", "", "0"},
+ 			{"192.0.2.4", "00:01:02:03:04:04", "", "180", "1784635778", "1", "0", "0", "", "0", "", "0"},
+		}
+
+		rowSource, wg := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, afterRows)
+
+		memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
+		require.NoError(t, err)
+
+		// Act
+		err = memfileSnooper.Start()
+		require.NoError(t, err)
+
+		wg.Wait()
+		// Require that all of the goroutines in this bubble become blocked on
+		// channel reads, ensuring that the postLFCChan message is handled prior to
+		// taking the snapshot.
+		synctest.Wait()
+
+		postLFCSnap := memfileSnooper.GetSnapshot()
+		memfileSnooper.Stop()
+
+		// Assert
+		require.Len(t, postLFCSnap, 2)
+		require.Equal(t, postLFCSnap[0].IPAddress, "192.0.2.3")
+		require.Equal(t, postLFCSnap[1].IPAddress, "192.0.2.4")
 	})
 }

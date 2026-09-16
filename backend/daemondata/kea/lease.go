@@ -2,6 +2,7 @@ package keadata
 
 import (
 	"encoding/json"
+	"time"
 
 	agentapi "isc.org/stork/api"
 	storkutil "isc.org/stork/util"
@@ -49,6 +50,7 @@ type Lease struct {
 	FqdnFwd           bool            `json:"fqdn-fwd,omitempty"`
 	FqdnRev           bool            `json:"fqdn-rev,omitempty"`
 	PrefixLength      uint8           `json:"prefix-len,omitempty"`
+	DeletedAt time.Time `json:"-" pg:"-"`
 }
 
 // Create a new Lease, filling in all the fields which are appropriate for a
