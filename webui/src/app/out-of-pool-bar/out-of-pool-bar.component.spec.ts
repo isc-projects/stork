@@ -37,21 +37,21 @@ describe('OutOfPoolBarComponent', () => {
             'assigned-out-of-pool-pds': 50,
         }
 
-        component.stats = statsIPv4
-        expect(component.stats).toEqual({
+        fixture.componentRef.setInput('stats', statsIPv4)
+        expect(component.filteredStats()).toEqual({
             'total-addresses': 100,
             'assigned-addresses': 50,
         })
 
-        component.stats = statsIPv6
-        expect(component.stats).toEqual({
+        fixture.componentRef.setInput('stats', statsIPv6)
+        expect(component.filteredStats()).toEqual({
             'total-nas': 100,
             'assigned-nas': 50,
         })
 
-        component.isPD = true
-        component.stats = statsIPv6
-        expect(component.stats).toEqual({
+        fixture.componentRef.setInput('isPD', true)
+        fixture.componentRef.setInput('stats', statsIPv6)
+        expect(component.filteredStats()).toEqual({
             'total-pds': 100,
             'assigned-pds': 50,
         })
@@ -59,57 +59,57 @@ describe('OutOfPoolBarComponent', () => {
 
     it('should determine if out-of-pool data is available', () => {
         // Valid IPv4 stats.
-        component.utilization = 50
-        component.stats = {
+        fixture.componentRef.setInput('utilization', 50)
+        fixture.componentRef.setInput('stats', {
             'total-out-of-pool-addresses': 100,
-        }
-        expect(component.hasOutOfPoolData).toBeTrue()
+        })
+        expect(component.hasOutOfPoolData()).toBeTrue()
 
         // Valid IPv6 stats.
-        component.utilization = 50
-        component.stats = {
+        fixture.componentRef.setInput('utilization', 50)
+        fixture.componentRef.setInput('stats', {
             'total-out-of-pool-nas': 100,
-        }
-        expect(component.hasOutOfPoolData).toBeTrue()
+        })
+        expect(component.hasOutOfPoolData()).toBeTrue()
 
         // Valid PD stats.
-        component.isPD = true
-        component.utilization = 50
-        component.stats = {
+        fixture.componentRef.setInput('isPD', true)
+        fixture.componentRef.setInput('utilization', 50)
+        fixture.componentRef.setInput('stats', {
             'total-out-of-pool-pds': 100,
-        }
-        expect(component.hasOutOfPoolData).toBeTrue()
+        })
+        expect(component.hasOutOfPoolData()).toBeTrue()
 
         // Missing stats.
-        component.isPD = false
-        component.utilization = 50
-        component.stats = null
-        expect(component.hasOutOfPoolData).toBeFalse()
+        fixture.componentRef.setInput('isPD', false)
+        fixture.componentRef.setInput('utilization', 50)
+        fixture.componentRef.setInput('stats', null)
+        expect(component.hasOutOfPoolData()).toBeFalse()
 
         // Missing utilization.
-        component.utilization = null
-        component.stats = {
+        fixture.componentRef.setInput('utilization', null)
+        fixture.componentRef.setInput('stats', {
             'total-out-of-pool-addresses': 100,
-        }
-        expect(component.hasOutOfPoolData).toBeTrue()
+        })
+        expect(component.hasOutOfPoolData()).toBeTrue()
 
         // Zero total statistics.
-        component.utilization = 50
-        component.stats = {
+        fixture.componentRef.setInput('utilization', 50)
+        fixture.componentRef.setInput('stats', {
             'total-out-of-pool-addresses': 0,
-        }
-        expect(component.hasOutOfPoolData).toBeFalse()
+        })
+        expect(component.hasOutOfPoolData()).toBeFalse()
 
-        component.utilization = 50
-        component.stats = {
+        fixture.componentRef.setInput('utilization', 50)
+        fixture.componentRef.setInput('stats', {
             'total-out-of-pool-nas': 0,
-        }
-        expect(component.hasOutOfPoolData).toBeFalse()
+        })
+        expect(component.hasOutOfPoolData()).toBeFalse()
 
-        component.utilization = 50
-        component.stats = {
+        fixture.componentRef.setInput('utilization', 50)
+        fixture.componentRef.setInput('stats', {
             'total-out-of-pool-pds': 0,
-        }
-        expect(component.hasOutOfPoolData).toBeFalse()
+        })
+        expect(component.hasOutOfPoolData()).toBeFalse()
     })
 })

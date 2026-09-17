@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core'
+import { Component, computed, input } from '@angular/core'
 
 import { UtilizationBarComponent } from '../utilization-bar/utilization-bar.component'
 
@@ -14,45 +14,25 @@ import { UtilizationBarComponent } from '../utilization-bar/utilization-bar.comp
 })
 export class OutOfPoolBarComponent {
     /**
-     * Out of pool statistics. It contains only entries that are not
-     * associated with any address pool. The keys are the names of the
-     * statistics without the "out-of-pool" infix.
-     */
-    private _stats: { [key: string]: number | bigint | string } | null = null
-
-    /**
      * Subnet or shared network statistics. They are used to display the out
      * of pool utilization.
      * If the statistics are not set or empty after filtering, the bar will not
      * be displayed.
      */
-    @Input() set stats(value: { [key: string]: number | bigint | string } | null) {
-        if (value == null) {
-            this._stats = null
-            return
-        }
-
-        // Filter out the entries that are related to out-of-pool usage.
-        this._stats = Object.fromEntries(
-            Object.entries(value)
-                .filter(([key]) => key.includes('out-of-pool'))
-                .filter(([key]) => (this.isPD ? key.endsWith('pds') : key.endsWith('addresses') || key.endsWith('nas')))
-                .map(([key, val]) => [key.replace('out-of-pool-', ''), val])
-        )
-    }
+    stats = input<{ [key: string]: number | bigint | string } | null>(null)
 
     /**
      * Statistics collection time. Optional.
      * This is used for displaying a tooltip with more details.
      */
-    @Input() statsCollectedAt: string | null = null
+    statsCollectedAt = input<string | null>(null)
 
     /**
      * Utilization value for the out of pool bar.
      * Value in percentages in range from 0 to 100.
      * If the value is null or undefined, the bar will not be displayed.
      */
-    @Input() utilization: number | null
+    utilization = input<number | null>(null)
 
     /**
      * Indicates whether the delegated prefix statistics should be extracted
@@ -62,30 +42,48 @@ export class OutOfPoolBarComponent {
      * If false, the statistics will be filtered to include only those related
      * to addresses.
      */
-    @Input() isPD: boolean = false
+    isPD = input<boolean>(false)
 
     /**
      * Returns the out of pool statistics. The names of the statistics
      * are without the "out-of-pool" infix.
-     * @returns The out of pool statistics or null if not set.
+     *
+     * Derived from both the `stats` and `isPD` inputs, so it recomputes
+     * whenever either one changes -- unlike the previous `set stats()`
+     * version, which only re-filtered when `stats` itself was reassigned
+     * and could go stale if `isPD` changed afterwards.
      */
-    get stats(): { [key: string]: number | bigint | string } | null {
-        return this._stats
-    }
+    filteredStats = computed<{ [key: string]: number | bigint | string } | null>(() => {
+        const stats = this.stats()
+        if (stats == null) {
+            return null
+        }
+
+        const isPD = this.isPD()
+
+        // Filter out the entries that are related to out-of-pool usage.
+        return Object.fromEntries(
+            Object.entries(stats)
+                .filter(([key]) => key.includes('out-of-pool'))
+                .filter(([key]) => (isPD ? key.endsWith('pds') : key.endsWith('addresses') || key.endsWith('nas')))
+                .map(([key, val]) => [key.replace('out-of-pool-', ''), val])
+        )
+    })
 
     /**
      * Indicates whether the out of pool bar should be displayed.
      */
-    get hasOutOfPoolData(): boolean {
+    hasOutOfPoolData = computed(() => {
+        const filteredStats = this.filteredStats()
         return (
             // The statistics must be set.
-            this.stats != null &&
+            filteredStats != null &&
             // Any total statistics must be non-zero.
             // Warning: the counters must be compared with non-strict equality
             // because they may be BigInt or number or string.
-            (('total-nas' in this.stats && this.stats['total-nas'] != 0) ||
-                ('total-addresses' in this.stats && this.stats['total-addresses'] != 0) ||
-                ('total-pds' in this.stats && this.stats['total-pds'] != 0))
+            (('total-nas' in filteredStats && filteredStats['total-nas'] != 0) ||
+                ('total-addresses' in filteredStats && filteredStats['total-addresses'] != 0) ||
+                ('total-pds' in filteredStats && filteredStats['total-pds'] != 0))
         )
-    }
+    })
 }
