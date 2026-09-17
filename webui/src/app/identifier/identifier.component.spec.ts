@@ -26,8 +26,8 @@ describe('IdentifierComponent', () => {
 
     it('should display convertible value as text', () => {
         // Use a correct flex-id value with all printable characters.
-        component.label = 'flex-id'
-        component.hexValue = '73:30:6d:45:56:61:4c:75:65'
+        fixture.componentRef.setInput('label', 'flex-id')
+        fixture.componentRef.setInput('hexValue', '73:30:6d:45:56:61:4c:75:65')
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -64,8 +64,8 @@ describe('IdentifierComponent', () => {
 
     it('should display not printable value as hex placeholder', () => {
         // Use the flex-id with unprintable characters.
-        component.label = 'flex-id'
-        component.hexValue = '01:02:03:04:05:06'
+        fixture.componentRef.setInput('label', 'flex-id')
+        fixture.componentRef.setInput('hexValue', '01:02:03:04:05:06')
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -82,8 +82,8 @@ describe('IdentifierComponent', () => {
     })
 
     it('should display error when identifier is not a valid hex', () => {
-        component.label = 'client-id'
-        component.hexValue = 'invalid'
+        fixture.componentRef.setInput('label', 'client-id')
+        fixture.componentRef.setInput('hexValue', 'invalid')
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -104,7 +104,7 @@ describe('IdentifierComponent', () => {
 
     it('should exclude label when it is not specified', () => {
         // Do not specify a label.
-        component.hexValue = '01:02:03:04:05:06'
+        fixture.componentRef.setInput('hexValue', '01:02:03:04:05:06')
         component.hexFormat = true
         component.ngOnInit()
         fixture.detectChanges()
@@ -118,8 +118,8 @@ describe('IdentifierComponent', () => {
 
     it('should respect default hex format setting', () => {
         // Specify a convertible value but disable default conversion to text.
-        component.defaultHexFormat = true
-        component.hexValue = '73:30'
+        fixture.componentRef.setInput('defaultHexFormat', true)
+        fixture.componentRef.setInput('hexValue', '73:30')
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -131,7 +131,7 @@ describe('IdentifierComponent', () => {
     })
 
     it('should parse identifier with spaces', () => {
-        component.hexValue = '73 30 6d 45 56 61 4c 75 65'
+        fixture.componentRef.setInput('hexValue', '73 30 6d 45 56 61 4c 75 65')
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -141,7 +141,7 @@ describe('IdentifierComponent', () => {
     })
 
     it('should parse identifier without separators', () => {
-        component.hexValue = '73306d4556614c7565'
+        fixture.componentRef.setInput('hexValue', '73306d4556614c7565')
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -151,7 +151,7 @@ describe('IdentifierComponent', () => {
     })
 
     it('should parse identifier even if it has an odd length', () => {
-        component.hexValue = '73:3'
+        fixture.componentRef.setInput('hexValue', '73:3')
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -161,7 +161,7 @@ describe('IdentifierComponent', () => {
     })
 
     it('should not parse blank identifier', () => {
-        component.hexValue = '   '
+        fixture.componentRef.setInput('hexValue', '   ')
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -171,7 +171,7 @@ describe('IdentifierComponent', () => {
     })
 
     it('should parse identifier with 0x prefix', () => {
-        component.hexValue = '0x73306d4556614c7565'
+        fixture.componentRef.setInput('hexValue', '0x73306d4556614c7565')
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -181,7 +181,7 @@ describe('IdentifierComponent', () => {
     })
 
     it('should parse identifier with 0X prefix', () => {
-        component.hexValue = '0X73306d4556614c7565'
+        fixture.componentRef.setInput('hexValue', '0X73306d4556614c7565')
         component.ngOnInit()
         fixture.detectChanges()
 

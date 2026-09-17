@@ -1,7 +1,7 @@
-<div class="flex align-items-center flex-wrap" [ngClass]="styleClass">
+<div class="flex align-items-center flex-wrap" [ngClass]="styleClass()">
     <!-- Optional link. -->
-    @if (link.length !== 0) {
-        <a routerLink="{{ link }}">
+    @if (link().length !== 0) {
+        <a routerLink="{{ link() }}">
             <ng-container *ngTemplateOutlet="identifierTemplate"></ng-container>
         </a>
     } @else {
@@ -12,23 +12,23 @@
              (and optional label) are copy in expected format (without any
              extra spaces). -->
         <div class="identifier__content block">
-            @if (label) {
-                <span>{{ label }}=</span>
+            @if (label()) {
+                <span>{{ label() }}=</span>
                 <span>(</span>
             }
             <!-- Hex format. -->
             @if (hexFormat) {
-                <span>{{ displayHexValue }}</span>
+                <span>{{ hexValue() }}</span>
             } @else {
-                @for (byte of hexBytes; track byte) {
+                @for (byte of hexBytes(); track byte) {
                     <app-byte-character [byteValue]="byte"></app-byte-character>
                 }
             }
             <!-- Empty placeholder. -->
-            @if (isEmpty) {
+            @if (isEmpty()) {
                 <span class="font-italic text-color-secondary">Empty identifier</span>
             }
-            @if (label) {
+            @if (label()) {
                 <span>)</span>
             }
         </div>
@@ -37,7 +37,7 @@
         onLabel="text"
         offLabel="hex"
         class="ml-1"
-        [disabled]="isEmpty"
+        [disabled]="isEmpty()"
         [(ngModel)]="hexFormat"
         ngDefaultControl
     >

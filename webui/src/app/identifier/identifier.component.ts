@@ -1,9 +1,44 @@
-import { Component, Input, OnInit } from '@angular/core'
+import { Component, computed, input, OnInit } from '@angular/core'
 import { NgClass, NgTemplateOutlet } from '@angular/common'
 import { RouterLink } from '@angular/router'
 import { ByteCharacterComponent } from '../byte-character/byte-character.component'
 import { ToggleButton } from '@openng/optimus-ui/togglebutton'
 import { FormsModule } from '@angular/forms'
+
+/**
+ * Normalizes the hex identifier. Replace spaces with colons or add them
+ * if they are missing. Trims the "0x" or "0X" prefix if it is present.
+ */
+function normalizeHexString(hexValue: string): string {
+    if (!hexValue) {
+        return ''
+    }
+    if (hexValue.startsWith('0x') || hexValue.startsWith('0X')) {
+        hexValue = hexValue.slice(2)
+    }
+    hexValue = hexValue.replace(/\:|\s/g, '')
+    const bytes = []
+    for (let n = 0; n < hexValue.length; n += 2) {
+        bytes.push(hexValue.slice(n, n + 2))
+    }
+    return bytes.join(':')
+}
+
+/**
+ * Returns a list of bytes in the hex identifier.
+ */
+function splitIntoBytes(normalizedHexValue: string): number[] {
+    if (normalizedHexValue.length === 0) {
+        return []
+    }
+
+    const output: number[] = []
+    for (const byteStr of normalizedHexValue.split(':')) {
+        const charCode = parseInt(byteStr, 16)
+        output.push(charCode)
+    }
+    return output
+}
 
 /**
  * A component displaying a DHCP identifier in hex and optionally
@@ -38,34 +73,24 @@ import { FormsModule } from '@angular/forms'
 })
 export class IdentifierComponent implements OnInit {
     /**
-     * Bytes of the hex identifier.
-     */
-    hexBytes: number[] = []
-
-    /**
-     * Normalized hex identifier.
-     */
-    _hexValue: string = ''
-
-    /**
      * Identifier in the hex format.
      *
      * It can contain colons and spaces. It must have an even number
-     * of hexadecimal digits.
+     * of hexadecimal digits. Normalized via the input's transform, so
+     * hexValue() always returns the normalized (colon-separated byte
+     * pairs) form, matching what the original getter returned.
      */
-    get hexValue(): string {
-        return this._hexValue
-    }
+    hexValue = input<string, string>('', { transform: normalizeHexString })
 
-    @Input() set hexValue(value: string) {
-        this._hexValue = this.normalizeHexString(value)
-        this.hexBytes = this.splitIntoBytes(this._hexValue)
-    }
+    /**
+     * Bytes of the hex identifier.
+     */
+    hexBytes = computed(() => splitIntoBytes(this.hexValue()))
 
     /**
      * Optional identifier label, e.g., hw-address.
      */
-    @Input() label = ''
+    label = input<string>('')
 
     /**
      * Optional link.
@@ -73,7 +98,7 @@ export class IdentifierComponent implements OnInit {
      * If the value is specified, the identifier becomes a link to
      * the specified target rather than a span.
      */
-    @Input() link = ''
+    link = input<string>('')
 
     /**
      * Specifies if by default the identifier should be displayed as
@@ -85,25 +110,22 @@ export class IdentifierComponent implements OnInit {
      * true does not preclude on-demand conversion to the textual form
      * using the button if the identifier is convertible.
      */
-    @Input() defaultHexFormat = false
-
-    /**
-     * Returns the hex value formatted for display, with a proper separator.
-     */
-    get displayHexValue(): string {
-        return this._hexValue
-    }
+    defaultHexFormat = input<boolean>(false)
 
     /**
      * Class used for styling the component view.
      */
-    @Input() styleClass = ''
+    styleClass = input<string>('')
 
     /**
      * Boolean value indicating if the currently displayed value is
      * displayed in the hex format.
      *
      * This value is bound to a toggle button to track its current state.
+     * Stays a plain field rather than a signal: it's only ever mutated
+     * via the toggle button's [(ngModel)] binding, a template event,
+     * which is already a valid zoneless change-detection trigger
+     * regardless of whether the mutated state is a signal.
      */
     hexFormat = true
 
@@ -119,48 +141,11 @@ export class IdentifierComponent implements OnInit {
     ngOnInit() {
         // Typically, the text format is the default but it can be overridden
         // by the caller, e.g., for MAC addresses.
-        this.hexFormat = this.defaultHexFormat
+        this.hexFormat = this.defaultHexFormat()
     }
 
     /**
      * Indicates if the identifier is empty.
      */
-    get isEmpty(): boolean {
-        return (this.hexBytes?.length ?? 0) === 0
-    }
-
-    /**
-     * Returns a list of bytes in the hex identifier.
-     */
-    private splitIntoBytes(normalizedHexValue: string): number[] {
-        if (normalizedHexValue.length === 0) {
-            return []
-        }
-
-        const output: number[] = []
-        for (const byteStr of normalizedHexValue.split(':')) {
-            const charCode = parseInt(byteStr, 16)
-            output.push(charCode)
-        }
-        return output
-    }
-
-    /**
-     * Normalizes the hex identifier. Replace spaces with colons or add them
-     * if they are missing. Trims the "0x" or "0X" prefix if it is present.
-     */
-    private normalizeHexString(hexValue: string): string {
-        if (!hexValue) {
-            return ''
-        }
-        if (hexValue.startsWith('0x') || hexValue.startsWith('0X')) {
-            hexValue = hexValue.slice(2)
-        }
-        hexValue = hexValue.replace(/\:|\s/g, '')
-        const bytes = []
-        for (let n = 0; n < hexValue.length; n += 2) {
-            bytes.push(hexValue.slice(n, n + 2))
-        }
-        return bytes.join(':')
-    }
+    isEmpty = computed(() => (this.hexBytes()?.length ?? 0) === 0)
 }
