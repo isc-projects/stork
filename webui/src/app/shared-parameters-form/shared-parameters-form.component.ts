@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core'
+import { Component, computed, input } from '@angular/core'
 import {
     AbstractControl,
     FormArray,
@@ -67,31 +67,32 @@ export class SharedParametersFormComponent<T extends { [K in keyof T]: AbstractC
      * names from this array as presented in the tags next to the
      * parameters' input elements.
      */
-    @Input() servers: string[]
+    servers = input<string[]>()
 
     /**
      * The form group including all parameters initialized.
      *
      * Use the {@link SubnetSetForm} to instantiate the form.
      */
-    @Input() formGroup: FormGroup<T> = null
+    formGroup = input<FormGroup<T>>(null)
 
     /**
      * A list of selectable client classes.
      */
-    @Input() clientClasses: SelectableClientClass[]
+    clientClasses = input<SelectableClientClass[]>()
 
     /**
      * Returns the names of all parameters in the form group.
      */
-    get parameterNames(): string[] {
+    parameterNames = computed(() => {
         let names: string[] = []
-        if (!this.formGroup || !this.formGroup.controls) {
+        const formGroup = this.formGroup()
+        if (!formGroup || !formGroup.controls) {
             return names
         }
-        names = Object.keys(this.formGroup?.controls).filter((key) => !(this.formGroup.get(key) instanceof FormRecord))
+        names = Object.keys(formGroup?.controls).filter((key) => !(formGroup.get(key) instanceof FormRecord))
         return names.sort()
-    }
+    })
 
     /**
      * Returns a form group comprising the metadata and controls pertaining
@@ -101,7 +102,7 @@ export class SharedParametersFormComponent<T extends { [K in keyof T]: AbstractC
      * @returns A form group comprising the metadata and form controls.
      */
     getParameterFormControls(parameterName: string): UntypedFormGroup {
-        return this.formGroup.get(parameterName) as UntypedFormGroup
+        return this.formGroup().get(parameterName) as UntypedFormGroup
     }
 
     /**

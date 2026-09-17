@@ -35,7 +35,7 @@ describe('SharedParametersFormComponent', () => {
 
         fixture = TestBed.createComponent(SharedParametersFormComponent<SubnetForm>)
         component = fixture.componentInstance
-        component.formGroup = new FormGroup<SubnetForm>({})
+        fixture.componentRef.setInput('formGroup', new FormGroup<SubnetForm>({}))
         fixture.detectChanges()
     })
 
@@ -44,87 +44,90 @@ describe('SharedParametersFormComponent', () => {
     })
 
     it('should display the form with the parameters', () => {
-        component.servers = ['server 1', 'server 2']
-        component.formGroup = new FormGroup<SubnetForm>({
-            ddnsOverrideClientUpdate: new SharedParameterFormGroup(
-                {
-                    type: 'boolean',
-                },
-                [new FormControl<boolean>(true), new FormControl<boolean>(true)]
-            ),
-            cacheMaxAge: new SharedParameterFormGroup(
-                {
-                    type: 'number',
-                },
-                [new FormControl(1000), new FormControl(2000)]
-            ),
-            allocator: new SharedParameterFormGroup<string>(
-                {
-                    type: 'string',
-                    values: ['iterative', 'random', 'flq'],
-                },
-                [new FormControl<string>('iterative'), new FormControl<string>(null)]
-            ),
-            cacheThreshold: new SharedParameterFormGroup(
-                {
-                    type: 'number',
-                    min: 0,
-                    max: 1,
-                    fractionDigits: 2,
-                },
-                [new FormControl(0.25), new FormControl(0.5)]
-            ),
-            ddnsGeneratedPrefix: new SharedParameterFormGroup(
-                {
-                    type: 'string',
-                    invalidText: 'Please specify a valid prefix.',
-                },
-                [new FormControl('myhost', StorkValidators.fqdn), new FormControl('hishost', StorkValidators.fqdn)]
-            ),
-            dhcpDdnsEnableUpdates: new SharedParameterFormGroup(
-                {
-                    type: 'boolean',
-                    required: true,
-                },
-                [new FormControl<boolean>(true), new FormControl<boolean>(true)]
-            ),
-            hostReservationIdentifiers: new SharedParameterFormGroup(
-                {
-                    type: 'string',
-                    isArray: true,
-                    values: ['hw-address', 'client-id', 'duid', 'circuit-id'],
-                },
-                [new FormControl(['hw-address']), new FormControl(['hw-address'])]
-            ),
-            requireClientClasses: new SharedParameterFormGroup(
-                {
-                    type: 'client-classes',
-                },
-                [new FormControl(['foo', 'bar']), new FormControl(['foo', 'bar', 'auf'])]
-            ),
-            relayAddresses: new SharedParameterFormGroup(
-                {
-                    type: 'string',
-                    isArray: true,
-                },
-                [
-                    new FormControl(['192.0.2.1', '192.0.2.2'], StorkValidators.ipv4),
-                    new FormControl(['192.0.2.1', '192.0.2.2', '192.0.2.3']),
-                ]
-            ),
-            unknown: new FormRecord<SharedParameterFormGroup<any>>({
-                adaptiveLeaseTimeThreshold: new SharedParameterFormGroup(
+        fixture.componentRef.setInput('servers', ['server 1', 'server 2'])
+        fixture.componentRef.setInput(
+            'formGroup',
+            new FormGroup<SubnetForm>({
+                ddnsOverrideClientUpdate: new SharedParameterFormGroup(
+                    {
+                        type: 'boolean',
+                    },
+                    [new FormControl<boolean>(true), new FormControl<boolean>(true)]
+                ),
+                cacheMaxAge: new SharedParameterFormGroup(
                     {
                         type: 'number',
                     },
-                    [new FormControl(0.5), new FormControl(0.6)]
+                    [new FormControl(1000), new FormControl(2000)]
                 ),
-            }),
-        })
+                allocator: new SharedParameterFormGroup<string>(
+                    {
+                        type: 'string',
+                        values: ['iterative', 'random', 'flq'],
+                    },
+                    [new FormControl<string>('iterative'), new FormControl<string>(null)]
+                ),
+                cacheThreshold: new SharedParameterFormGroup(
+                    {
+                        type: 'number',
+                        min: 0,
+                        max: 1,
+                        fractionDigits: 2,
+                    },
+                    [new FormControl(0.25), new FormControl(0.5)]
+                ),
+                ddnsGeneratedPrefix: new SharedParameterFormGroup(
+                    {
+                        type: 'string',
+                        invalidText: 'Please specify a valid prefix.',
+                    },
+                    [new FormControl('myhost', StorkValidators.fqdn), new FormControl('hishost', StorkValidators.fqdn)]
+                ),
+                dhcpDdnsEnableUpdates: new SharedParameterFormGroup(
+                    {
+                        type: 'boolean',
+                        required: true,
+                    },
+                    [new FormControl<boolean>(true), new FormControl<boolean>(true)]
+                ),
+                hostReservationIdentifiers: new SharedParameterFormGroup(
+                    {
+                        type: 'string',
+                        isArray: true,
+                        values: ['hw-address', 'client-id', 'duid', 'circuit-id'],
+                    },
+                    [new FormControl(['hw-address']), new FormControl(['hw-address'])]
+                ),
+                requireClientClasses: new SharedParameterFormGroup(
+                    {
+                        type: 'client-classes',
+                    },
+                    [new FormControl(['foo', 'bar']), new FormControl(['foo', 'bar', 'auf'])]
+                ),
+                relayAddresses: new SharedParameterFormGroup(
+                    {
+                        type: 'string',
+                        isArray: true,
+                    },
+                    [
+                        new FormControl(['192.0.2.1', '192.0.2.2'], StorkValidators.ipv4),
+                        new FormControl(['192.0.2.1', '192.0.2.2', '192.0.2.3']),
+                    ]
+                ),
+                unknown: new FormRecord<SharedParameterFormGroup<any>>({
+                    adaptiveLeaseTimeThreshold: new SharedParameterFormGroup(
+                        {
+                            type: 'number',
+                        },
+                        [new FormControl(0.5), new FormControl(0.6)]
+                    ),
+                }),
+            })
+        )
         fixture.detectChanges()
 
         // Make sure the keys are sorted, and unknown parameters are not included.
-        expect(component.parameterNames).toEqual([
+        expect(component.parameterNames()).toEqual([
             'allocator',
             'cacheMaxAge',
             'cacheThreshold',
@@ -292,23 +295,26 @@ describe('SharedParametersFormComponent', () => {
     })
 
     it('should display use a list of selectable client classes', () => {
-        component.servers = ['server 1']
-        component.formGroup = new FormGroup<SubnetForm>({
-            requireClientClasses: new SharedParameterFormGroup(
-                {
-                    type: 'client-classes',
-                },
-                [new FormControl([])]
-            ),
-        })
-        component.clientClasses = [
+        fixture.componentRef.setInput('servers', ['server 1'])
+        fixture.componentRef.setInput(
+            'formGroup',
+            new FormGroup<SubnetForm>({
+                requireClientClasses: new SharedParameterFormGroup(
+                    {
+                        type: 'client-classes',
+                    },
+                    [new FormControl([])]
+                ),
+            })
+        )
+        fixture.componentRef.setInput('clientClasses', [
             {
                 name: 'foo',
             },
             {
                 name: 'bar',
             },
-        ]
+        ])
         fixture.detectChanges()
 
         // Validate the section header.
@@ -342,16 +348,19 @@ describe('SharedParametersFormComponent', () => {
     })
 
     it('should clear selected value', () => {
-        component.servers = ['server 1', 'server 2']
-        component.formGroup = new FormGroup<SubnetForm>({
-            ddnsGeneratedPrefix: new SharedParameterFormGroup(
-                {
-                    type: 'string',
-                    invalidText: 'Please specify a valid prefix.',
-                },
-                [new FormControl('myhost', StorkValidators.fqdn), new FormControl('hishost', StorkValidators.fqdn)]
-            ),
-        })
+        fixture.componentRef.setInput('servers', ['server 1', 'server 2'])
+        fixture.componentRef.setInput(
+            'formGroup',
+            new FormGroup<SubnetForm>({
+                ddnsGeneratedPrefix: new SharedParameterFormGroup(
+                    {
+                        type: 'string',
+                        invalidText: 'Please specify a valid prefix.',
+                    },
+                    [new FormControl('myhost', StorkValidators.fqdn), new FormControl('hishost', StorkValidators.fqdn)]
+                ),
+            })
+        )
         fixture.detectChanges()
 
         let clearBtns = fixture.debugElement.queryAll(By.css('[label=Clear]'))
@@ -368,16 +377,19 @@ describe('SharedParametersFormComponent', () => {
     })
 
     it('should unlock parameter for edit for different servers', () => {
-        component.servers = ['server 1', 'server 2']
-        component.formGroup = new FormGroup<SubnetForm>({
-            ddnsGeneratedPrefix: new SharedParameterFormGroup(
-                {
-                    type: 'string',
-                    invalidText: 'Please specify a valid prefix.',
-                },
-                [new FormControl('myhost', StorkValidators.fqdn), new FormControl('myhost', StorkValidators.fqdn)]
-            ),
-        })
+        fixture.componentRef.setInput('servers', ['server 1', 'server 2'])
+        fixture.componentRef.setInput(
+            'formGroup',
+            new FormGroup<SubnetForm>({
+                ddnsGeneratedPrefix: new SharedParameterFormGroup(
+                    {
+                        type: 'string',
+                        invalidText: 'Please specify a valid prefix.',
+                    },
+                    [new FormControl('myhost', StorkValidators.fqdn), new FormControl('myhost', StorkValidators.fqdn)]
+                ),
+            })
+        )
         fixture.detectChanges()
 
         let tags = fixture.debugElement.queryAll(By.css('p-tag'))
@@ -393,16 +405,19 @@ describe('SharedParametersFormComponent', () => {
     })
 
     it('should validate a string value', () => {
-        component.servers = ['server 1']
-        component.formGroup = new FormGroup<SubnetForm>({
-            ddnsGeneratedPrefix: new SharedParameterFormGroup(
-                {
-                    type: 'string',
-                    invalidText: 'Please specify a valid prefix.',
-                },
-                [new FormControl('myhost', StorkValidators.fqdn)]
-            ),
-        })
+        fixture.componentRef.setInput('servers', ['server 1'])
+        fixture.componentRef.setInput(
+            'formGroup',
+            new FormGroup<SubnetForm>({
+                ddnsGeneratedPrefix: new SharedParameterFormGroup(
+                    {
+                        type: 'string',
+                        invalidText: 'Please specify a valid prefix.',
+                    },
+                    [new FormControl('myhost', StorkValidators.fqdn)]
+                ),
+            })
+        )
         fixture.detectChanges()
 
         let parameterControls = component.getParameterFormControls('ddnsGeneratedPrefix')
@@ -422,8 +437,8 @@ describe('SharedParametersFormComponent', () => {
     })
 
     it('should display that there are no parameters', () => {
-        component.servers = ['server 1']
-        component.formGroup = new FormGroup<SubnetForm>({})
+        fixture.componentRef.setInput('servers', ['server 1'])
+        fixture.componentRef.setInput('formGroup', new FormGroup<SubnetForm>({}))
         fixture.detectChanges()
 
         expect(fixture.nativeElement.innerText).toContain('No parameters configured.')

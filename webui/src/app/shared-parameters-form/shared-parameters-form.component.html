@@ -1,17 +1,17 @@
-@if (parameterNames.length > 0) {
+@if (parameterNames().length > 0) {
     <div class="flex flex-column gap-4">
         <div class="shared-parameter-wrapper font-semibold mt-3 flex gap-4 pb-4">
             <div class="md:hidden flex-auto">Parameter &amp; value</div>
-            @if (servers?.length > 1) {
+            @if (servers()?.length > 1) {
                 <div class="md:hidden flex-none">Unlock</div>
             }
             <div class="hidden md:block w-20-perc">Parameter</div>
             <div class="hidden md:block flex-auto">Value</div>
-            @if (servers?.length > 1) {
+            @if (servers()?.length > 1) {
                 <div class="hidden md:block flex-none">Unlock</div>
             }
         </div>
-        @for (parameterName of parameterNames; track parameterName) {
+        @for (parameterName of parameterNames(); track parameterName) {
             <ng-container
                 [ngTemplateOutlet]="parameterRowFlex"
                 [ngTemplateOutletContext]="{
@@ -21,7 +21,7 @@
             ></ng-container>
         }
         <ng-template
-            [formGroup]="formGroup"
+            [formGroup]="formGroup()"
             #parameterRowFlex
             let-parameterName="parameterName"
             let-controls="controls"
@@ -44,7 +44,7 @@
                             </small>
                         }
                     </div>
-                    @if (servers?.length > 1) {
+                    @if (servers()?.length > 1) {
                         <div class="flex-none md:hidden inline-flex gap-1 align-items-center text-color-secondary">
                             <i
                                 class="pi"
@@ -57,15 +57,15 @@
                 </div>
                 <div class="md:flex-auto" formArrayName="values">
                     @for (control of controls.get('values').controls; track control; let index = $index) {
-                        @if (index === 0 || (controls.get('unlocked').value && index < servers.length)) {
+                        @if (index === 0 || (controls.get('unlocked').value && index < servers().length)) {
                             <div
                                 class="flex flex-column md:flex-row md:align-items-center gap-2"
                                 [class.mt-3]="index > 0"
                             >
-                                @if (controls.get('unlocked').value && servers.length > index) {
+                                @if (controls.get('unlocked').value && servers().length > index) {
                                     <span class="server-tag" [class.boolean-form]="controls.data?.type === 'boolean'">
                                         <p-tag [severity]="getServerTagSeverity(index)">
-                                            {{ servers[index] }}
+                                            {{ servers()[index] }}
                                         </p-tag>
                                     </span>
                                 }
@@ -140,7 +140,7 @@
                                             @case ('client-classes') {
                                                 <app-dhcp-client-class-set-form
                                                     [classFormControl]="control"
-                                                    [clientClasses]="clientClasses"
+                                                    [clientClasses]="clientClasses()"
                                                     [floatingPlaceholder]="false"
                                                 >
                                                 </app-dhcp-client-class-set-form>
@@ -178,7 +178,7 @@
                         }
                     }
                 </div>
-                @if (servers?.length > 1) {
+                @if (servers()?.length > 1) {
                     <div class="hidden md:flex-none md:inline-flex gap-1 align-items-center text-color-secondary pt-2">
                         <i
                             class="pi"
