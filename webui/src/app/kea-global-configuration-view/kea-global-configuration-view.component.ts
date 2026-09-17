@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core'
+import { Component, input, output } from '@angular/core'
 import {
     NamedCascadedParameters,
     CascadedParametersBoardComponent,
@@ -25,23 +25,23 @@ export class KeaGlobalConfigurationViewComponent {
     /**
      * Holds fetched configuration.
      */
-    @Input() dhcpParameters: Array<NamedCascadedParameters<Object>> = []
+    dhcpParameters = input<Array<NamedCascadedParameters<Object>>>([])
 
     /**
      * Holds fetched DHCP options.
      */
-    @Input() dhcpOptions: DHCPOption[][] = [[]]
+    dhcpOptions = input<DHCPOption[][]>([[]])
 
     /**
      * Boolean flag indicating if the edit button should be disabled.
      */
-    @Input() disableEdit: boolean = false
+    disableEdit = input<boolean>(false)
 
     /**
      * An event emitter notifying a parent that user has clicked the
      * Edit button to modify the global parameters.
      */
-    @Output() editBegin = new EventEmitter<void>()
+    editBegin = output<void>()
 
     /**
      * A list of parameters not presented in this view but fetched from

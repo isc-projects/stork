@@ -4,7 +4,7 @@
             label="Edit"
             icon="pi pi-pencil"
             severity="info"
-            [disabled]="disableEdit"
+            [disabled]="disableEdit()"
             (onClick)="onEditBegin()"
             appAccessEntity="kea-global-parameters-transaction"
             appAccessType="create"
@@ -15,13 +15,13 @@
         <p-fieldset legend="Global DHCP Parameters" class="flex-1">
             <app-cascaded-parameters-board
                 [levels]="['Global']"
-                [data]="dhcpParameters"
+                [data]="dhcpParameters()"
                 [excludedParameters]="excludedParameters"
                 [formatComplexTypes]="true"
             ></app-cascaded-parameters-board>
         </p-fieldset>
         <p-fieldset legend="Global DHCP Options" class="flex-1">
-            <app-dhcp-option-set-view [options]="dhcpOptions" [levels]="['global']"></app-dhcp-option-set-view>
+            <app-dhcp-option-set-view [options]="dhcpOptions()" [levels]="['global']"></app-dhcp-option-set-view>
         </p-fieldset>
     </div>
 </div>
