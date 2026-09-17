@@ -17,7 +17,7 @@ describe('DhcpClientClassSetFormComponent', () => {
 
         fixture = TestBed.createComponent(DhcpClientClassSetFormComponent)
         component = fixture.componentInstance
-        component.classFormControl = fb.control(null)
+        fixture.componentRef.setInput('classFormControl', fb.control(null))
         fixture.detectChanges()
     })
 
@@ -26,7 +26,7 @@ describe('DhcpClientClassSetFormComponent', () => {
     })
 
     it('should sort client classes', () => {
-        component.clientClasses = [
+        fixture.componentRef.setInput('clientClasses', [
             {
                 name: 'router',
             },
@@ -36,18 +36,18 @@ describe('DhcpClientClassSetFormComponent', () => {
             {
                 name: 'DROP',
             },
-        ]
+        ])
         fixture.detectChanges()
 
-        expect(component.sortedClientClasses).toBeTruthy()
-        expect(component.sortedClientClasses.length).toBe(3)
-        expect(component.sortedClientClasses[0].name).toBe('cable-modem')
-        expect(component.sortedClientClasses[1].name).toBe('DROP')
-        expect(component.sortedClientClasses[2].name).toBe('router')
+        expect(component.sortedClientClasses()).toBeTruthy()
+        expect(component.sortedClientClasses().length).toBe(3)
+        expect(component.sortedClientClasses()[0].name).toBe('cable-modem')
+        expect(component.sortedClientClasses()[1].name).toBe('DROP')
+        expect(component.sortedClientClasses()[2].name).toBe('router')
     })
 
     it('should display and insert class list', () => {
-        component.clientClasses = [
+        fixture.componentRef.setInput('clientClasses', [
             {
                 name: 'router',
             },
@@ -57,7 +57,7 @@ describe('DhcpClientClassSetFormComponent', () => {
             {
                 name: 'DROP',
             },
-        ]
+        ])
         fixture.detectChanges()
 
         const autoCompleteDe = fixture.debugElement.query(By.directive(AutoComplete))
@@ -77,9 +77,9 @@ describe('DhcpClientClassSetFormComponent', () => {
         classSpans[0].parent.nativeElement.click()
         fixture.detectChanges()
 
-        expect(component.classFormControl.value).toBeTruthy()
-        expect(component.classFormControl.value.length).toEqual(1)
-        expect(component.classFormControl.value[0]).toEqual(classSpans[0].nativeElement.innerText)
+        expect(component.classFormControl().value).toBeTruthy()
+        expect(component.classFormControl().value.length).toEqual(1)
+        expect(component.classFormControl().value[0]).toEqual(classSpans[0].nativeElement.innerText)
     })
 
     it('should handle empty class list', () => {

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core'
+import { Component, computed, input, OnInit } from '@angular/core'
 import { UntypedFormControl, FormsModule, ReactiveFormsModule } from '@angular/forms'
 import { SelectableClientClass } from '../forms/selectable-client-class'
 import { AutoCompleteCompleteEvent, AutoComplete } from '@openng/optimus-ui/autocomplete'
@@ -25,13 +25,13 @@ export class DhcpClientClassSetFormComponent implements OnInit {
      * A form bound to the "chips" input box holding the list of selected
      * class names.
      */
-    @Input() classFormControl: UntypedFormControl
+    classFormControl = input.required<UntypedFormControl>()
 
     /**
      * Specifies whether the component should show a floating placeholder
      * displaying an advisory information.
      */
-    @Input() floatingPlaceholder: boolean = true
+    floatingPlaceholder = input<boolean>(true)
 
     /**
      * Generated input box identifier.
@@ -39,19 +39,32 @@ export class DhcpClientClassSetFormComponent implements OnInit {
     inputId: string
 
     /**
-     * A sorted list of classes that can be selected in the overlay.
+     * Unordered list of classes that can be selected in the overlay.
      */
-    sortedClientClasses: SelectableClientClass[] = []
+    clientClasses = input<SelectableClientClass[]>(null)
+
+    /**
+     * A sorted list of classes that can be selected in the overlay.
+     *
+     * A computed() rather than the original setter's approach of sorting
+     * clientClasses in place and assigning the same array reference: that
+     * mutated the caller's array as a side effect, which isn't safe inside
+     * a computed() (its function may re-run for consistency checks, and
+     * shouldn't have side effects). This sorts a copy instead -- no test
+     * relied on the original array being mutated in place.
+     */
+    sortedClientClasses = computed(() => {
+        const clientClasses = this.clientClasses()
+        if (!clientClasses) {
+            return []
+        }
+        return [...clientClasses].sort((c1, c2) => c1.name.localeCompare(c2.name))
+    })
 
     /**
      * A list of classes to be displayed as suggested options in OptimusUI AutoComplete input component.
      */
     classesSuggestions: any[] | undefined
-
-    /**
-     * Constructor.
-     */
-    constructor() {}
 
     /**
      * A component lifecycle hook executed when the component is initialized.
@@ -63,29 +76,14 @@ export class DhcpClientClassSetFormComponent implements OnInit {
     }
 
     /**
-     * Sorts and sets client classes displayed in the overlay panel.
-     *
-     * @param clientClasses unordered list of client classes.
-     */
-    @Input()
-    set clientClasses(clientClasses: SelectableClientClass[]) {
-        if (!clientClasses) {
-            this.sortedClientClasses = []
-            return
-        }
-        this.sortedClientClasses = clientClasses
-        this.sortedClientClasses.sort((c1, c2) => {
-            return c1.name.localeCompare(c2.name)
-        })
-    }
-
-    /**
      * Prepares a list of classes to be displayed as suggested options in OptimusUI AutoComplete input component.
      * @param event AutoComplete event received
      */
     prepareClasses(event: AutoCompleteCompleteEvent) {
         this.classesSuggestions = [
-            ...this.sortedClientClasses.filter((c) => c.name.indexOf(event.query) !== -1).map((c) => c.name),
+            ...this.sortedClientClasses()
+                .filter((c) => c.name.indexOf(event.query) !== -1)
+                .map((c) => c.name),
         ]
 
         const query = event.query.trim()
