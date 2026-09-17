@@ -109,8 +109,8 @@ describe('DhcpOptionSetViewComponent', () => {
                 },
             ],
         ]
-        component.options = options
-        component.levels = ['subnet']
+        fixture.componentRef.setInput('options', options)
+        fixture.componentRef.setInput('levels', ['subnet'])
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -221,8 +221,8 @@ describe('DhcpOptionSetViewComponent', () => {
                 },
             ],
         ]
-        component.options = options
-        component.levels = ['subnet']
+        fixture.componentRef.setInput('options', options)
+        fixture.componentRef.setInput('levels', ['subnet'])
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -245,8 +245,8 @@ describe('DhcpOptionSetViewComponent', () => {
                 },
             ],
         ]
-        component.options = options
-        component.levels = ['subnet']
+        fixture.componentRef.setInput('options', options)
+        fixture.componentRef.setInput('levels', ['subnet'])
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -311,8 +311,8 @@ describe('DhcpOptionSetViewComponent', () => {
                 },
             ],
         ]
-        component.options = options
-        component.levels = ['subnet', 'global']
+        fixture.componentRef.setInput('options', options)
+        fixture.componentRef.setInput('levels', ['subnet', 'global'])
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -357,8 +357,8 @@ describe('DhcpOptionSetViewComponent', () => {
                 },
             ],
         ]
-        component.options = options
-        component.levels = ['host']
+        fixture.componentRef.setInput('options', options)
+        fixture.componentRef.setInput('levels', ['host'])
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -380,8 +380,8 @@ describe('DhcpOptionSetViewComponent', () => {
                 },
             ],
         ]
-        component.options = options
-        component.levels = ['subnet', 'global']
+        fixture.componentRef.setInput('options', options)
+        fixture.componentRef.setInput('levels', ['subnet', 'global'])
         component.ngOnInit()
         fixture.detectChanges()
 
@@ -389,7 +389,7 @@ describe('DhcpOptionSetViewComponent', () => {
     })
 
     it('should return correct level tag severity', () => {
-        component.levels = ['subnet', 'shared network', 'global']
+        fixture.componentRef.setInput('levels', ['subnet', 'shared network', 'global'])
         let node: TreeNode<OptionNode> = {
             type: 'option',
             data: {

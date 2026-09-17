@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject } from '@angular/core'
+import { Component, input, OnInit, inject } from '@angular/core'
 import { TreeNode, PrimeTemplate } from '@openng/optimus-ui/api'
 import { DHCPOption } from '../backend/model/dHCPOption'
 import { DhcpOptionsService } from '../dhcp-options.service'
@@ -97,7 +97,7 @@ export class DhcpOptionSetViewComponent implements OnInit {
      * array. It holds option sets at each configuration level. The second array
      * holds options defined at the particular level.
      */
-    @Input() options: DHCPOption[][]
+    options = input<DHCPOption[][]>(null)
 
     /**
      * An input parameter holding an array of the configuration levels at
@@ -110,7 +110,7 @@ export class DhcpOptionSetViewComponent implements OnInit {
      *
      * The number of levels must be equal to the length of the @link options array.
      */
-    @Input() levels: string[]
+    levels = input<string[]>(null)
 
     /**
      * Collection of the converted options into the nodes that can be
@@ -148,10 +148,19 @@ export class DhcpOptionSetViewComponent implements OnInit {
      * A component lifecycle hook executed when the component is initialized.
      *
      * It converts input DHCP options into the nodes tree that can be displayed.
+     *
+     * optionNodes/combinedOptionNodes/displayedOptionNodes stay plain fields
+     * rather than computed()s: this derivation only ever ran once, in
+     * ngOnInit(), in the original code too -- it was never reactive to
+     * options()/levels() changing after initialization. A computed() would
+     * make it properly reactive, which is a real behavior change beyond
+     * this migration's scope.
      */
     ngOnInit(): void {
-        for (let i = 0; i < this.options?.length; i++) {
-            this.optionNodes.push(this.convertOptionsToNodes(this.options[i], this.levels[i]))
+        const options = this.options()
+        const levels = this.levels()
+        for (let i = 0; i < options?.length; i++) {
+            this.optionNodes.push(this.convertOptionsToNodes(options[i], levels[i]))
         }
 
         for (let treeOptionNodes of this.optionNodes) {
@@ -297,13 +306,14 @@ export class DhcpOptionSetViewComponent implements OnInit {
      * any other configuration level or when expected configuration levels do not exist.
      */
     getLevelTagSeverity(node: TreeNode<OptionNode>): string {
-        if (this.levels?.length >= 1 && node.data?.level === this.levels[0]) {
+        const levels = this.levels()
+        if (levels?.length >= 1 && node.data?.level === levels[0]) {
             return 'success'
         }
-        if (this.levels?.length >= 2 && node.data?.level === this.levels[1]) {
+        if (levels?.length >= 2 && node.data?.level === levels[1]) {
             return 'warn'
         }
-        if (this.levels?.length >= 3 && node.data?.level === this.levels[2]) {
+        if (levels?.length >= 3 && node.data?.level === levels[2]) {
             return 'danger'
         }
         return 'info'
