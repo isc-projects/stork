@@ -1,4 +1,4 @@
-import { Component, Input, ViewChild } from '@angular/core'
+import { Component, input, ViewChild } from '@angular/core'
 
 import { Popover } from '@openng/optimus-ui/popover'
 import { Button } from '@openng/optimus-ui/button'
@@ -25,22 +25,22 @@ export class HelpTipComponent {
     /**
      * Target component to align the popover of the help-tip.
      */
-    @Input() target: any
+    target = input<any>()
 
     /**
      * Subject for which the help box is generated.
      */
-    @Input({ required: true }) subject: string
+    subject = input.required<string>()
 
     /**
      * Width of the help box.
      */
-    @Input() width = '20vw'
+    width = input<string>('20vw')
 
     /**
      * A class for icon with question mark.
      */
-    @Input() variant: 'big' | '' = ''
+    variant = input<'big' | ''>('')
 
     /**
      * Custom button style.
@@ -59,11 +59,9 @@ export class HelpTipComponent {
         },
     }
 
-    constructor() {}
-
     /** Show/hide the help tip content. */
     togglePopover(ev) {
         ev.stopPropagation()
-        this.popover.toggle(ev, this.target)
+        this.popover.toggle(ev, this.target())
     }
 }

@@ -13,6 +13,7 @@ describe('HelpTipComponent', () => {
     beforeEach(() => {
         fixture = TestBed.createComponent(HelpTipComponent)
         component = fixture.componentInstance
+        fixture.componentRef.setInput('subject', 'test subject')
         fixture.detectChanges()
     })
 
