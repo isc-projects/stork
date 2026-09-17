@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ViewChild } from '@angular/core'
+import { Component, input, model, ViewChild } from '@angular/core'
 import { Bind9FormattedConfig } from '../backend'
 import { Checkbox, CheckboxChangeEvent } from '@openng/optimus-ui/checkbox'
 import { FormsModule } from '@angular/forms'
@@ -30,27 +30,24 @@ export class Bind9ConfigPreviewComponent {
     /**
      * The ID of the daemon whose configuration is being displayed.
      */
-    @Input({ required: true }) daemonId: number
+    daemonId = input.required<number>()
 
     /**
      * The type of the file to be displayed. The server uses this
      * selection to determine which file contents to return.
      */
-    @Input({ required: true }) fileType: 'config' | 'rndc-key'
+    fileType = input.required<'config' | 'rndc-key'>()
 
     /**
      * Indicates whether or not the dialog is visible.
-     */
-    @Input() visible = false
-
-    /**
-     * An event emitter that emits the new value of the visible property.
      *
-     * The event is emitted when the dialog is opened or closed. The parent
-     * component uses it to hold the state of the dialog visibility and
-     * binds this state to the button showing the dialog.
+     * A model() rather than a plain input(): the original @Input()
+     * visible / @Output() visibleChange pair is a two-way binding
+     * ([(visible)] on the consumer side), which model() represents as a
+     * single signal. Writing to it via .set() automatically emits the
+     * corresponding visibleChange event -- no explicit .emit() call.
      */
-    @Output() visibleChange = new EventEmitter<boolean>()
+    visible = model<boolean>(false)
 
     /**
      * The configuration to be displayed.
@@ -107,8 +104,7 @@ export class Bind9ConfigPreviewComponent {
      * @param visible is the new value of the visible property.
      */
     handleVisibleChange(visible: boolean): void {
-        this.visible = visible
-        this.visibleChange.emit(visible)
+        this.visible.set(visible)
         if (!visible) {
             this.bind9ConfigViewFeeder.cancelUpdateConfig()
         }

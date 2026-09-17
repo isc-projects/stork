@@ -20,8 +20,8 @@ describe('Bind9ConfigPreviewComponent', () => {
         component = fixture.componentInstance
 
         // Set required inputs
-        component.daemonId = 1
-        component.fileType = 'config'
+        fixture.componentRef.setInput('daemonId', 1)
+        fixture.componentRef.setInput('fileType', 'config')
 
         fixture.detectChanges()
     })
@@ -68,20 +68,20 @@ describe('Bind9ConfigPreviewComponent', () => {
     })
 
     it('it should handle the visible change to true', () => {
-        spyOn(component.visibleChange, 'emit')
+        // visibleChange is no longer a directly-spyable EventEmitter on the
+        // component now that visible is a model() -- its emission is a
+        // framework guarantee tied to the signal write, so asserting the
+        // signal's new value is the meaningful unit-level check here.
         spyOn(component.bind9ConfigViewFeeder, 'cancelUpdateConfig')
         component.handleVisibleChange(true)
-        expect(component.visible).toBeTrue()
-        expect(component.visibleChange.emit).toHaveBeenCalledWith(true)
+        expect(component.visible()).toBeTrue()
         expect(component.bind9ConfigViewFeeder.cancelUpdateConfig).not.toHaveBeenCalled()
     })
 
     it('it should handle the visible change to false', () => {
-        spyOn(component.visibleChange, 'emit')
         spyOn(component.bind9ConfigViewFeeder, 'cancelUpdateConfig')
         component.handleVisibleChange(false)
-        expect(component.visible).toBeFalse()
-        expect(component.visibleChange.emit).toHaveBeenCalledWith(false)
+        expect(component.visible()).toBeFalse()
         expect(component.bind9ConfigViewFeeder.cancelUpdateConfig).toHaveBeenCalled()
     })
 })

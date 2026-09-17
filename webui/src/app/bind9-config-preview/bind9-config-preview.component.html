@@ -1,6 +1,6 @@
 <p-dialog
     [modal]="true"
-    [visible]="visible"
+    [visible]="visible()"
     [maximizable]="true"
     [breakpoints]="{ '1199px': '75vw', '575px': '90vw' }"
     styleClass="h-screen"
@@ -21,7 +21,7 @@
                             icon="pi pi-refresh"
                             (click)="handleConfigRefresh()"
                         />
-                        @if (fileType === 'config') {
+                        @if (fileType() === 'config') {
                             <div
                                 class="flex flex-row align-items-center"
                                 pTooltip="Toggle between reduced configuration including only BIND 9 configuration options, and the full configuration also including the views and zones."
@@ -41,9 +41,9 @@
         </div>
     </ng-template>
     <app-bind9-config-view-feeder
-        [daemonId]="daemonId"
-        [fileType]="fileType"
-        [active]="visible"
+        [daemonId]="daemonId()"
+        [fileType]="fileType()"
+        [active]="visible()"
         (configChange)="handleConfigChange($event)"
     ></app-bind9-config-view-feeder>
 </p-dialog>
