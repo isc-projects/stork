@@ -41,8 +41,8 @@ describe('ConfigCheckerPreferencePageComponent', () => {
         expect(element).not.toBeNull()
         const picker = element.componentInstance as ConfigCheckerPreferencePickerComponent
 
-        expect(picker.allowInheritState).toBeFalse()
-        expect(picker.minimal).toBeFalse()
+        expect(picker.allowInheritState()).toBeFalse()
+        expect(picker.minimal()).toBeFalse()
     })
 
     it('should have breadcrumbs', () => {
