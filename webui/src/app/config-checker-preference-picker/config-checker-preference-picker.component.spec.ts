@@ -38,7 +38,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
     })
 
     it('should display a spinner on loading state', () => {
-        component.loading = true
+        fixture.componentRef.setInput('loading', true)
         fixture.detectChanges()
 
         // Displays a spinner icon.
@@ -47,20 +47,20 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
     })
 
     it('should display a message on empty state', async () => {
-        component.checkers = []
-        component.loading = false
+        fixture.componentRef.setInput('checkers', [])
+        fixture.componentRef.setInput('loading', false)
         fixture.detectChanges()
         const nativeElement = fixture.nativeElement as HTMLElement
         expect(nativeElement.innerText).toContain('There are no checkers enabled.')
     })
 
     it('should display full layout by default', () => {
-        expect(component.minimal).toBeFalse()
+        expect(component.minimal()).toBeFalse()
     })
 
     it('should display only necessary columns in a minimal layout', () => {
-        component.minimal = true
-        component.checkers = [
+        fixture.componentRef.setInput('minimal', true)
+        fixture.componentRef.setInput('checkers', [
             {
                 name: 'n1',
                 selectors: ['s1', 's2'],
@@ -75,7 +75,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
                 state: 'enabled',
                 triggers: ['t4'],
             },
-        ]
+        ])
 
         fixture.detectChanges()
 
@@ -133,8 +133,8 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
             triggers: [],
         }
 
-        component.checkers = [checker]
-        component.allowInheritState = true
+        fixture.componentRef.setInput('checkers', [checker])
+        fixture.componentRef.setInput('allowInheritState', true)
 
         component.onCheckerStateChanged(checker)
         expect(component.getActualState(checker)).toBe('inherit')
@@ -143,7 +143,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
         component.onCheckerStateChanged(checker)
         expect(component.getActualState(checker)).toBe('disabled')
 
-        component.allowInheritState = false
+        fixture.componentRef.setInput('allowInheritState', false)
 
         component.onCheckerStateChanged(checker)
         expect(component.getActualState(checker)).toBe('enabled')
@@ -152,7 +152,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
     })
 
     it('should display the checker description', () => {
-        component.checkers = [
+        fixture.componentRef.setInput('checkers', [
             {
                 globallyEnabled: true,
                 name: 'host_cmds_presence',
@@ -160,7 +160,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
                 state: 'enabled',
                 triggers: [],
             },
-        ]
+        ])
         fixture.detectChanges()
 
         const element = fixture.debugElement.query(By.css('td.picker__description-column'))
@@ -172,7 +172,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
     })
 
     it('should display the checker selectors', () => {
-        component.checkers = [
+        fixture.componentRef.setInput('checkers', [
             {
                 globallyEnabled: true,
                 name: 'foo',
@@ -180,7 +180,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
                 state: 'enabled',
                 triggers: [],
             },
-        ]
+        ])
         fixture.detectChanges()
 
         const element = fixture.debugElement.query(By.css('td.picker__selector-column'))
@@ -191,7 +191,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
     })
 
     it('should display the checker triggers', () => {
-        component.checkers = [
+        fixture.componentRef.setInput('checkers', [
             {
                 globallyEnabled: true,
                 name: 'foo',
@@ -199,7 +199,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
                 state: 'enabled',
                 triggers: ['host reservations change', 'barfoo'],
             },
-        ]
+        ])
         fixture.detectChanges()
 
         const element = fixture.debugElement.query(By.css('td.picker__trigger-column'))
@@ -210,7 +210,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
     })
 
     it('should activate the submit button only if any changes were provided', () => {
-        component.checkers = [
+        fixture.componentRef.setInput('checkers', [
             {
                 globallyEnabled: true,
                 name: 'foo',
@@ -218,16 +218,16 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
                 state: 'enabled',
                 triggers: [],
             },
-        ]
-        component.allowInheritState = true
+        ])
+        fixture.componentRef.setInput('allowInheritState', true)
         fixture.detectChanges()
 
-        const checker = component.checkers[0]
+        const checker = component.checkers()[0]
         let submitButton = fixture.debugElement.query(By.css('[label=Submit] button'))
         expect(submitButton).not.toBeNull()
 
         // No changes
-        expect(component.hasChanges).toBeFalse()
+        expect(component.hasChanges()).toBeFalse()
         expect(submitButton.attributes).toEqual(
             jasmine.objectContaining({
                 disabled: '',
@@ -238,7 +238,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
         // Disabled state.
         component.onCheckerStateChanged(checker)
         fixture.detectChanges()
-        expect(component.hasChanges).toBeTrue()
+        expect(component.hasChanges()).toBeTrue()
         submitButton = fixture.debugElement.query(By.css('[label=Submit] button'))
         expect(submitButton.attributes).not.toEqual(
             jasmine.objectContaining({
@@ -248,7 +248,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
         // Inherit state.
         component.onCheckerStateChanged(checker)
         fixture.detectChanges()
-        expect(component.hasChanges).toBeTrue()
+        expect(component.hasChanges()).toBeTrue()
         submitButton = fixture.debugElement.query(By.css('[label=Submit] button'))
         expect(submitButton.attributes).not.toEqual(
             jasmine.objectContaining({
@@ -259,7 +259,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
         // Revert changes.
         component.onCheckerStateChanged(checker)
         fixture.detectChanges()
-        expect(component.hasChanges).toBeFalse()
+        expect(component.hasChanges()).toBeFalse()
         submitButton = fixture.debugElement.query(By.css('[label=Submit] button'))
         expect(submitButton.attributes).toEqual(
             jasmine.objectContaining({
@@ -276,7 +276,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
             state: ConfigChecker.StateEnum.Enabled as ConfigChecker.StateEnum,
             triggers: [],
         }
-        component.checkers = [checker]
+        fixture.componentRef.setInput('checkers', [checker])
         fixture.detectChanges()
 
         const stateCell = fixture.debugElement.query(By.css('.picker__state-cell'))
@@ -321,7 +321,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
             state: ConfigChecker.StateEnum.Inherit,
             triggers: [],
         }
-        component.checkers = [checker]
+        fixture.componentRef.setInput('checkers', [checker])
         fixture.detectChanges()
 
         const stateCell = fixture.debugElement.query(By.css('.picker__state-cell'))
@@ -339,7 +339,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
     it('should handle submitting and set the loading state', () => {
         spyOn(component.changePreferences, 'emit')
 
-        component.checkers = [
+        fixture.componentRef.setInput('checkers', [
             {
                 globallyEnabled: true,
                 name: 'foo',
@@ -347,12 +347,12 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
                 state: ConfigChecker.StateEnum.Inherit,
                 triggers: [],
             },
-        ]
+        ])
 
-        component.onCheckerStateChanged(component.checkers[0])
+        component.onCheckerStateChanged(component.checkers()[0])
         component.onSubmit()
 
-        expect(component.loading).toBeTrue()
+        expect(component.loading()).toBeTrue()
         expect(component.changePreferences.emit).toHaveBeenCalledOnceWith([
             {
                 name: 'foo',
@@ -362,7 +362,7 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
     })
 
     it('should handle the reset button', () => {
-        component.checkers = [
+        fixture.componentRef.setInput('checkers', [
             {
                 globallyEnabled: true,
                 name: 'foo',
@@ -370,12 +370,12 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
                 state: ConfigChecker.StateEnum.Inherit,
                 triggers: [],
             },
-        ]
+        ])
 
-        component.onCheckerStateChanged(component.checkers[0])
-        expect(component.getActualState(component.checkers[0])).toBe('enabled')
+        component.onCheckerStateChanged(component.checkers()[0])
+        expect(component.getActualState(component.checkers()[0])).toBe('enabled')
         component.onReset()
-        expect(component.getActualState(component.checkers[0])).toBe('inherit')
+        expect(component.getActualState(component.checkers()[0])).toBe('inherit')
     })
 
     it('should present the help button', () => {

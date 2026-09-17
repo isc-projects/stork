@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core'
+import { Component, computed, effect, input, model, output, signal } from '@angular/core'
 import { ConfigChecker, ConfigCheckerPreference } from '../backend'
 import { TableModule } from '@openng/optimus-ui/table'
 import { NgClass, NgTemplateOutlet } from '@angular/common'
@@ -38,54 +38,54 @@ export class ConfigCheckerPreferencePickerComponent {
     /**
      * List of the config checkers.
      */
-    @Input() checkers: ConfigChecker[] = null
+    checkers = input<ConfigChecker[]>(null)
 
     /**
      * Stream of the changed config checker preferences.
      */
-    @Output() changePreferences = new EventEmitter<ConfigCheckerPreference[]>()
+    changePreferences = output<ConfigCheckerPreference[]>()
 
     /**
      * Use tri-state checkboxes to specify the checker state
      */
-    @Input() allowInheritState: boolean = false
+    allowInheritState = input<boolean>(false)
 
     /**
      * If true, displays only the checker name and state.
      */
-    @Input() minimal: boolean = false
-
-    /**
-     * Loading state.
-     */
-    private _loading: boolean = true
-
-    /**
-     * Sets the loading state. The false value resets the changes.
-     */
-    @Input() set loading(isLoading: boolean) {
-        this._loading = isLoading
-        if (!isLoading) {
-            this.changes = {}
-        }
-    }
-
-    /**
-     * Output emitting when the picker's Cancel button is clicked.
-     */
-    @Output() pickerCancelled = new EventEmitter<void>()
+    minimal = input<boolean>(false)
 
     /**
      * If it's true, the data aren't ready yet.
+     *
+     * A model() rather than a plain input(): the parent drives it down via
+     * [loading]="..." like a normal input, but onSubmit() below also sets
+     * it locally to show the loading state immediately when the user
+     * clicks Submit, ahead of the parent's own async request completing --
+     * the same self-written-input pattern the original @Input() setter
+     * had, which plain input() can't express since it's read-only.
      */
-    get loading(): boolean {
-        return this._loading
-    }
+    loading = model<boolean>(true)
 
     /**
      * List of provided checker state changes.
      */
-    private changes: Record<string, ConfigChecker.StateEnum> = {}
+    private changes = signal<Record<string, ConfigChecker.StateEnum>>({})
+
+    /**
+     * Resets the pending changes whenever loading transitions to false,
+     * mirroring the original @Input() set loading()'s side effect of
+     * clearing this.changes when a fresh load completes. Unlike that
+     * synchronous setter, this runs as a reactive effect -- asynchronous
+     * relative to the signal write, though still resolved by the time any
+     * template read happens on the same change-detection pass in practice
+     * (and always by the time a test's fixture.detectChanges() returns).
+     */
+    private resetChangesWhenDoneLoading = effect(() => {
+        if (!this.loading()) {
+            this.changes.set({})
+        }
+    })
 
     /**
      * It cycles the checker states. The order is enabled - disabled - inherit.
@@ -99,7 +99,7 @@ export class ConfigCheckerPreferencePickerComponent {
         } else if (state === ConfigChecker.StateEnum.Enabled) {
             return ConfigChecker.StateEnum.Disabled
         } else {
-            if (this.allowInheritState) {
+            if (this.allowInheritState()) {
                 return ConfigChecker.StateEnum.Inherit
             } else {
                 return ConfigChecker.StateEnum.Enabled
@@ -264,15 +264,13 @@ export class ConfigCheckerPreferencePickerComponent {
      * @returns Checker state
      */
     getActualState(checker: ConfigChecker): ConfigChecker.StateEnum {
-        return this.changes[checker.name] ?? checker.state
+        return this.changes()[checker.name] ?? checker.state
     }
 
     /**
      * Returns true if any significant change was made.
      */
-    get hasChanges(): boolean {
-        return Object.keys(this.changes).length !== 0
-    }
+    hasChanges = computed(() => Object.keys(this.changes()).length !== 0)
 
     /**
      * Callback called on checker state change.
@@ -284,11 +282,15 @@ export class ConfigCheckerPreferencePickerComponent {
         const currentState = this.getActualState(checker)
         const nextState = this._getNextState(currentState)
 
-        if (nextState === originalState) {
-            delete this.changes[checker.name]
-        } else {
-            this.changes[checker.name] = nextState
-        }
+        this.changes.update((changes) => {
+            const updated = { ...changes }
+            if (nextState === originalState) {
+                delete updated[checker.name]
+            } else {
+                updated[checker.name] = nextState
+            }
+            return updated
+        })
     }
 
     /**
@@ -296,11 +298,12 @@ export class ConfigCheckerPreferencePickerComponent {
      * event with changed checker preference and sets the loading state.
      */
     onSubmit() {
-        this.loading = true
+        this.loading.set(true)
+        const changes = this.changes()
         this.changePreferences.emit(
-            Object.keys(this.changes).map((k) => ({
+            Object.keys(changes).map((k) => ({
                 name: k,
-                state: this.changes[k],
+                state: changes[k],
             }))
         )
     }
@@ -309,6 +312,6 @@ export class ConfigCheckerPreferencePickerComponent {
      * Callback called on checker state reset.
      */
     onReset() {
-        this.changes = {}
+        this.changes.set({})
     }
 }
