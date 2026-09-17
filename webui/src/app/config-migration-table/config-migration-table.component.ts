@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, ViewChild, inject } from '@angular/core'
+import { Component, output, signal, ViewChild, inject } from '@angular/core'
 import { DHCPService, MigrationStatus } from '../backend'
 import { Table, TableLazyLoadEvent, TableModule } from '@openng/optimus-ui/table'
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api'
@@ -46,13 +46,13 @@ export class ConfigMigrationTableComponent {
     /**
      * Event emitted when the user wants to clear finished migrations.
      */
-    @Output() clearMigrations = new EventEmitter<void>()
+    clearMigrations = output<void>()
 
     /**
      * Event emitted when the user wants to cancel a migration.
      * Emits the ID of the migration to cancel.
      */
-    @Output() cancelMigration = new EventEmitter<number>()
+    cancelMigration = output<number>()
 
     /**
      * OptimusUI table instance.
@@ -61,18 +61,22 @@ export class ConfigMigrationTableComponent {
 
     /**
      * Flag keeping track of whether table data is loading.
+     *
+     * A signal(), not a plain field: mutated from loadData()'s
+     * .then()/.catch()/.finally() callbacks below, i.e. async-mutated
+     * local state rather than something driven by a template event.
      */
-    dataLoading: boolean
+    dataLoading = signal(false)
 
     /**
      * Data collection of migrations in the table.
      */
-    dataCollection: MigrationStatus[] = []
+    dataCollection = signal<MigrationStatus[]>([])
 
     /**
      * Total number of records in the table.
      */
-    totalRecords: number = 0
+    totalRecords = signal(0)
 
     /**
      * Loads configuration migrations from the database into the component.
@@ -83,12 +87,12 @@ export class ConfigMigrationTableComponent {
      */
     loadData(event: TableLazyLoadEvent) {
         // Indicate that migrations refresh is in progress.
-        this.dataLoading = true
+        this.dataLoading.set(true)
 
         lastValueFrom(this.dhcpApi.getMigrations(event?.first ?? this.table.first, event?.rows ?? this.table.rows))
             .then((data) => {
-                this.dataCollection = data.items ?? []
-                this.totalRecords = data.total ?? 0
+                this.dataCollection.set(data.items ?? [])
+                this.totalRecords.set(data.total ?? 0)
             })
             .catch((err) => {
                 const msg = getErrorMessage(err)
@@ -100,7 +104,7 @@ export class ConfigMigrationTableComponent {
                 })
             })
             .finally(() => {
-                this.dataLoading = false
+                this.dataLoading.set(false)
             })
     }
 

@@ -20,14 +20,14 @@
 <p-table
     id="config-migration-table"
     #configMigrationTable
-    [value]="dataCollection"
+    [value]="dataCollection()"
     [paginator]="true"
     [rows]="10"
     [lazy]="true"
-    [loading]="dataLoading"
+    [loading]="dataLoading()"
     (onLazyLoad)="loadData($event)"
     [lazyLoadOnInit]="false"
-    [totalRecords]="totalRecords"
+    [totalRecords]="totalRecords()"
     [rowsPerPageOptions]="[10, 30, 100]"
     [showCurrentPageReport]="true"
     currentPageReportTemplate="{currentPage} of {totalPages} pages"
