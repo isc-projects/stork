@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core'
+import { Component, computed, input } from '@angular/core'
 import { clamp, datetimeToLocal, uncamelCase, unhyphen } from '../utils'
 import { NgClass, NgStyle } from '@angular/common'
 import { Tooltip } from '@openng/optimus-ui/tooltip'
@@ -29,11 +29,11 @@ export class UtilizationBarComponent {
      * It may be greater than 100[%] but such values are displayed with a
      * warning in the tooltip and special color on the bar.
      */
-    @Input() utilizationPrimary: number | null = null
+    utilizationPrimary = input<number | null>(null)
     /**
      * Kind label for the primary (top) bar.
      */
-    @Input() kindPrimary: string | null = null
+    kindPrimary = input<string | null>(null)
 
     /**
      * Utilization value for the secondary (bottom) bar.
@@ -44,35 +44,41 @@ export class UtilizationBarComponent {
      * It may be greater than 100[%] but such values are displayed with a
      * warning in the tooltip and special color on the bar.
      */
-    @Input() utilizationSecondary: number | null = null
+    utilizationSecondary = input<number | null>(null)
 
     /**
      * Kind label for the secondary (bottom) bar.
      * It must be set to non-null if the secondary bar is used.
      */
-    @Input() kindSecondary: string | null = null
+    kindSecondary = input<string | null>(null)
 
     /**
      * Statistics related to the utilizations. Optional.
      * This is used for displaying a tooltip with more details.
      */
-    @Input() stats: { [key: string]: number | bigint } | null = null
+    stats = input<{ [key: string]: number | bigint } | null>(null)
 
     /**
      * Statistics collection time. Optional.
      * This is used for displaying a tooltip with more details.
      */
-    @Input() statsCollectedAt: string | null = null
+    statsCollectedAt = input<string | null>(null)
 
     /**
      * Returns a content of the statistics tooltip.
      * It includes all the statistics, the collection time and the utilization
      * values.
      */
-    get tooltip(): string {
+    tooltip = computed(() => {
         const lines: string[] = []
+        const utilizationPrimary = this.utilizationPrimary()
+        const utilizationSecondary = this.utilizationSecondary()
+        const kindPrimary = this.kindPrimary()
+        const kindSecondary = this.kindSecondary()
+        const stats = this.stats()
+        const statsCollectedAt = this.statsCollectedAt()
 
-        if (this.utilizationPrimary > 100 || this.utilizationSecondary > 100) {
+        if (utilizationPrimary > 100 || utilizationSecondary > 100) {
             lines.push('Warning! Utilization is greater than 100%. Data is unreliable.')
             lines.push(
                 'This problem is caused by a Kea limitation - addresses/NAs/PDs in out-of-pool host reservations are reported as assigned but excluded from the total counters.'
@@ -84,18 +90,18 @@ export class UtilizationBarComponent {
         }
 
         let hasUtilizationLine = false
-        if (this.utilizationPrimary != null) {
+        if (utilizationPrimary != null) {
             let line = 'Utilization'
-            if (this.kindPrimary && this.kindSecondary) {
-                line += ` ${this.kindPrimary}`
+            if (kindPrimary && kindSecondary) {
+                line += ` ${kindPrimary}`
             }
-            line += `: ${this.utilizationPrimary.toFixed(1)}%`
+            line += `: ${utilizationPrimary.toFixed(1)}%`
             lines.push(line)
             hasUtilizationLine = true
         }
 
-        if (this.isDouble && this.utilizationSecondary != null) {
-            lines.push(`Utilization ${this.kindSecondary}: ${this.utilizationSecondary.toFixed(1)}%`)
+        if (this.isDouble() && utilizationSecondary != null) {
+            lines.push(`Utilization ${kindSecondary}: ${utilizationSecondary.toFixed(1)}%`)
             hasUtilizationLine = true
         }
 
@@ -103,14 +109,14 @@ export class UtilizationBarComponent {
             lines.push('')
         }
 
-        if (this.stats == null) {
+        if (stats == null) {
             lines.push('No statistics yet')
         }
 
         // Sort the statistics by the second word in the key then by the first word.
         // It allows to group the statistics by the kind.
         // For example: "assigned-addresses" and "declined-prefixes" will be grouped together.
-        const entries = Object.entries(this.stats ?? {}).sort(([keyA], [keyB]) => {
+        const entries = Object.entries(stats ?? {}).sort(([keyA], [keyB]) => {
             const wordsA = keyA.split('-')
             const wordsB = keyB.split('-')
             if (wordsA.length <= 1 || wordsB.length <= 1) {
@@ -133,44 +139,42 @@ export class UtilizationBarComponent {
             lines.push(`${formattedKey}: ${value.toLocaleString('en-US')}`)
         }
 
-        if (this.statsCollectedAt) {
+        if (statsCollectedAt) {
             lines.push('')
-            lines.push(`Collected at: ${datetimeToLocal(this.statsCollectedAt) || 'never'}`)
+            lines.push(`Collected at: ${datetimeToLocal(statsCollectedAt) || 'never'}`)
         }
 
         return lines.join('<br>').trim()
-    }
+    })
 
     /**
      * Indicates if the utilization bar is a double bar.
      */
-    get isDouble(): boolean {
-        return this.kindSecondary !== null
-    }
+    isDouble = computed(() => this.kindSecondary() !== null)
 
     /**
      * Returns a style for the address utilization bar.
      */
-    get utilizationStylePrimary() {
+    utilizationStylePrimary = computed(() => {
         return {
             // In some cases the utilization may be incorrect - less than
             // zero or greater than 100%. We need to truncate the value
             // to avoid a subnet bar overlapping other elements.
-            width: clamp(Math.ceil(this.utilizationPrimary ?? 0), 0, 100) + '%',
+            width: clamp(Math.ceil(this.utilizationPrimary() ?? 0), 0, 100) + '%',
         }
-    }
+    })
 
     /**
      * Returns a style for the delegated prefix utilization bar.
      */
-    get utilizationStyleSecondary() {
+    utilizationStyleSecondary = computed(() => {
         return {
             // In some cases the utilization may be incorrect - less than
             // zero or greater than 100%. We need to truncate the value
             // to avoid a subnet bar overlapping other elements.
-            width: clamp(Math.ceil(this.utilizationSecondary ?? 0), 0, 100) + '%',
+            width: clamp(Math.ceil(this.utilizationSecondary() ?? 0), 0, 100) + '%',
         }
-    }
+    })
 
     /**
      * Returns a proper CSS modificator class for a given utilization value.

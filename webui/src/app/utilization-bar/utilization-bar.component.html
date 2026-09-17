@@ -1,7 +1,7 @@
 <div
     class="utilization"
-    [ngClass]="{ 'utilization--double': isDouble }"
-    pTooltip="{{ tooltip }}"
+    [ngClass]="{ 'utilization--double': isDouble() }"
+    pTooltip="{{ tooltip() }}"
     tooltipStyleClass="text-sm max-w-40rem"
     [escape]="false"
 >
@@ -13,19 +13,19 @@
     <div class="utilization__bars">
         <!-- Primary utilization bar -->
         <div class="utilization__bar-wrapper">
-            <span class="utilization__kind">{{ kindPrimary }}</span>
+            <span class="utilization__kind">{{ kindPrimary() }}</span>
             <div
-                class="utilization__bar {{ getUtilizationBarModificatorClass(utilizationPrimary) }}"
-                [ngStyle]="utilizationStylePrimary"
+                class="utilization__bar {{ getUtilizationBarModificatorClass(utilizationPrimary()) }}"
+                [ngStyle]="utilizationStylePrimary()"
             ></div>
         </div>
         <!-- Secondary utilization bar -->
-        @if (isDouble) {
+        @if (isDouble()) {
             <div class="utilization__bar-wrapper utilization__bar-wrapper--secondary">
-                <span class="utilization__kind">{{ kindSecondary }}</span>
+                <span class="utilization__kind">{{ kindSecondary() }}</span>
                 <div
-                    class="utilization__bar {{ getUtilizationBarModificatorClass(utilizationSecondary) }}"
-                    [ngStyle]="utilizationStyleSecondary"
+                    class="utilization__bar {{ getUtilizationBarModificatorClass(utilizationSecondary()) }}"
+                    [ngStyle]="utilizationStyleSecondary()"
                 ></div>
             </div>
         }
