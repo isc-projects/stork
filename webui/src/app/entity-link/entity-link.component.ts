@@ -1,4 +1,4 @@
-import { Component, input, Input } from '@angular/core'
+import { Component, input } from '@angular/core'
 import { NgClass } from '@angular/common'
 import { RouterLink } from '@angular/router'
 import { DaemonNiceNamePipe } from '../pipes/daemon-name.pipe'
@@ -23,22 +23,22 @@ export class EntityLinkComponent {
     /**
      * Entity name, one of: machine, daemon, subnet, host.
      */
-    @Input() entity: string
+    entity = input<string>()
 
     /**
      * Attributes that describe given entity e.g. id, name, etc.
      */
-    @Input() attrs: any
+    attrs = input<any>()
 
     /**
      * Boolean flag indicating if the entity name should be displayed.
      */
-    @Input() showEntityName = true
+    showEntityName = input<boolean>(true)
 
     /**
      * Name of the class overriding original component style.
      */
-    @Input() styleClass: string
+    styleClass = input<string>()
 
     /**
      * Input boolean flag controlling whether subnet, host reservation or shared network entity link
@@ -47,6 +47,4 @@ export class EntityLinkComponent {
      * It defaults to false.
      */
     showIdentifier = input<boolean>(false)
-
-    constructor() {}
 }

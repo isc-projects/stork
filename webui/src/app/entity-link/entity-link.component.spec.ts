@@ -25,9 +25,9 @@ describe('EntityLinkComponent', () => {
     })
 
     it('should construct daemon link', () => {
-        component.entity = 'daemon'
-        component.attrs = { id: 98, name: 'dhcp4' }
-        component.showEntityName = false
+        fixture.componentRef.setInput('entity', 'daemon')
+        fixture.componentRef.setInput('attrs', { id: 98, name: 'dhcp4' })
+        fixture.componentRef.setInput('showEntityName', false)
         fixture.detectChanges()
         const link = fixture.debugElement.query(By.css('#daemon-link-98'))
         expect(link.attributes.href).toEqual('/daemons/98')
@@ -39,11 +39,11 @@ describe('EntityLinkComponent', () => {
         expect(native.textContent).not.toContain('daemon')
 
         // Display entity name.
-        component.showEntityName = true
+        fixture.componentRef.setInput('showEntityName', true)
         fixture.detectChanges()
         native = fixture.nativeElement
         expect(native.textContent).toContain('daemon')
-        component.showEntityName = false
+        fixture.componentRef.setInput('showEntityName', false)
 
         // Test that entity link from LocalSubnet.
         const subnet: LocalSubnet = {
@@ -51,7 +51,7 @@ describe('EntityLinkComponent', () => {
             daemonId: 42,
             daemonLabel: 'DHCPv4@localhost',
         }
-        component.attrs = subnet
+        fixture.componentRef.setInput('attrs', subnet)
         fixture.detectChanges()
         expect(link.nativeElement.innerText).toEqual('[42]\u00a0DHCPv4@localhost')
         expect(link.attributes.href).toEqual('/daemons/42')
@@ -61,7 +61,7 @@ describe('EntityLinkComponent', () => {
             daemonId: 42,
             daemonLabel: 'DHCPv4@localhost',
         }
-        component.attrs = sharedNetwork
+        fixture.componentRef.setInput('attrs', sharedNetwork)
         fixture.detectChanges()
         expect(link.nativeElement.innerText).toEqual('[42]\u00a0DHCPv4@localhost')
         expect(link.attributes.href).toEqual('/daemons/42')
@@ -76,7 +76,7 @@ describe('EntityLinkComponent', () => {
             daemonId: 42,
             daemonLabel: 'DHCPv4@localhost',
         }
-        component.attrs = host
+        fixture.componentRef.setInput('attrs', host)
         fixture.detectChanges()
         expect(link.nativeElement.innerText).toEqual('[42]\u00a0DHCPv4@localhost')
         expect(link.attributes.href).toEqual('/daemons/42')
@@ -92,7 +92,7 @@ describe('EntityLinkComponent', () => {
             zoneClass: 'IN',
             zoneType: 'primary',
         }
-        component.attrs = zone
+        fixture.componentRef.setInput('attrs', zone)
         fixture.detectChanges()
         expect(link.nativeElement.innerText).toEqual('[42]\u00a0DHCPv4@localhost')
         expect(link.attributes.href).toEqual('/daemons/42')
@@ -109,7 +109,7 @@ describe('EntityLinkComponent', () => {
             pid: 1234,
             version: '1.0.0',
         }
-        component.attrs = daemon
+        fixture.componentRef.setInput('attrs', daemon)
         fixture.detectChanges()
         expect(link.nativeElement.innerText).toEqual('[42]\u00a0DHCPv4')
         expect(link.attributes.href).toEqual('/daemons/42')
@@ -119,34 +119,34 @@ describe('EntityLinkComponent', () => {
             id: 42,
             label: 'DHCPv4@localhost',
         }
-        component.attrs = erredDaemon
+        fixture.componentRef.setInput('attrs', erredDaemon)
         fixture.detectChanges()
         expect(link.nativeElement.innerText).toEqual('[42]\u00a0DHCPv4@localhost')
         expect(link.attributes.href).toEqual('/daemons/42')
 
         // Test entity link for missing daemon ID.
-        component.attrs = { name: 'dhcp4' }
+        fixture.componentRef.setInput('attrs', { name: 'dhcp4' })
         fixture.detectChanges()
         expect(link.nativeElement.innerText).toEqual('DHCPv4')
         expect(link.attributes.href).toEqual('/daemons')
 
         // Test entity link for numeric zero daemon ID.
-        component.attrs = { id: 0, name: 'dhcp4' }
+        fixture.componentRef.setInput('attrs', { id: 0, name: 'dhcp4' })
         fixture.detectChanges()
         expect(link.nativeElement.innerText).toEqual('DHCPv4')
         expect(link.attributes.href).toEqual('/daemons')
 
         // Test entity link for string zero daemon ID.
-        component.attrs = { id: '0', name: 'dhcp4' }
+        fixture.componentRef.setInput('attrs', { id: '0', name: 'dhcp4' })
         fixture.detectChanges()
         expect(link.nativeElement.innerText).toEqual('DHCPv4')
         expect(link.attributes.href).toEqual('/daemons')
     })
 
     it('should construct machine link', () => {
-        component.entity = 'machine'
-        component.attrs = { id: 5, address: '192.0.2.10' }
-        component.showEntityName = false
+        fixture.componentRef.setInput('entity', 'machine')
+        fixture.componentRef.setInput('attrs', { id: 5, address: '192.0.2.10' })
+        fixture.componentRef.setInput('showEntityName', false)
         fixture.detectChanges()
         const link = fixture.debugElement.query(By.css('#machine-link'))
         expect(link.attributes.href).toEqual('/machines/5')
@@ -157,16 +157,16 @@ describe('EntityLinkComponent', () => {
         expect(native.textContent).not.toContain('machine')
 
         // Display entity name.
-        component.showEntityName = true
+        fixture.componentRef.setInput('showEntityName', true)
         fixture.detectChanges()
         native = fixture.nativeElement
         expect(native.textContent).toContain('machine')
     })
 
     it('should construct user link with login', () => {
-        component.entity = 'user'
-        component.attrs = { id: 7, login: 'turtle' }
-        component.showEntityName = false
+        fixture.componentRef.setInput('entity', 'user')
+        fixture.componentRef.setInput('attrs', { id: 7, login: 'turtle' })
+        fixture.componentRef.setInput('showEntityName', false)
         fixture.detectChanges()
         const link = fixture.debugElement.query(By.css('#user-link'))
         expect(link.attributes.href).toEqual('/users/7')
@@ -177,16 +177,16 @@ describe('EntityLinkComponent', () => {
         expect(native.textContent).not.toContain('user')
 
         // Display entity name.
-        component.showEntityName = true
+        fixture.componentRef.setInput('showEntityName', true)
         fixture.detectChanges()
         native = fixture.nativeElement
         expect(native.textContent).toContain('user')
     })
 
     it('should construct user link with email', () => {
-        component.entity = 'user'
-        component.attrs = { id: 7, email: 'mouse@example.org' }
-        component.showEntityName = false
+        fixture.componentRef.setInput('entity', 'user')
+        fixture.componentRef.setInput('attrs', { id: 7, email: 'mouse@example.org' })
+        fixture.componentRef.setInput('showEntityName', false)
         fixture.detectChanges()
         const link = fixture.debugElement.query(By.css('#user-link'))
         expect(link.attributes.href).toEqual('/users/7')
@@ -197,16 +197,16 @@ describe('EntityLinkComponent', () => {
         expect(native.textContent).not.toContain('user')
 
         // Display entity name.
-        component.showEntityName = true
+        fixture.componentRef.setInput('showEntityName', true)
         fixture.detectChanges()
         native = fixture.nativeElement
         expect(native.textContent).toContain('user')
     })
 
     it('should construct host link', () => {
-        component.entity = 'host'
-        component.attrs = { id: 8, label: 'mouse.example.org' }
-        component.showEntityName = false
+        fixture.componentRef.setInput('entity', 'host')
+        fixture.componentRef.setInput('attrs', { id: 8, label: 'mouse.example.org' })
+        fixture.componentRef.setInput('showEntityName', false)
         fixture.detectChanges()
         const link = fixture.debugElement.query(By.css('#host-link'))
         expect(link.attributes.href).toEqual('/dhcp/hosts/8')
@@ -217,7 +217,7 @@ describe('EntityLinkComponent', () => {
         expect(native.textContent).not.toContain('host')
 
         // Display entity name.
-        component.showEntityName = true
+        fixture.componentRef.setInput('showEntityName', true)
         fixture.detectChanges()
         native = fixture.nativeElement
         expect(native.textContent).toContain('host')
@@ -229,9 +229,9 @@ describe('EntityLinkComponent', () => {
     })
 
     it('should construct subnet link', () => {
-        component.entity = 'subnet'
-        component.attrs = { id: 8, subnet: 'fe80::/64' }
-        component.showEntityName = false
+        fixture.componentRef.setInput('entity', 'subnet')
+        fixture.componentRef.setInput('attrs', { id: 8, subnet: 'fe80::/64' })
+        fixture.componentRef.setInput('showEntityName', false)
         fixture.detectChanges()
         const link = fixture.debugElement.query(By.css('#subnet-link'))
         expect(link.attributes.href).toEqual('/dhcp/subnets/8')
@@ -242,7 +242,7 @@ describe('EntityLinkComponent', () => {
         expect(native.textContent).not.toContain('subnet')
 
         // Display entity name.
-        component.showEntityName = true
+        fixture.componentRef.setInput('showEntityName', true)
         fixture.detectChanges()
         native = fixture.nativeElement
         expect(native.textContent).toContain('subnet')
@@ -254,9 +254,9 @@ describe('EntityLinkComponent', () => {
     })
 
     it('should construct a shared network link', () => {
-        component.entity = 'shared-network'
-        component.attrs = { id: 9, name: 'frog' }
-        component.showEntityName = false
+        fixture.componentRef.setInput('entity', 'shared-network')
+        fixture.componentRef.setInput('attrs', { id: 9, name: 'frog' })
+        fixture.componentRef.setInput('showEntityName', false)
         fixture.detectChanges()
         const link = fixture.debugElement.query(By.css('#shared-network-link'))
         expect(link.attributes.href).toEqual('/dhcp/shared-networks/9')
@@ -267,7 +267,7 @@ describe('EntityLinkComponent', () => {
         expect(native.textContent).not.toContain('subnet')
 
         // Display entity name.
-        component.showEntityName = true
+        fixture.componentRef.setInput('showEntityName', true)
         fixture.detectChanges()
         native = fixture.nativeElement
         expect(native.textContent).toContain('shared network')

@@ -43,8 +43,8 @@ describe('LogViewPageComponent', () => {
         const daemonLink = fixture.debugElement.query(By.css('#daemon-link'))
         const daemonLinkComponent = daemonLink.componentInstance
         expect(daemonLinkComponent).toBeDefined()
-        expect(daemonLinkComponent.attrs.hasOwnProperty('daemonLabel')).toBeTrue()
-        expect(daemonLinkComponent.attrs.daemonLabel).toEqual('fantastic-daemon')
-        expect(daemonLinkComponent.attrs.daemonId).toEqual(15)
+        expect(daemonLinkComponent.attrs().hasOwnProperty('daemonLabel')).toBeTrue()
+        expect(daemonLinkComponent.attrs().daemonLabel).toEqual('fantastic-daemon')
+        expect(daemonLinkComponent.attrs().daemonId).toEqual(15)
     })
 })
