@@ -1,19 +1,19 @@
 <!-- Control is not clicked yet. -->
 <!-- Or control is clicked and key is loading. -->
-@if (!isKeyFetched) {
+@if (!isKeyFetched()) {
     <p-button
         icon="fas fa-eye-slash"
         [text]="true"
         severity="secondary"
         (click)="onAuthenticationKeyRequest()"
-        [loading]="isKeyLoading"
+        [loading]="isKeyLoading()"
     ></p-button>
 }
 <!-- Control is clicked and key is loaded. -->
-@if (isKeyFetched && !isKeyEmpty) {
-    {{ key }}
+@if (isKeyFetched() && !isKeyEmpty()) {
+    {{ key() }}
 }
 <!-- Key is loaded but it has no value. -->
-@if (isKeyFetched && isKeyEmpty) {
+@if (isKeyFetched() && isKeyEmpty()) {
     (no value)
 }

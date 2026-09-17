@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core'
+import { Component, computed, inject, input, signal } from '@angular/core'
 import { ServicesService } from '../backend'
 
 import { Button } from '@openng/optimus-ui/button'
@@ -18,57 +18,56 @@ export class AccessPointKeyComponent {
     /**
      * Daemon ID.
      */
-    @Input() daemonId: number
+    daemonId = input.required<number>()
 
     /**
      * Access point type.
      */
-    @Input() accessPointType: string
+    accessPointType = input.required<string>()
 
     /**
      * The authentication key fetched from the API.
+     *
+     * Unlike the input-derived computed() signals elsewhere in this
+     * migration series, this is independent state set from an async
+     * callback (the getAccessPointKey() response), not derived from an
+     * input -- a plain writable signal() is the right primitive here.
      */
-    key: string | null | undefined = undefined
+    key = signal<string | null | undefined>(undefined)
 
     /**
      * Indicates if the authentication key is loading.
      */
-    get isKeyLoading() {
-        return this.key === null
-    }
+    isKeyLoading = computed(() => this.key() === null)
 
     /**
      * Indicates if the authentication key related to a given access point
      * is already fetched.
      */
-    get isKeyFetched() {
-        return this.key != null
-    }
+    isKeyFetched = computed(() => this.key() != null)
 
     /**
      * Indicates if the authentication key related to a given access point
      * is already fetched and it is empty.
      */
-    get isKeyEmpty() {
-        return this.key === ''
-    }
+    isKeyEmpty = computed(() => this.key() === '')
 
     /**
      * Callback called when the user requests getting the authentication key.
      */
     onAuthenticationKeyRequest() {
         // Set loading state for a given access point.
-        this.key = null
+        this.key.set(null)
         this.servicesApi
-            .getAccessPointKey(this.daemonId, this.accessPointType)
+            .getAccessPointKey(this.daemonId(), this.accessPointType())
             .toPromise()
             .then((key) => {
                 // Set the new key.
-                this.key = key
+                this.key.set(key)
             })
             .catch(() => {
                 // Reset the loading state.
-                this.key = undefined
+                this.key.set(undefined)
             })
     }
 }
