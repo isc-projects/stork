@@ -21,7 +21,7 @@ describe('DhcpOptionSetFormComponent', () => {
         fixture = TestBed.createComponent(DhcpOptionSetFormComponent)
         component = fixture.componentInstance
         fb = new UntypedFormBuilder()
-        component.formArray = fb.array([])
+        fixture.componentRef.setInput('formArray', fb.array([]))
         fixture.detectChanges()
     })
 
@@ -34,7 +34,7 @@ describe('DhcpOptionSetFormComponent', () => {
         expect(addBtn).toBeTruthy()
 
         spyOn(component.optionAdd, 'emit').and.callFake(() => {
-            component.formArray.push(createDefaultDhcpOptionFormGroup(null, IPType.IPv4))
+            component.formArray().push(createDefaultDhcpOptionFormGroup(null, IPType.IPv4))
         })
 
         addBtn.nativeElement.dispatchEvent(new Event('click'))
@@ -42,7 +42,7 @@ describe('DhcpOptionSetFormComponent', () => {
 
         expect(component.optionAdd.emit).toHaveBeenCalled()
 
-        expect(component.formArray.length).toBe(1)
+        expect(component.formArray().length).toBe(1)
         expect(fixture.debugElement.query(By.css('app-dhcp-option-form'))).toBeTruthy()
 
         addBtn = fixture.debugElement.query(By.css('[label="Add More Options"]'))
@@ -50,19 +50,19 @@ describe('DhcpOptionSetFormComponent', () => {
 
         addBtn.nativeElement.dispatchEvent(new Event('click'))
         fixture.detectChanges()
-        expect(component.formArray.length).toBe(2)
+        expect(component.formArray().length).toBe(2)
 
         component.onOptionDelete(0)
         fixture.detectChanges()
-        expect(component.formArray.length).toBe(1)
+        expect(component.formArray().length).toBe(1)
 
         component.onOptionDelete(0)
         fixture.detectChanges()
-        expect(component.formArray.length).toBe(0)
+        expect(component.formArray().length).toBe(0)
     })
 
     it('should lack the button for higher nesting levels', () => {
-        component.nestLevel = 1
+        fixture.componentRef.setInput('nestLevel', 1)
         fixture.detectChanges()
 
         expect(fixture.debugElement.query(By.css('button'))).toBeFalsy()

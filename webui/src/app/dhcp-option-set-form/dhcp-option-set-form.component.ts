@@ -1,4 +1,4 @@
-import { Component, EventEmitter, forwardRef, Input, Output } from '@angular/core'
+import { Component, forwardRef, input, output } from '@angular/core'
 import { UntypedFormArray, FormsModule, ReactiveFormsModule } from '@angular/forms'
 
 import { Button } from '@openng/optimus-ui/button'
@@ -22,36 +22,36 @@ export class DhcpOptionSetFormComponent {
     /**
      * Sets the options universe: DHCPv4 or DHCPv6.
      */
-    @Input() v6 = false
+    v6 = input<boolean>(false)
 
     /**
      * A list of known client classes offered as suggestions.
      */
-    @Input() clientClasses: SelectableClientClass[] = []
+    clientClasses = input<SelectableClientClass[]>([])
 
     /**
      * An array holding form groups for each embedded DHCP option form.
      */
-    @Input() formArray: UntypedFormArray
+    formArray = input.required<UntypedFormArray>()
 
     /**
      * Nesting level of edited options in this component.
      * It is set to 0 for top-level options. It is set to 1 for
      * sub-options belonging to the top-level options, etc.
      */
-    @Input() nestLevel = 0
+    nestLevel = input<number>(0)
 
     /**
      * Option space the options belong to.
      *
      * It is used to find the definitions of the selected options.
      */
-    @Input() optionSpace = null
+    optionSpace = input<string | null>(null)
 
     /**
      * An event emitter sending an event when user adds a new option.
      */
-    @Output() optionAdd = new EventEmitter<void>()
+    optionAdd = output<void>()
 
     /**
      * Notifies a parent component to create new option form group.
@@ -74,7 +74,7 @@ export class DhcpOptionSetFormComponent {
         // guarantees that the touched state won't change during the component
         // redraw. We have no other control over it because it stems from
         // the OptimusUI implementation.
-        this.formArray.markAsTouched()
-        this.formArray.removeAt(index)
+        this.formArray().markAsTouched()
+        this.formArray().removeAt(index)
     }
 }

@@ -1187,7 +1187,7 @@ describe('HostFormComponent', () => {
 
         const optionsForm = fixture.debugElement.query(By.css('app-dhcp-option-set-form'))
         expect(optionsForm).toBeTruthy()
-        expect(optionsForm.componentInstance.v6).toBeFalse()
+        expect(optionsForm.componentInstance.v6()).toBeFalse()
     }))
 
     it('should include dhcpv6 options form', fakeAsync(() => {
@@ -1202,7 +1202,7 @@ describe('HostFormComponent', () => {
 
         const optionsForm = fixture.debugElement.query(By.css('app-dhcp-option-set-form'))
         expect(optionsForm).toBeTruthy()
-        expect(optionsForm.componentInstance.v6).toBeTrue()
+        expect(optionsForm.componentInstance.v6()).toBeTrue()
     }))
 
     it('should include client classes form', fakeAsync(() => {
