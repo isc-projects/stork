@@ -2,14 +2,14 @@
     <div class="tree-level tree-level--leaf" [ngClass]="{ 'tree-level--corrupted': isCorrupted() }">
         <!-- Key, all nodes without top -->
         @if (!isRootLevel()) {
-            <span class="tree-level__key">{{ key }}</span>
+            <span class="tree-level__key">{{ key() }}</span>
         }
         <div class="tree-level__value">
             @if (hasCustomValueTemplate()) {
                 <!-- Custom value rendering -->
                 <ng-template
-                    [ngTemplateOutlet]="customValueTemplates[key]"
-                    [ngTemplateOutletContext]="{ key: key, value: value }"
+                    [ngTemplateOutlet]="customValueTemplates()[key()]"
+                    [ngTemplateOutletContext]="{ key: key(), value: value() }"
                 ></ng-template>
             } @else if (isSecret()) {
                 <!-- Secret value rendering -->
@@ -17,8 +17,8 @@
             } @else if (isIdentifier()) {
                 <!-- Identifier value rendering -->
                 <app-identifier
-                    [hexValue]="value"
-                    [defaultHexFormat]="identifierRule.defaultHexFormat"
+                    [hexValue]="value()"
+                    [defaultHexFormat]="identifierRule().defaultHexFormat"
                 ></app-identifier>
             } @else {
                 <!-- Standard value rendering -->
@@ -34,11 +34,14 @@
         <!-- Expandable node -->
         <details
             class="tree-level tree-level__expandable-container tree-level--node"
-            [ngClass]="{ 'tree-level--corrupted': isCorrupted(), 'tree-level--non-collapsible': forceOpenThisLevel }"
+            [ngClass]="{
+                'tree-level--corrupted': isCorrupted(),
+                'tree-level--non-collapsible': forceOpenThisLevel(),
+            }"
             [open]="isInitiallyOpened() ? 'open' : null"
         >
-            <summary (click)="(!forceOpenThisLevel)" class="tree-level__expandable-head">
-                <span class="tree-level__key">{{ key }}</span>
+            <summary (click)="!forceOpenThisLevel()" class="tree-level__expandable-head">
+                <span class="tree-level__key">{{ key() }}</span>
                 <span
                     class="tree-level__value tree-level__value--collapse"
                     [ngClass]="{
@@ -57,19 +60,19 @@
 <ng-template #children>
     <div class="tree-level__value" [ngClass]="{ 'tree-level__value--hidden': areChildrenLoading() }">
         @for (
-            item of value | keyvalue: keyValueComparator | slice: childStart : childEnd;
+            item of value() | keyvalue: keyValueComparator() | slice: childStart() : childEnd();
             track item;
             let last = $last
         ) {
             <app-json-tree
                 [key]="item.key"
                 [value]="item.value"
-                [autoExpandMaxNodeCount]="autoExpandMaxNodeCount"
+                [autoExpandMaxNodeCount]="autoExpandMaxNodeCount()"
                 [forceOpenThisLevel]="hasSingleChild()"
-                [recursionLevel]="recursionLevel + 1"
-                [customValueTemplates]="customValueTemplates"
-                [secretKeys]="secretKeys"
-                [canShowSecrets]="canShowSecrets"
+                [recursionLevel]="recursionLevel() + 1"
+                [customValueTemplates]="customValueTemplates()"
+                [secretKeys]="secretKeys()"
+                [canShowSecrets]="canShowSecrets()"
             >
                 @if (last && areChildrenLoading()) {
                     {{ onFinishRenderChildren() }}
@@ -81,9 +84,9 @@
                 showCurrentPageReport="true"
                 currentPageReportTemplate="({currentPage}/{totalPages})"
                 [templateRight]="jumpToPage"
-                [first]="childStart"
+                [first]="childStart()"
                 [rows]="childStep"
-                [totalRecords]="totalChildrenCount"
+                [totalRecords]="totalChildrenCount()"
                 (onPageChange)="onPageChildrenChanged($event)"
             ></p-paginator>
         }
@@ -93,18 +96,18 @@
 <!-- Value of a leaf -->
 <ng-template #leafValue>
     <!-- prettier-ignore -->
-    <span [ngClass]="{ 'tree-level__value--string': isString(), 'tree-level__value--object': isObject(), 'tree-level__value--array': isArray(), 'tree-level__value--not-assigned': !hasAssignedValue(), 'tree-level__value--clickable': isRecursionLevelReached() }">@if ((isPrimitive() || isEmpty()) && !isObject() && hasAssignedValue()) {{{ value + '' }}}@if (!hasAssignedValue()) {<i class="fa fa-spinner fa-spin"></i>}@if (isComplex() && !isEmpty() && isRecursionLevelReached()) {<span (click)="onClickResetRecursionLevel()">Load more...</span>}</span>
+    <span [ngClass]="{ 'tree-level__value--string': isString(), 'tree-level__value--object': isObject(), 'tree-level__value--array': isArray(), 'tree-level__value--not-assigned': !hasAssignedValue(), 'tree-level__value--clickable': isRecursionLevelReached() }">@if ((isPrimitive() || isEmpty()) && !isObject() && hasAssignedValue()) {{{ value() + '' }}}@if (!hasAssignedValue()) {<i class="fa fa-spinner fa-spin"></i>}@if (isComplex() && !isEmpty() && isRecursionLevelReached()) {<span (click)="onClickResetRecursionLevel()">Load more...</span>}</span>
 </ng-template>
 
 <!-- Secret placeholder -->
 <ng-template #leafSecretValue>
     <details
         class="sensitive-data"
-        (click)="(canShowSecrets)"
-        [ngClass]="{ 'sensitive-data--forbidden': !canShowSecrets }"
+        (click)="canShowSecrets()"
+        [ngClass]="{ 'sensitive-data--forbidden': !canShowSecrets() }"
     >
-        <summary class="sensitive-data__icon" [title]="canShowSecrets ? 'Click to show a secret' : 'Forbidden'">
-            <i [class]="{ fas: true, 'fa-lock': !canShowSecrets, 'fa-eye-slash': canShowSecrets }"></i>
+        <summary class="sensitive-data__icon" [title]="canShowSecrets() ? 'Click to show a secret' : 'Forbidden'">
+            <i [class]="{ fas: true, 'fa-lock': !canShowSecrets(), 'fa-eye-slash': canShowSecrets() }"></i>
         </summary>
         <!-- Secret value rendering -->
         <ng-template [ngTemplateOutlet]="leafValue"></ng-template>

@@ -99,9 +99,9 @@ describe('JsonTreeRootComponent', () => {
         expect(jsonElement).toBeDefined()
         const jsonComponent = jsonElement.componentInstance as JsonTreeComponent
 
-        expect(jsonComponent.value).toBe('foo')
-        expect(jsonComponent.autoExpandMaxNodeCount).toBe(42)
-        expect(jsonComponent.secretKeys).toEqual(['token'])
+        expect(jsonComponent.value()).toBe('foo')
+        expect(jsonComponent.autoExpandMaxNodeCount()).toBe(42)
+        expect(jsonComponent.secretKeys()).toEqual(['token'])
     })
 
     it('should initialize the inner component with correct defaults', async () => {
@@ -115,9 +115,9 @@ describe('JsonTreeRootComponent', () => {
         expect(jsonElement).toBeDefined()
         const jsonComponent = jsonElement.componentInstance as JsonTreeComponent
 
-        expect(jsonComponent.key).toBeNull()
-        expect(jsonComponent.recursionLevel).toBe(0)
-        expect(jsonComponent.canShowSecrets).toBeTrue()
+        expect(jsonComponent.key()).toBeNull()
+        expect(jsonComponent.recursionLevel()).toBe(0)
+        expect(jsonComponent.canShowSecrets()).toBeTrue()
         expect(jsonComponent.isRootLevel()).toBeTrue()
     })
 })

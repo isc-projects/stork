@@ -33,28 +33,28 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should primitive value be leaf', () => {
-        component.value = 5
+        fixture.componentRef.setInput('value', 5)
         fixture.detectChanges()
         const root = fixture.debugElement.query(By.css('.tree-level'))
         expect(root.classes['tree-level--leaf']).toBeTrue()
     })
 
     it('should empty object be leaf', () => {
-        component.value = {}
+        fixture.componentRef.setInput('value', {})
         fixture.detectChanges()
         const root = fixture.debugElement.query(By.css('.tree-level'))
         expect(root.classes['tree-level--leaf']).toBeTrue()
     })
 
     it('should empty list be leaf', () => {
-        component.value = []
+        fixture.componentRef.setInput('value', [])
         fixture.detectChanges()
         const root = fixture.debugElement.query(By.css('.tree-level'))
         expect(root.classes['tree-level--leaf']).toBeTrue()
     })
 
     it('should top level omit key', () => {
-        component.value = 42
+        fixture.componentRef.setInput('value', 42)
         fixture.detectChanges()
         const root = fixture.debugElement.query(By.css('.tree-level'))
         const key = root.query(By.css('.tree-level__key'))
@@ -62,8 +62,8 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should display string key', () => {
-        component.value = 42
-        component.key = 'foo'
+        fixture.componentRef.setInput('value', 42)
+        fixture.componentRef.setInput('key', 'foo')
         fixture.detectChanges()
         const root = fixture.debugElement.query(By.css('.tree-level'))
         const key = root.query(By.css('.tree-level__key'))
@@ -74,8 +74,8 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should display numeric key', () => {
-        component.value = 'foo'
-        component.key = '42'
+        fixture.componentRef.setInput('value', 'foo')
+        fixture.componentRef.setInput('key', '42')
         fixture.detectChanges()
         const root = fixture.debugElement.query(By.css('.tree-level'))
         const key = root.query(By.css('.tree-level__key'))
@@ -86,8 +86,8 @@ describe('JsonTreeComponent', () => {
 
     it('should display special character key', () => {
         const rawKey = '!@#$%^&*()_+-=[];\',./\\{}|:"<>?`~'
-        component.value = 'foo'
-        component.key = rawKey
+        fixture.componentRef.setInput('value', 'foo')
+        fixture.componentRef.setInput('key', rawKey)
         fixture.detectChanges()
         const root = fixture.debugElement.query(By.css('.tree-level'))
         const key = root.query(By.css('.tree-level__key'))
@@ -97,9 +97,9 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should expand single child node', () => {
-        component.value = [{ foo: 42 }]
-        component.key = 'baz'
-        component.autoExpandMaxNodeCount = 0
+        fixture.componentRef.setInput('value', [{ foo: 42 }])
+        fixture.componentRef.setInput('key', 'baz')
+        fixture.componentRef.setInput('autoExpandMaxNodeCount', 0)
         fixture.detectChanges()
 
         const root = fixture.debugElement.query(By.css('.tree-level'))
@@ -112,10 +112,10 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should expand children nodes when children count not exceed limit', () => {
-        component.value = ['foo', 'bar', 'foobar']
-        component.key = 'baz'
-        component.autoExpandMaxNodeCount = 5
-        component.forceOpenThisLevel = false
+        fixture.componentRef.setInput('value', ['foo', 'bar', 'foobar'])
+        fixture.componentRef.setInput('key', 'baz')
+        fixture.componentRef.setInput('autoExpandMaxNodeCount', 5)
+        fixture.componentRef.setInput('forceOpenThisLevel', false)
         fixture.detectChanges()
 
         const root = fixture.debugElement.query(By.css('.tree-level'))
@@ -124,10 +124,10 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should not expand children nodes when children count exceed limit', () => {
-        component.value = ['foo', 'bar', 'foobar']
-        component.key = 'baz'
-        component.autoExpandMaxNodeCount = 2
-        component.forceOpenThisLevel = false
+        fixture.componentRef.setInput('value', ['foo', 'bar', 'foobar'])
+        fixture.componentRef.setInput('key', 'baz')
+        fixture.componentRef.setInput('autoExpandMaxNodeCount', 2)
+        fixture.componentRef.setInput('forceOpenThisLevel', false)
         fixture.detectChanges()
 
         const root = fixture.debugElement.query(By.css('.tree-level'))
@@ -136,10 +136,10 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should expand this level node property working', () => {
-        component.value = ['foo', 'bar', 'foobar']
-        component.key = 'baz'
-        component.autoExpandMaxNodeCount = 0
-        component.forceOpenThisLevel = true
+        fixture.componentRef.setInput('value', ['foo', 'bar', 'foobar'])
+        fixture.componentRef.setInput('key', 'baz')
+        fixture.componentRef.setInput('autoExpandMaxNodeCount', 0)
+        fixture.componentRef.setInput('forceOpenThisLevel', true)
         fixture.detectChanges()
 
         const root = fixture.debugElement.query(By.css('.tree-level'))
@@ -148,14 +148,14 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should increase recursion level when nesting', () => {
-        component.value = {
+        fixture.componentRef.setInput('value', {
             'level-1': {
                 'level-2': {
                     'level-3': 42,
                 },
             },
-        }
-        component.key = 'baz'
+        })
+        fixture.componentRef.setInput('key', 'baz')
         fixture.detectChanges()
 
         let level = fixture.debugElement.query(By.css('.tree-level'))
@@ -163,7 +163,7 @@ describe('JsonTreeComponent', () => {
         for (let index = 1; index <= 3; index++) {
             level = level.query(By.css('.tree-level'))
             const instance = level.componentInstance as JsonTreeComponent
-            expect(instance.recursionLevel).toBe(index)
+            expect(instance.recursionLevel()).toBe(index)
         }
     })
 
@@ -182,8 +182,8 @@ describe('JsonTreeComponent', () => {
         // Leaf is not primitive
         contentLevel['foo'] = 42
 
-        component.key = 'baz'
-        component.value = content
+        fixture.componentRef.setInput('key', 'baz')
+        fixture.componentRef.setInput('value', content)
         fixture.detectChanges()
         let instance: JsonTreeComponent = null
 
@@ -192,7 +192,7 @@ describe('JsonTreeComponent', () => {
         for (let index = 1; index < recursionLimit; index++) {
             level = level.query(By.css('.tree-level'))
             instance = level.componentInstance as JsonTreeComponent
-            expect(instance.recursionLevel).toBe(index)
+            expect(instance.recursionLevel()).toBe(index)
         }
 
         // Reach limit - last node
@@ -225,22 +225,22 @@ describe('JsonTreeComponent', () => {
         // Check if next nodes loaded
         fixture.detectChanges()
         await fixture.whenRenderingDone()
-        expect(instance.recursionLevel).toBe(0)
+        expect(instance.recursionLevel()).toBe(0)
 
         const levels = fixture.debugElement.queryAll(By.css('.tree-level'))
         expect(levels.length).toBe(2 * recursionLimit + 1)
     })
 
     it('should reset recursion level after click', () => {
-        component.recursionLevel = 10
-        expect(component.recursionLevel).toBe(10)
+        fixture.componentRef.setInput('recursionLevel', 10)
+        expect(component.recursionLevel()).toBe(10)
         component.onClickResetRecursionLevel()
-        expect(component.recursionLevel).toBe(0)
+        expect(component.recursionLevel()).toBe(0)
     })
 
     it('should not display pagination when children count is low', () => {
         const items = [1]
-        component.value = items
+        fixture.componentRef.setInput('value', items)
         expect(component.hasPaginateChildren()).toBeFalse()
 
         fixture.detectChanges()
@@ -250,7 +250,7 @@ describe('JsonTreeComponent', () => {
 
     it('should display pagination when children count is high', () => {
         const items = new Array(component.childStep * 3).fill(0)
-        component.value = items
+        fixture.componentRef.setInput('value', items)
         expect(component.hasPaginateChildren()).toBeTrue()
 
         fixture.detectChanges()
@@ -260,21 +260,21 @@ describe('JsonTreeComponent', () => {
 
     it('should start pagination from first child', () => {
         const items = new Array(42).fill(0)
-        component.value = items
-        expect(component.childStart).toBe(0)
+        fixture.componentRef.setInput('value', items)
+        expect(component.childStart()).toBe(0)
     })
 
     it('should pagination page contains correct number of children', () => {
         const count = 424
         const items = new Array(count).fill(0)
-        component.value = items
-        expect(component.totalChildrenCount).toBe(count)
+        fixture.componentRef.setInput('value', items)
+        expect(component.totalChildrenCount()).toBe(count)
     })
 
     it('should change page after click on number of page', async () => {
         const count = 424
         const items = new Array(count).fill(0)
-        component.value = items
+        fixture.componentRef.setInput('value', items)
 
         fixture.detectChanges()
         const paginator = fixture.debugElement.query(By.css('.p-paginator'))
@@ -292,7 +292,7 @@ describe('JsonTreeComponent', () => {
     it('should change page after input number of page and press Enter', async () => {
         const count = 424
         const items = new Array(count).fill(0)
-        component.value = items
+        fixture.componentRef.setInput('value', items)
 
         fixture.detectChanges()
 
@@ -312,19 +312,19 @@ describe('JsonTreeComponent', () => {
         const step = component.childStep
         const count = step * 2 + Math.floor(step / 2)
         const items = new Array(count).fill(0)
-        component.value = items
+        fixture.componentRef.setInput('value', items)
         component.onEnterJumpToPage(2)
         fixture.detectChanges()
         await fixture.whenRenderingDone()
 
         expect(component.childStep).toBe(step)
-        expect(component.childStart).toBe(step * 2)
-        expect(component.childEnd).toBe(count)
+        expect(component.childStart()).toBe(step * 2)
+        expect(component.childEnd()).toBe(count)
     })
 
     it('should order object (dictionary) by key', () => {
-        component.value = { c: 3, b: 2, a: 1 }
-        component.key = null
+        fixture.componentRef.setInput('value', { c: 3, b: 2, a: 1 })
+        fixture.componentRef.setInput('key', null)
         fixture.detectChanges()
         // I hope that it keeps order
         const keys = fixture.debugElement.queryAll(By.css('.tree-level__key'))
@@ -337,8 +337,8 @@ describe('JsonTreeComponent', () => {
 
     it('should order array by index', () => {
         const count = 50
-        component.value = new Array(count).fill(0)
-        component.key = null
+        fixture.componentRef.setInput('value', new Array(count).fill(0))
+        fixture.componentRef.setInput('key', null)
         fixture.detectChanges()
         // I hope that it keeps order
         const keys = fixture.debugElement.queryAll(By.css('.tree-level__key'))
@@ -352,19 +352,19 @@ describe('JsonTreeComponent', () => {
 
     it('should count children', () => {
         const items = new Array(2137).fill(0)
-        component.value = items
-        expect(component.totalChildrenCount).toBe(2137)
-        component.value = { foo: 1, bar: 2, baz: 3 }
-        expect(component.totalChildrenCount).toBe(3)
-        component.value = []
-        expect(component.totalChildrenCount).toBe(0)
-        component.value = 42
-        expect(component.totalChildrenCount).toBe(0)
+        fixture.componentRef.setInput('value', items)
+        expect(component.totalChildrenCount()).toBe(2137)
+        fixture.componentRef.setInput('value', { foo: 1, bar: 2, baz: 3 })
+        expect(component.totalChildrenCount()).toBe(3)
+        fixture.componentRef.setInput('value', [])
+        expect(component.totalChildrenCount()).toBe(0)
+        fixture.componentRef.setInput('value', 42)
+        expect(component.totalChildrenCount()).toBe(0)
     })
 
     it('should indicate loading when page is changed', async () => {
         const items = new Array(100).fill(0)
-        component.value = items
+        fixture.componentRef.setInput('value', items)
         fixture.detectChanges()
 
         await fixture.whenRenderingDone()
@@ -393,7 +393,7 @@ describe('JsonTreeComponent', () => {
         ]
 
         for (const item of primitiveTypes) {
-            component.value = item
+            fixture.componentRef.setInput('value', item)
             expect(component.isPrimitive()).toBeTrue()
 
             fixture.detectChanges()
@@ -418,10 +418,10 @@ describe('JsonTreeComponent', () => {
         ]
 
         // Isn't top level
-        component.key = 'foo'
+        fixture.componentRef.setInput('key', 'foo')
 
         for (const item of complexTypes) {
-            component.value = item
+            fixture.componentRef.setInput('value', item)
             expect(component.isComplex()).toBeTrue()
             expect(component.isPrimitive()).toBeFalse()
         }
@@ -438,10 +438,10 @@ describe('JsonTreeComponent', () => {
         ]
 
         // Isn't root level
-        component.key = 'foo'
+        fixture.componentRef.setInput('key', 'foo')
 
         for (const item of arrayTypes) {
-            component.value = item
+            fixture.componentRef.setInput('value', item)
             expect(component.isArray()).toBeTrue()
 
             fixture.detectChanges()
@@ -459,7 +459,7 @@ describe('JsonTreeComponent', () => {
         ]
 
         for (const item of strings) {
-            component.value = item
+            fixture.componentRef.setInput('value', item)
             expect(component.isString()).toBeTrue()
 
             fixture.detectChanges()
@@ -480,7 +480,7 @@ describe('JsonTreeComponent', () => {
         ]
 
         for (const item of numbers) {
-            component.value = item
+            fixture.componentRef.setInput('value', item)
             expect(component.isNumber()).toBeTrue()
         }
     })
@@ -495,7 +495,7 @@ describe('JsonTreeComponent', () => {
         ]
 
         for (const [item, kind] of empties) {
-            component.value = item
+            fixture.componentRef.setInput('value', item)
             expect(component.isEmpty()).toBeTrue()
 
             fixture.detectChanges()
@@ -508,18 +508,18 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should distinguish plain object from array', () => {
-        component.value = {}
+        fixture.componentRef.setInput('value', {})
         expect(component.isObject()).toBeTrue()
 
-        component.value = []
+        fixture.componentRef.setInput('value', [])
         expect(component.isObject()).toBeFalse()
     })
 
     it('should recognize null or undefined', () => {
-        component.value = null
+        fixture.componentRef.setInput('value', null)
         expect(component.isNullOrUndefined()).toBeTrue()
 
-        component.value = undefined
+        fixture.componentRef.setInput('value', undefined)
         expect(component.isNullOrUndefined()).toBeTrue()
     })
 
@@ -527,34 +527,34 @@ describe('JsonTreeComponent', () => {
         const emptyKeys = ['', null, undefined]
 
         for (const key of emptyKeys) {
-            component.key = key
+            fixture.componentRef.setInput('key', key)
             expect(component.isRootLevel()).toBeTrue()
         }
     })
 
     it('should indicate when value is not set', () => {
         // Root level, empty value
-        component.key = null
-        component.value = null
+        fixture.componentRef.setInput('key', null)
+        fixture.componentRef.setInput('value', null)
         expect(component.hasAssignedValue()).toBeFalse()
 
-        component.key = null
-        component.value = undefined
+        fixture.componentRef.setInput('key', null)
+        fixture.componentRef.setInput('value', undefined)
         expect(component.hasAssignedValue()).toBeFalse()
 
         // Root level, set value
-        component.key = null
-        component.value = 42
+        fixture.componentRef.setInput('key', null)
+        fixture.componentRef.setInput('value', 42)
         expect(component.hasAssignedValue()).toBeTrue()
 
         // Nested level, empty value
-        component.key = 'foo'
-        component.value = null
+        fixture.componentRef.setInput('key', 'foo')
+        fixture.componentRef.setInput('value', null)
         expect(component.hasAssignedValue()).toBeTrue()
 
         // Nested level, set value
-        component.key = 'foo'
-        component.value = 42
+        fixture.componentRef.setInput('key', 'foo')
+        fixture.componentRef.setInput('value', 42)
         expect(component.hasAssignedValue()).toBeTrue()
     })
 
@@ -566,51 +566,51 @@ describe('JsonTreeComponent', () => {
         ]
 
         for (const item of corruptedValues) {
-            component.value = item
+            fixture.componentRef.setInput('value', item)
             expect(component.isCorrupted()).toBeTrue()
         }
     })
 
     it('should recognize that has only one child', () => {
-        component.value = { foo: 'bar' }
+        fixture.componentRef.setInput('value', { foo: 'bar' })
         expect(component.hasSingleChild()).toBeTrue()
 
-        component.value = ['baz']
+        fixture.componentRef.setInput('value', ['baz'])
         expect(component.hasSingleChild()).toBeTrue()
 
-        component.value = { foo: 'bar', baz: 42 }
+        fixture.componentRef.setInput('value', { foo: 'bar', baz: 42 })
         expect(component.hasSingleChild()).toBeFalse()
 
-        component.value = {}
+        fixture.componentRef.setInput('value', {})
         expect(component.hasSingleChild()).toBeFalse()
 
-        component.value = []
+        fixture.componentRef.setInput('value', [])
         expect(component.hasSingleChild()).toBeFalse()
 
-        component.value = 42
+        fixture.componentRef.setInput('value', 42)
         expect(component.hasSingleChild()).toBeFalse()
     })
 
     it('should indicate that custom value template is available', () => {
-        component.customValueTemplates = { foo: {} as any, bar: {} as any }
+        fixture.componentRef.setInput('customValueTemplates', { foo: {} as any, bar: {} as any })
 
-        component.key = null
+        fixture.componentRef.setInput('key', null)
         expect(component.hasCustomValueTemplate()).toBeFalse()
 
-        component.key = 'foo'
+        fixture.componentRef.setInput('key', 'foo')
         expect(component.hasCustomValueTemplate()).toBeTrue()
 
-        component.key = 'bar'
+        fixture.componentRef.setInput('key', 'bar')
         expect(component.hasCustomValueTemplate()).toBeTrue()
 
-        component.key = 'baz'
+        fixture.componentRef.setInput('key', 'baz')
         expect(component.hasCustomValueTemplate()).toBeFalse()
     })
 
     it('should hide the secrets', () => {
-        component.key = 'password'
-        component.value = 'foo'
-        component.canShowSecrets = true
+        fixture.componentRef.setInput('key', 'password')
+        fixture.componentRef.setInput('value', 'foo')
+        fixture.componentRef.setInput('canShowSecrets', true)
         expect(component.isSecret()).toBeTrue()
 
         fixture.detectChanges()
@@ -623,9 +623,9 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should show the secrets after click when user can show secrets', async () => {
-        component.key = 'secret'
-        component.value = 'foo'
-        component.canShowSecrets = true
+        fixture.componentRef.setInput('key', 'secret')
+        fixture.componentRef.setInput('value', 'foo')
+        fixture.componentRef.setInput('canShowSecrets', true)
 
         fixture.detectChanges()
 
@@ -643,9 +643,9 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should ignore click on the secret field when user is not a super admin', async () => {
-        component.key = 'secret'
-        component.value = 'foo'
-        component.canShowSecrets = false
+        fixture.componentRef.setInput('key', 'secret')
+        fixture.componentRef.setInput('value', 'foo')
+        fixture.componentRef.setInput('canShowSecrets', false)
 
         fixture.detectChanges()
 
@@ -662,8 +662,8 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should display MAC address as an identifier in hex format by default', async () => {
-        component.key = 'hw-address'
-        component.value = '50:51:52:53:54:55'
+        fixture.componentRef.setInput('key', 'hw-address')
+        fixture.componentRef.setInput('value', '50:51:52:53:54:55')
 
         fixture.detectChanges()
 
@@ -676,8 +676,8 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should display flex ID as an identifier in text format by default', async () => {
-        component.key = 'flex-id'
-        component.value = '41:42:43:44:45:46'
+        fixture.componentRef.setInput('key', 'flex-id')
+        fixture.componentRef.setInput('value', '41:42:43:44:45:46')
 
         fixture.detectChanges()
 
@@ -690,8 +690,8 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should display any ID-like value as an identifier in text format by default', async () => {
-        component.key = 'some-id'
-        component.value = '41:42:43:44:45:46'
+        fixture.componentRef.setInput('key', 'some-id')
+        fixture.componentRef.setInput('value', '41:42:43:44:45:46')
 
         fixture.detectChanges()
 
@@ -704,8 +704,8 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should display any hex value as an identifier in text format by default', async () => {
-        component.key = 'some-id'
-        component.value = '0x414243444546'
+        fixture.componentRef.setInput('key', 'some-id')
+        fixture.componentRef.setInput('value', '0x414243444546')
 
         fixture.detectChanges()
 
@@ -718,8 +718,8 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should not display a numeric ID-like value as an identifier', async () => {
-        component.key = 'pool-id'
-        component.value = 10082
+        fixture.componentRef.setInput('key', 'pool-id')
+        fixture.componentRef.setInput('value', 10082)
 
         fixture.detectChanges()
 
@@ -729,8 +729,8 @@ describe('JsonTreeComponent', () => {
     })
 
     it('should not display a boolean ID-like value as an identifier', async () => {
-        component.key = 'match-client-id'
-        component.value = true
+        fixture.componentRef.setInput('key', 'match-client-id')
+        fixture.componentRef.setInput('value', true)
 
         fixture.detectChanges()
 
@@ -745,19 +745,29 @@ describe('JsonTreeComponent', () => {
  */
 describe('JsonTreeComponent-ExternalTemplates', () => {
     let component: JsonTreeComponent
+    let wrapperComponent: WrapperComponent
     let fixture: ComponentFixture<WrapperComponent>
 
+    // key/value are now plain fields on the wrapper, bound into
+    // app-json-tree's inputs, rather than being written directly onto the
+    // ViewChild-obtained JsonTreeComponent instance: signal inputs can only
+    // be set through a real binding (or fixture.componentRef.setInput() on
+    // that component's own fixture, which we don't have a direct handle to
+    // here since `fixture` is the wrapper's).
     @Component({
         template: `
             <ng-template #foo>FOO</ng-template>
             <ng-template #bar>BAR</ng-template>
-            <app-json-tree [customValueTemplates]="{ foo: foo, bar: bar }"></app-json-tree>
+            <app-json-tree [key]="key" [value]="value" [customValueTemplates]="{ foo: foo, bar: bar }"></app-json-tree>
         `,
         imports: [JsonTreeComponent],
     })
     class WrapperComponent {
         @ViewChild(JsonTreeComponent, { static: true })
         innerComponentRef: JsonTreeComponent
+
+        key: any = null
+        value: any = null
     }
 
     beforeEach(waitForAsync(() => {
@@ -766,7 +776,7 @@ describe('JsonTreeComponent-ExternalTemplates', () => {
 
     beforeEach(() => {
         fixture = TestBed.createComponent(WrapperComponent)
-        const wrapperComponent = fixture.componentInstance
+        wrapperComponent = fixture.componentInstance
         component = wrapperComponent.innerComponentRef
         fixture.detectChanges()
     })
@@ -776,8 +786,8 @@ describe('JsonTreeComponent-ExternalTemplates', () => {
     })
 
     it('should not render custom value component when assigned key is missing', async () => {
-        component.key = 'baz'
-        component.value = 'biz'
+        wrapperComponent.key = 'baz'
+        wrapperComponent.value = 'biz'
         await fixture.detectChanges()
         await fixture.whenRenderingDone()
 
@@ -790,8 +800,8 @@ describe('JsonTreeComponent-ExternalTemplates', () => {
     })
 
     it('should render custom value component for assigned key and primitive value', async () => {
-        component.key = 'foo'
-        component.value = 'biz'
+        wrapperComponent.key = 'foo'
+        wrapperComponent.value = 'biz'
         await fixture.detectChanges()
         await fixture.whenRenderingDone()
 
@@ -802,8 +812,8 @@ describe('JsonTreeComponent-ExternalTemplates', () => {
         let content = nativeElement.textContent
         expect(content).toBe('FOO')
 
-        component.key = 'bar'
-        component.value = 'biz'
+        wrapperComponent.key = 'bar'
+        wrapperComponent.value = 'biz'
         await fixture.detectChanges()
         await fixture.whenRenderingDone()
 
@@ -816,8 +826,8 @@ describe('JsonTreeComponent-ExternalTemplates', () => {
     })
 
     it('should not render custom value component for assigned key and complex value', async () => {
-        component.key = 'bar'
-        component.value = { biz: 42 }
+        wrapperComponent.key = 'bar'
+        wrapperComponent.value = { biz: 42 }
         await fixture.detectChanges()
         await fixture.whenRenderingDone()
 
@@ -830,8 +840,8 @@ describe('JsonTreeComponent-ExternalTemplates', () => {
     })
 
     it('should not render custom value component when element is top-level', async () => {
-        component.key = null
-        component.value = 'biz'
+        wrapperComponent.key = null
+        wrapperComponent.value = 'biz'
         await fixture.detectChanges()
         await fixture.whenRenderingDone()
 
