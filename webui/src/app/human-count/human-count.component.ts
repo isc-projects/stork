@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core'
+import { Component, computed, input } from '@angular/core'
 
 import { Tooltip } from '@openng/optimus-ui/tooltip'
 import { HumanCountPipe } from '../pipes/human-count.pipe'
@@ -6,6 +6,26 @@ import { LocalNumberPipe } from '../pipes/local-number.pipe'
 
 // Expected and supported value types for the below component.
 type ValueType = number | string | bigint | null
+
+/**
+ * Converts a string value to a BigInt if possible, leaving other value
+ * types untouched. Used as the `value` input's transform.
+ *
+ * Unlike OutOfPoolBarComponent's stats setter, this conversion is a pure
+ * function of the raw bound value alone -- it doesn't depend on any other
+ * input -- so it fits an input() transform rather than needing a
+ * separate computed().
+ */
+function toBigIntIfPossible(value: ValueType): ValueType {
+    if (typeof value === 'string') {
+        try {
+            return BigInt(value)
+        } catch {
+            // Invalid conversion. Keep it as is.
+        }
+    }
+    return value
+}
 
 /**
  * Display a given value in human-readable form using metric prefixes. It
@@ -19,59 +39,32 @@ type ValueType = number | string | bigint | null
 })
 export class HumanCountComponent {
     /**
-     * Stores the value.
+     * The value to display. Strings are converted to numbers (if possible).
      */
-    private _value: ValueType
-
-    /**
-     * Setter for a value. It accepts any kind of value. The strings are
-     * converted to numbers (if possible).
-     */
-    @Input() set value(value: ValueType) {
-        if (typeof value === 'string') {
-            try {
-                value = BigInt(value)
-            } catch {
-                // Invalid conversion. Keep it as is.
-            }
-        }
-
-        this._value = value
-    }
-
-    /**
-     * Returns a value.
-     */
-    get value(): ValueType {
-        return this._value
-    }
+    value = input<ValueType, ValueType>(null, { transform: toBigIntIfPossible })
 
     /**
      * Indicates if the value is set.
      */
-    get hasValue(): boolean {
-        return this.value != null
-    }
+    hasValue = computed(() => this.value() != null)
 
     /**
      * Indicates if the value is set but it isn't a valid number.
      */
-    get hasInvalidValue(): boolean {
-        if (!this.hasValue) {
+    hasInvalidValue = computed(() => {
+        if (!this.hasValue()) {
             return false
         }
 
-        const type = typeof this._value
+        const type = typeof this.value()
         if (type === 'number') {
-            return isNaN(this._value as number)
+            return isNaN(this.value() as number)
         }
         return type !== 'bigint'
-    }
+    })
 
     /**
      * Indicates if the value is a valid number.
      */
-    get hasValidValue(): boolean {
-        return this.hasValue && !this.hasInvalidValue
-    }
+    hasValidValue = computed(() => this.hasValue() && !this.hasInvalidValue())
 }

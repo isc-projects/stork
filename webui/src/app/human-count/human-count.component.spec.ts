@@ -19,38 +19,38 @@ describe('HumanCountComponent', () => {
     })
 
     it('should convert the string value', () => {
-        component.value = '42'
-        expect(component.value as any).toBe(BigInt(42))
+        fixture.componentRef.setInput('value', '42')
+        expect(component.value() as any).toBe(BigInt(42))
     })
 
     it('should recognize a value', () => {
-        component.value = 42
-        expect(component.hasValue).toBeTrue()
-        component.value = null
-        expect(component.hasValue).toBeFalse()
-        component.value = 'foo'
-        expect(component.hasValue).toBeTrue()
+        fixture.componentRef.setInput('value', 42)
+        expect(component.hasValue()).toBeTrue()
+        fixture.componentRef.setInput('value', null)
+        expect(component.hasValue()).toBeFalse()
+        fixture.componentRef.setInput('value', 'foo')
+        expect(component.hasValue()).toBeTrue()
     })
 
     it('should recognize a valid value', () => {
-        component.value = 42
-        expect(component.hasValidValue).toBeTrue()
-        component.value = BigInt(42)
-        expect(component.hasValidValue).toBeTrue()
-        component.value = null
-        expect(component.hasValidValue).toBeFalse()
-        component.value = 'foo'
-        expect(component.hasValidValue).toBeFalse()
+        fixture.componentRef.setInput('value', 42)
+        expect(component.hasValidValue()).toBeTrue()
+        fixture.componentRef.setInput('value', BigInt(42))
+        expect(component.hasValidValue()).toBeTrue()
+        fixture.componentRef.setInput('value', null)
+        expect(component.hasValidValue()).toBeFalse()
+        fixture.componentRef.setInput('value', 'foo')
+        expect(component.hasValidValue()).toBeFalse()
     })
 
     it('should recognize an invalid value', () => {
-        component.value = 42
-        expect(component.hasInvalidValue).toBeFalse()
-        component.value = BigInt(42)
-        expect(component.hasInvalidValue).toBeFalse()
-        component.value = null
-        expect(component.hasInvalidValue).toBeFalse()
-        component.value = 'foo'
-        expect(component.hasInvalidValue).toBeTrue()
+        fixture.componentRef.setInput('value', 42)
+        expect(component.hasInvalidValue()).toBeFalse()
+        fixture.componentRef.setInput('value', BigInt(42))
+        expect(component.hasInvalidValue()).toBeFalse()
+        fixture.componentRef.setInput('value', null)
+        expect(component.hasInvalidValue()).toBeFalse()
+        fixture.componentRef.setInput('value', 'foo')
+        expect(component.hasInvalidValue()).toBeTrue()
     })
 })
