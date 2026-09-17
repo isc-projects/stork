@@ -18,12 +18,12 @@ describe('ParameterViewComponent', () => {
     })
 
     it('should display object', () => {
-        component.parameter = {
+        fixture.componentRef.setInput('parameter', {
             torque: 50,
             'power-output': 'regular',
             isNormal: true,
             horsePower: '',
-        }
+        })
         fixture.detectChanges()
 
         expect(fixture.nativeElement.innerText).toContain('Torque: 50')
@@ -33,7 +33,7 @@ describe('ParameterViewComponent', () => {
     })
 
     it('should display array', () => {
-        component.parameter = [50, 'regular', true, '']
+        fixture.componentRef.setInput('parameter', [50, 'regular', true, ''])
         fixture.detectChanges()
 
         expect(fixture.nativeElement.innerText).toContain('50')
@@ -43,21 +43,21 @@ describe('ParameterViewComponent', () => {
     })
 
     it('should display basic type value', () => {
-        component.parameter = 'screw'
+        fixture.componentRef.setInput('parameter', 'screw')
         fixture.detectChanges()
 
         expect(fixture.nativeElement.innerText).toContain('screw')
     })
 
     it('should display placeholder for an empty object', () => {
-        component.parameter = {}
+        fixture.componentRef.setInput('parameter', {})
         fixture.detectChanges()
 
         expect(fixture.nativeElement.innerText).toContain('(not specified)')
     })
 
     it('should display placeholder for an empty array', () => {
-        component.parameter = []
+        fixture.componentRef.setInput('parameter', [])
         fixture.detectChanges()
 
         expect(fixture.nativeElement.innerText).toContain('(empty)')
