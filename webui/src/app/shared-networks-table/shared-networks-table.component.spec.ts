@@ -362,24 +362,24 @@ describe('SharedNetworksTableComponent', () => {
         for (let i = 0; i < barElements.length; i++) {
             const barElement = barElements[i]
             const bar: SubnetBarComponent = barElement.componentInstance
-            expect(bar.isIPv6).toBeTrue()
+            expect(bar.isIPv6()).toBeTrue()
 
             switch (i) {
                 case 0:
-                    expect(bar.addrUtilization).toBe(10)
-                    expect(bar.pdUtilization).toBe(15)
+                    expect(bar.addrUtilization()).toBe(10)
+                    expect(bar.pdUtilization()).toBe(15)
                     break
                 case 1:
-                    expect(bar.addrUtilization).toBe(20)
-                    expect(bar.pdUtilization).toBe(0)
+                    expect(bar.addrUtilization()).toBe(20)
+                    expect(bar.pdUtilization()).toBe(0)
                     break
                 case 2:
-                    expect(bar.addrUtilization).toBe(0)
-                    expect(bar.pdUtilization).toBe(35)
+                    expect(bar.addrUtilization()).toBe(0)
+                    expect(bar.pdUtilization()).toBe(35)
                     break
                 case 3:
-                    expect(bar.addrUtilization).toBe(0)
-                    expect(bar.pdUtilization).toBe(0)
+                    expect(bar.addrUtilization()).toBe(0)
+                    expect(bar.pdUtilization()).toBe(0)
                     break
             }
         }

@@ -1,11 +1,11 @@
 <app-utilization-bar
-    [utilizationPrimary]="addrUtilization"
-    [utilizationSecondary]="pdUtilization"
+    [utilizationPrimary]="addrUtilization()"
+    [utilizationSecondary]="pdUtilization()"
     [kindPrimary]="'NAs'"
-    [kindSecondary]="isIPv6 ? 'PDs' : null"
-    [stats]="subnet.stats"
-    [statsCollectedAt]="subnet.statsCollectedAt"
+    [kindSecondary]="isIPv6() ? 'PDs' : null"
+    [stats]="subnet().stats"
+    [statsCollectedAt]="subnet().statsCollectedAt"
 >
     <!-- Subnet prefix -->
-    <app-entity-link entity="subnet" [attrs]="subnet" [showEntityName]="false"></app-entity-link>
+    <app-entity-link entity="subnet" [attrs]="subnet()" [showEntityName]="false"></app-entity-link>
 </app-utilization-bar>

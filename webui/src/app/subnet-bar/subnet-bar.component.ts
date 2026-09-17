@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core'
+import { Component, computed, input } from '@angular/core'
 import { Subnet } from '../backend'
 import { UtilizationBarComponent } from '../utilization-bar/utilization-bar.component'
 import { EntityLinkComponent } from '../entity-link/entity-link.component'
@@ -15,31 +15,24 @@ import { EntityLinkComponent } from '../entity-link/entity-link.component'
 })
 export class SubnetBarComponent {
     /**
-     * Sets the subnet.
+     * The subnet.
      */
-    @Input()
-    subnet: Subnet
+    subnet = input.required<Subnet>()
 
     /**
      * Returns the address utilization. It guaranties that the number will be
      * returned.
      */
-    get addrUtilization() {
-        return this.subnet.addrUtilization ?? 0
-    }
+    addrUtilization = computed(() => this.subnet().addrUtilization ?? 0)
 
     /**
      * Returns the delegated prefix utilization. It guaranties that the number
      * will be returned.
      */
-    get pdUtilization() {
-        return this.subnet.pdUtilization ?? 0
-    }
+    pdUtilization = computed(() => this.subnet().pdUtilization ?? 0)
 
     /**
      * Returns true if the subnet is IPv6.
      */
-    get isIPv6() {
-        return this.subnet.subnet.includes(':')
-    }
+    isIPv6 = computed(() => this.subnet().subnet.includes(':'))
 }
