@@ -1,9 +1,9 @@
-@if (isPrintable) {
-    <span>{{ character }}</span>
+@if (isPrintable()) {
+    <span>{{ character() }}</span>
 } @else {
     <span class="only-copy">\</span>
-    @if (!isNaN) {
-        <span class="border-1 border-500 border-round surface-200 text-sm px-1">0x{{ hex }}</span>
+    @if (!isNaN()) {
+        <span class="border-1 border-500 border-round surface-200 text-sm px-1">0x{{ hex() }}</span>
     } @else {
         <span class="only-copy">0x</span>
         <span class="border-1 border-red-500 border-round bg-red-200 text-sm px-1">NaN</span>
