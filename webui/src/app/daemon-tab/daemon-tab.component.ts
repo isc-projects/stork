@@ -1,4 +1,4 @@
-import { Component, computed, EventEmitter, input, Output, inject } from '@angular/core'
+import { Component, computed, input, output, inject } from '@angular/core'
 
 import { AnyDaemon, ServicesService } from '../backend'
 import { daemonStatusIconClass, daemonStatusIconTooltip, getErrorMessage } from '../utils'
@@ -37,8 +37,8 @@ export class DaemonTabComponent {
     /**
      * Indicates if the daemon is being deleted.
      */
-    @Output() refreshDaemon = new EventEmitter<number>()
-    @Output() deleteDaemon = new EventEmitter<number>()
+    refreshDaemon = output<number>()
+    deleteDaemon = output<number>()
 
     /**
      * The CSS class to display the icon to be used to indicate daemon status
