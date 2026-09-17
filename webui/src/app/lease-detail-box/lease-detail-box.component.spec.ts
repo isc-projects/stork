@@ -6,7 +6,6 @@ import { MessageService } from '@openng/optimus-ui/api'
 import { datetimeToLocal } from '../utils'
 import { LeaseDetailBoxComponent } from './lease-detail-box.component'
 import { JsonTreeRootComponent } from '../json-tree-root/json-tree-root.component'
-import { JsonTreeComponent } from '../json-tree/json-tree.component'
 
 describe('LeaseDetailBoxComponent', () => {
     let component: LeaseDetailBoxComponent
@@ -94,17 +93,17 @@ describe('LeaseDetailBoxComponent', () => {
         const tree = fixture.debugElement.queryAll(By.directive(JsonTreeRootComponent))
         expect(tree).not.toBeNull()
         expect(Object.keys(tree).length).toBe(1)
-        const treeComponent = tree[0].componentInstance as JsonTreeComponent
+        const treeComponent = tree[0].componentInstance as JsonTreeRootComponent
         expect(treeComponent).not.toBeNull()
-        expect(treeComponent.value).not.toBeNull()
-        expect(Object.keys(treeComponent.value).length).toBe(1)
-        expect(treeComponent.value['ISC']).not.toBeNull()
-        expect(Object.keys(treeComponent.value['ISC']).length).toBe(1)
-        expect(treeComponent.value['ISC']['client-classes']).not.toBeNull()
-        expect(treeComponent.value['ISC']['client-classes'].length).toBe(3)
-        expect(treeComponent.value['ISC']['client-classes'][0]).toBe('ALL')
-        expect(treeComponent.value['ISC']['client-classes'][1]).toBe('HA_primary')
-        expect(treeComponent.value['ISC']['client-classes'][2]).toBe('UNKNOWN')
+        expect(treeComponent.value()).not.toBeNull()
+        expect(Object.keys(treeComponent.value()).length).toBe(1)
+        expect(treeComponent.value()['ISC']).not.toBeNull()
+        expect(Object.keys(treeComponent.value()['ISC']).length).toBe(1)
+        expect(treeComponent.value()['ISC']['client-classes']).not.toBeNull()
+        expect(treeComponent.value()['ISC']['client-classes'].length).toBe(3)
+        expect(treeComponent.value()['ISC']['client-classes'][0]).toBe('ALL')
+        expect(treeComponent.value()['ISC']['client-classes'][1]).toBe('HA_primary')
+        expect(treeComponent.value()['ISC']['client-classes'][2]).toBe('UNKNOWN')
     })
 
     // TODO: copy other two tests here
@@ -230,17 +229,17 @@ describe('LeaseDetailBoxComponent', () => {
         const tree = fixture.debugElement.queryAll(By.directive(JsonTreeRootComponent))
         expect(tree).not.toBeNull()
         expect(Object.keys(tree).length).toBe(1)
-        const treeComponent = tree[0].componentInstance as JsonTreeComponent
+        const treeComponent = tree[0].componentInstance as JsonTreeRootComponent
         expect(treeComponent).not.toBeNull()
-        expect(treeComponent.value).not.toBeNull()
-        expect(Object.keys(treeComponent.value).length).toBe(1)
-        expect(treeComponent.value['ISC']).not.toBeNull()
-        expect(Object.keys(treeComponent.value['ISC']).length).toBe(1)
-        expect(treeComponent.value['ISC']['client-classes']).not.toBeNull()
-        expect(treeComponent.value['ISC']['client-classes'].length).toBe(3)
-        expect(treeComponent.value['ISC']['client-classes'][0]).toBe('ALL')
-        expect(treeComponent.value['ISC']['client-classes'][1]).toBe('HA_primary')
-        expect(treeComponent.value['ISC']['client-classes'][2]).toBe('UNKNOWN')
+        expect(treeComponent.value()).not.toBeNull()
+        expect(Object.keys(treeComponent.value()).length).toBe(1)
+        expect(treeComponent.value()['ISC']).not.toBeNull()
+        expect(Object.keys(treeComponent.value()['ISC']).length).toBe(1)
+        expect(treeComponent.value()['ISC']['client-classes']).not.toBeNull()
+        expect(treeComponent.value()['ISC']['client-classes'].length).toBe(3)
+        expect(treeComponent.value()['ISC']['client-classes'][0]).toBe('ALL')
+        expect(treeComponent.value()['ISC']['client-classes'][1]).toBe('HA_primary')
+        expect(treeComponent.value()['ISC']['client-classes'][2]).toBe('UNKNOWN')
     })
 
     it('should display an IA_PD DHCPv6 lease', () => {

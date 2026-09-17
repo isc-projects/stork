@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, TemplateRef, inject } from '@angular/core'
+import { Component, computed, input, OnInit, signal, TemplateRef, inject } from '@angular/core'
 import { AuthService } from '../auth.service'
 import { JsonTreeComponent } from '../json-tree/json-tree.component'
 
@@ -20,8 +20,6 @@ import { JsonTreeComponent } from '../json-tree/json-tree.component'
 export class JsonTreeRootComponent implements OnInit {
     private auth = inject(AuthService)
 
-    private _value: any = null
-
     /**
      * Content of JSON viewer.
      * May be value of any type: primitive (string, number, boolean...), complex (dict, array, object).
@@ -30,19 +28,7 @@ export class JsonTreeRootComponent implements OnInit {
      * (for example component initialization in progress). In this case the viewer
      * displays loading indicator (spinner).
      */
-    @Input()
-    set value(value: any) {
-        this._value = value
-    }
-
-    /**
-     * Return value to display
-     */
-    get value() {
-        return this._value
-    }
-
-    private _autoExpand: 'none' | 'all' | number = 'none'
+    value = input<any>(null)
 
     /**
      * Sets the number of subnodes below which the parent node will be
@@ -51,10 +37,7 @@ export class JsonTreeRootComponent implements OnInit {
      * nodes, or any positive number to specify an exact number of subnodes
      * to initially open the parent node.
      */
-    @Input()
-    set autoExpand(state: 'none' | 'all' | number) {
-        this._autoExpand = state
-    }
+    autoExpand = input<'none' | 'all' | number>('none')
 
     /**
      * Complex nodes (as node of object or array) will be initially opened if number of
@@ -62,54 +45,44 @@ export class JsonTreeRootComponent implements OnInit {
      *
      * Note: if node contains exactly one subnode then it is always opened.
      */
-    get autoExpandNodeCount(): number {
-        if (this._autoExpand === 'none') {
+    autoExpandNodeCount = computed(() => {
+        const autoExpand = this.autoExpand()
+        if (autoExpand === 'none') {
             return 0
-        } else if (this._autoExpand === 'all') {
+        } else if (autoExpand === 'all') {
             return Number.MAX_SAFE_INTEGER
-        } else if (!isNaN(+this._autoExpand)) {
-            return +this._autoExpand
+        } else if (!isNaN(+autoExpand)) {
+            return +autoExpand
         } else {
             return 50 // Default value
         }
-    }
-
-    private _secretKeys = ['password', 'secret']
+    })
 
     /**
      * Set list of secret keys that values will hide using a placeholder.
      * It applies only to a leaf of the tree.
      */
-    @Input()
-    set secretKeys(keys: string[]) {
-        this._secretKeys = keys
-    }
-
-    /**
-     * Get list of secret keys that values will hide using a placeholder.
-     */
-    get secretKeys() {
-        return this._secretKeys
-    }
-
-    private _canShowSecrets = false
+    secretKeys = input<string[]>(['password', 'secret'])
 
     /**
      * Indicates if a secret should be shown after clicking on the placeholder.
+     *
+     * A signal() rather than a plain field: it's set once from
+     * auth.hasPrivilege(), a synchronous but non-reactive service call, in
+     * ngOnInit(). A computed() couldn't track that (there's no signal to
+     * depend on), so the write needs to go through .set() on a genuine
+     * writable signal for the template to see the update.
      */
-    get canShowSecrets() {
-        return this._canShowSecrets
-    }
+    canShowSecrets = signal(false)
 
     /**
      * Allow render custom content (for example links, labels or glyphs) instead of
      * standard value for specific keys. Custom content is applied only for the leafs.
      */
-    @Input()
-    customValueTemplates: { [key: string]: TemplateRef<{ key: string; value: string }> } = {}
+    customValueTemplates = input<{ [key: string]: TemplateRef<{ key: string; value: string }> }>({})
 
     ngOnInit(): void {
         // Check if user can show the secrets
-        this._canShowSecrets = this.auth.hasPrivilege('json-config-secret')
+        this.canShowSecrets.set(this.auth.hasPrivilege('json-config-secret'))
     }
 }

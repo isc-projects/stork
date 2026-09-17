@@ -65,7 +65,7 @@ describe('JsonTreeRootComponent', () => {
     })
 
     it('standard user should not show the secrets', () => {
-        expect(component.canShowSecrets).toBeFalse()
+        expect(component.canShowSecrets()).toBeFalse()
     })
 
     it('admin should not show the secrets', async () => {
@@ -74,24 +74,24 @@ describe('JsonTreeRootComponent', () => {
         component.ngOnInit()
         await fixture.whenStable()
 
-        expect(component.canShowSecrets).toBeTrue()
+        expect(component.canShowSecrets()).toBeTrue()
     })
 
     it('should calculate a valid number of nodes to expand', () => {
-        component.autoExpand = 'all'
-        expect(component.autoExpandNodeCount).toBe(Number.MAX_SAFE_INTEGER)
+        fixture.componentRef.setInput('autoExpand', 'all')
+        expect(component.autoExpandNodeCount()).toBe(Number.MAX_SAFE_INTEGER)
 
-        component.autoExpand = 'none'
-        expect(component.autoExpandNodeCount).toBe(0)
+        fixture.componentRef.setInput('autoExpand', 'none')
+        expect(component.autoExpandNodeCount()).toBe(0)
 
-        component.autoExpand = 42
-        expect(component.autoExpandNodeCount).toBe(42)
+        fixture.componentRef.setInput('autoExpand', 42)
+        expect(component.autoExpandNodeCount()).toBe(42)
     })
 
     it('should pass through all arguments', () => {
-        component.autoExpand = 42
-        component.value = 'foo'
-        component.secretKeys = ['token']
+        fixture.componentRef.setInput('autoExpand', 42)
+        fixture.componentRef.setInput('value', 'foo')
+        fixture.componentRef.setInput('secretKeys', ['token'])
 
         fixture.detectChanges()
 
