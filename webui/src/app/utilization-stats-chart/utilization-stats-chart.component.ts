@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core'
+import { Component, computed, input } from '@angular/core'
 import { getStatisticValue } from '../subnets'
 import { Subnet } from '../backend/model/subnet'
 import { SharedNetwork } from '../backend/model/sharedNetwork'
@@ -7,6 +7,21 @@ import { LocalSubnet } from '../backend'
 import { UIChart } from '@openng/optimus-ui/chart'
 import { HumanCountComponent } from '../human-count/human-count.component'
 import { PositivePipe } from '../pipes/positive.pipe'
+
+/**
+ * Parsed chart data derived from a network's statistics. Computed as a
+ * single unit (see networkData below) because the fields are not
+ * independent -- e.g. chartCase and data depend on total/assigned/declined
+ * together, and utilization may be back-filled from them.
+ */
+interface NetworkData {
+    total: bigint | null
+    assigned: bigint | null
+    declined: bigint | null
+    utilization: number | null
+    chartCase: 'valid' | 'utilization' | 'invalid' | null
+    data: { labels: string[]; datasets: any[] } | null
+}
 
 /**
  * A component displaying a pie chart with address or delegated prefix utilization
@@ -25,32 +40,33 @@ import { PositivePipe } from '../pipes/positive.pipe'
 })
 export class UtilizationStatsChartComponent {
     /**
-     * Pie chart data initialized during the component initialization.
+     * Optional chart title displayed at the top.
      */
-    data: { labels: string[]; datasets: any[] } = null
+    title = input<string>()
 
     /**
-     * Total number of leases fetched from the statistics.
+     * Lease type for which the statistics should be shown.
      */
-    total: bigint = null
+    leaseType = input<'na' | 'pd'>()
 
     /**
-     * Number of assigned leases fetched from the statistics.
+     * An instance of a subnet or a shared network holding statistics.
      */
-    assigned: bigint = null
+    network = input<LocalSubnet | Subnet | SharedNetwork | null>(null)
 
     /**
-     * Number of declined leases fetched from the statistics.
+     * Convenience function checking if the presented statistics are for the
+     * prefix delegation.
+     *
+     * @return true if the statistics are for the prefix delegation, false otherwise.
      */
-    declined: bigint = null
+    isPD = computed(() => this.leaseType() === 'pd')
 
     /**
-     * Address or delegated prefix utilization fetched from the statistics.
-     */
-    utilization: number = null
-
-    /**
-     * Specifies which type of a chart is currently displayed.
+     * Parses network/isPD into the chart data.
+     *
+     * It prepares the data to be displayed in a chart using the statistics
+     * conveyed in a subnet, local subnet or a shared network.
      *
      * There are three different cases this component supports:
      * - when detailed statistics are specified and the statistics are
@@ -70,62 +86,54 @@ export class UtilizationStatsChartComponent {
      * metrics of uncertain addresses. These addresses can be free but can be
      * unavailable as well.
      */
-    chartCase: 'valid' | 'utilization' | 'invalid' | null = null
+    private networkData = computed<NetworkData>(() => {
+        const network = this.network()
+        const isPD = this.isPD()
 
-    /**
-     * Optional chart title displayed at the top.
-     */
-    @Input() title: string
-
-    /**
-     * Lease type for which the statistics should be shown.
-     */
-    @Input() leaseType: 'na' | 'pd'
-
-    /**
-     * An instance of a subnet or a shared network holding statistics.
-     *
-     * It prepares the data to be displayed in a chart using the statistics
-     * conveyed in a subnet, local subnet or a shared network.
-     */
-    @Input() set network(network: LocalSubnet | Subnet | SharedNetwork) {
-        this.total = null
-        this.assigned = null
-        this.declined = null
-        this.data = null
-        this.utilization = null
-
+        const empty: NetworkData = {
+            total: null,
+            assigned: null,
+            declined: null,
+            utilization: null,
+            chartCase: null,
+            data: null,
+        }
         if (!network) {
-            return
+            return empty
         }
 
-        const { totalName, assignedName, declinedName } = this.getStatisticNames(network)
+        const { totalName, assignedName, declinedName } = this.getStatisticNames(network, isPD)
 
-        this.total = getStatisticValue(network, totalName)
-        this.assigned = getStatisticValue(network, assignedName)
+        const total = getStatisticValue(network, totalName)
+        const assigned = getStatisticValue(network, assignedName)
         // The declined statistics is optional. It is missing for delegated prefixes.
-        this.declined = getStatisticValue(network, declinedName) ?? 0n
+        const declined = getStatisticValue(network, declinedName) ?? 0n
 
         // Extract the utilization.
-        if (this.isPD && 'pdUtilization' in network) {
-            this.utilization = clamp(network['pdUtilization'], 0, 100)
-        } else if (!this.isPD && 'addrUtilization' in network) {
-            this.utilization = clamp(network['addrUtilization'], 0, 100)
+        let utilization: number | null
+        if (isPD && 'pdUtilization' in network) {
+            utilization = clamp(network['pdUtilization'], 0, 100)
+        } else if (!isPD && 'addrUtilization' in network) {
+            utilization = clamp(network['addrUtilization'], 0, 100)
         } else {
-            this.utilization = null
+            utilization = null
         }
+
+        let chartCase: NetworkData['chartCase'] = null
+        let data: NetworkData['data'] = null
 
         // Start preparing the dataset for a chart. Each chart has at least two types
         // of data (i.e., free leases and assigned leases).
         const documentStyle = getComputedStyle(document.documentElement)
 
-        if (this.hasStats) {
+        const hasStats = total != null && assigned != null
+        if (hasStats) {
             // The chart cannot handle the big integers. Typically, the statistics fit
             // into the 64-bit integers, so this is not a big deal. Let's try to convert
             // the statistics to 64-bit integers.
-            const total64 = this.clampTo64(this.total)
-            const assigned64 = this.clampTo64(this.assigned)
-            const declined64 = this.clampTo64(this.declined)
+            const total64 = this.clampTo64(total)
+            const assigned64 = this.clampTo64(assigned)
+            const declined64 = this.clampTo64(declined)
 
             // Validate the clamped values. The total64 will be null if it doesn't fit into 64 bits.
             // The total of 0 also cannot be presented on the chart, so we fallback to the percentages
@@ -136,28 +144,26 @@ export class UtilizationStatsChartComponent {
                     // Per Kea design, the assigned leases should include declined leases as well.
                     // If this is the case, we proceed with a valid scenario in which the
                     // chart contains free, used and possibly declined leases.
-                    this.chartCase = 'valid'
-                    this.data = {
-                        labels: ['Free', 'Used'].concat(!this.isPD ? 'Declined' : []),
+                    chartCase = 'valid'
+                    data = {
+                        labels: ['Free', 'Used'].concat(!isPD ? 'Declined' : []),
                         datasets: [
                             {
-                                data: [total64 - assigned64, assigned64 - declined64].concat(
-                                    !this.isPD ? declined64 : []
-                                ),
+                                data: [total64 - assigned64, assigned64 - declined64].concat(!isPD ? declined64 : []),
                                 backgroundColor: [
                                     documentStyle.getPropertyValue('--p-green-500'),
                                     documentStyle.getPropertyValue('--p-red-500'),
-                                ].concat(!this.isPD ? documentStyle.getPropertyValue('--p-gray-500') : []),
+                                ].concat(!isPD ? documentStyle.getPropertyValue('--p-gray-500') : []),
                                 hoverBackgroundColor: [
                                     documentStyle.getPropertyValue('--p-green-400'),
                                     documentStyle.getPropertyValue('--p-red-400'),
-                                ].concat(!this.isPD ? documentStyle.getPropertyValue('--p-gray-400') : []),
+                                ].concat(!isPD ? documentStyle.getPropertyValue('--p-gray-400') : []),
                             },
                         ],
                     }
                     // Calculate the utilization from the statistics if it is missing.
-                    if (!this.hasUtilization) {
-                        this.utilization = clamp((assigned64 / total64) * 100, 0, 100)
+                    if (utilization == null) {
+                        utilization = clamp((assigned64 / total64) * 100, 0, 100)
                     }
                 } else {
                     // We're getting into an interesting scenario whereby the number of declined
@@ -174,8 +180,8 @@ export class UtilizationStatsChartComponent {
                     // we don't know whether they are in fact assigned or declined.
                     const uncertain64 = Math.min(total64 - declined64, assigned64)
                     const free64 = total64 - uncertain64 - declined64
-                    this.chartCase = 'invalid'
-                    this.data = {
+                    chartCase = 'invalid'
+                    data = {
                         labels: ['Free', 'Uncertain', 'Declined'],
                         datasets: [
                             {
@@ -194,17 +200,17 @@ export class UtilizationStatsChartComponent {
                         ],
                     }
                 }
-                return
+                return { total, assigned, declined, utilization, chartCase, data }
             }
         }
         // If the stats are invalid or missing, we fallback to the utilization.
-        if (this.hasUtilization) {
-            this.chartCase = 'utilization'
-            this.data = {
+        if (utilization != null) {
+            chartCase = 'utilization'
+            data = {
                 labels: ['% Free', '% Used'],
                 datasets: [
                     {
-                        data: [100 - this.utilization, this.utilization],
+                        data: [100 - utilization, utilization],
                         backgroundColor: [
                             documentStyle.getPropertyValue('--p-green-500'),
                             documentStyle.getPropertyValue('--p-red-500'),
@@ -217,38 +223,54 @@ export class UtilizationStatsChartComponent {
                 ],
             }
         }
-    }
+
+        return { total, assigned, declined, utilization, chartCase, data }
+    })
 
     /**
-     * Convenience function checking if the presented statistics are for the
-     * prefix delegation.
-     *
-     * @return true if the statistics are for the prefix delegation, false otherwise.
+     * Total number of leases fetched from the statistics.
      */
-    get isPD(): boolean {
-        return this.leaseType === 'pd'
-    }
+    total = computed(() => this.networkData().total)
+
+    /**
+     * Number of assigned leases fetched from the statistics.
+     */
+    assigned = computed(() => this.networkData().assigned)
+
+    /**
+     * Number of declined leases fetched from the statistics.
+     */
+    declined = computed(() => this.networkData().declined)
+
+    /**
+     * Address or delegated prefix utilization fetched from the statistics.
+     */
+    utilization = computed(() => this.networkData().utilization)
+
+    /**
+     * Specifies which type of a chart is currently displayed.
+     */
+    chartCase = computed(() => this.networkData().chartCase)
+
+    /**
+     * Pie chart data initialized during the component initialization.
+     */
+    data = computed(() => this.networkData().data)
 
     /**
      * Convenience function checking if the provided network has statistics.
      */
-    get hasStats(): boolean {
-        return this.total != null && this.assigned != null
-    }
+    hasStats = computed(() => this.total() != null && this.assigned() != null)
 
     /**
      * Convenience function checking if the provided network has utilization.
      */
-    get hasUtilization(): boolean {
-        return this.utilization != null
-    }
+    hasUtilization = computed(() => this.utilization() != null)
 
     /**
      * It is calculated by subtracting declined from assigned addresses.
      */
-    get used(): bigint {
-        return this.assigned - this.declined
-    }
+    used = computed(() => this.assigned() - this.declined())
 
     /**
      * Returns the number of free leases.
@@ -260,13 +282,13 @@ export class UtilizationStatsChartComponent {
      * addresses. In this case, we also substract the number of declined leases to estimate
      * free leases. Note that this function may return a negative value.
      */
-    get free(): bigint {
-        let free = this.total - this.assigned
-        if (this.assigned < this.declined) {
-            free -= this.declined
+    free = computed(() => {
+        let free = this.total() - this.assigned()
+        if (this.assigned() < this.declined()) {
+            free -= this.declined()
         }
         return free
-    }
+    })
 
     /**
      * Returns the number of leases with uncertain state.
@@ -279,9 +301,9 @@ export class UtilizationStatsChartComponent {
      * declined and valid leases in the assigned metrics cannot be determined.
      * Thus, the non-declined leases are marked as having an uncertain state.
      */
-    get uncertain(): bigint {
-        return this.assigned < this.total - this.declined ? this.assigned : this.total - this.declined
-    }
+    uncertain = computed(() =>
+        this.assigned() < this.total() - this.declined() ? this.assigned() : this.total() - this.declined()
+    )
 
     /**
      * Attempts to convert a number to 64-bits.
@@ -310,12 +332,15 @@ export class UtilizationStatsChartComponent {
      *
      * @returns The statistics names for the given lease type.
      */
-    private getStatisticNames(network: { stats?: object }): {
+    private getStatisticNames(
+        network: { stats?: object },
+        isPD: boolean
+    ): {
         totalName: string
         assignedName: string
         declinedName: string
     } {
-        if (this.isPD) {
+        if (isPD) {
             return {
                 totalName: 'total-pds',
                 assignedName: 'assigned-pds',

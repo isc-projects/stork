@@ -23,22 +23,22 @@ describe('UtilizationStatsChartComponent', () => {
     })
 
     it('should initialize all DHCPv4 address stats', () => {
-        component.leaseType = 'na'
-        component.network = {
+        fixture.componentRef.setInput('leaseType', 'na')
+        fixture.componentRef.setInput('network', {
             addrUtilization: 48.123,
             stats: {
                 'total-addresses': 256,
                 'assigned-addresses': 127,
                 'declined-addresses': 11,
             },
-        }
+        })
 
         fixture.detectChanges()
 
-        expect(component.utilization).toBe(48.123)
-        expect(component.total).toBe(BigInt(256))
-        expect(component.assigned).toBe(BigInt(127))
-        expect(component.declined).toBe(BigInt(11))
+        expect(component.utilization()).toBe(48.123)
+        expect(component.total()).toBe(BigInt(256))
+        expect(component.assigned()).toBe(BigInt(127))
+        expect(component.declined()).toBe(BigInt(11))
 
         expect(fixture.debugElement.nativeElement.innerText).toContain('Address Utilization (48%)')
 
@@ -58,22 +58,22 @@ describe('UtilizationStatsChartComponent', () => {
     })
 
     it('should initialize all DHCPv6 address stats', () => {
-        component.leaseType = 'na'
-        component.network = {
+        fixture.componentRef.setInput('leaseType', 'na')
+        fixture.componentRef.setInput('network', {
             addrUtilization: 90,
             stats: {
                 'total-nas': 6000,
                 'assigned-nas': 2000,
                 'declined-nas': 100,
             },
-        }
+        })
 
         fixture.detectChanges()
 
-        expect(component.utilization).toBe(90)
-        expect(component.total).toBe(BigInt(6000))
-        expect(component.assigned).toBe(BigInt(2000))
-        expect(component.declined).toBe(BigInt(100))
+        expect(component.utilization()).toBe(90)
+        expect(component.total()).toBe(BigInt(6000))
+        expect(component.assigned()).toBe(BigInt(2000))
+        expect(component.declined()).toBe(BigInt(100))
 
         expect(fixture.debugElement.nativeElement.innerText).toContain('Address Utilization (90%)')
 
@@ -93,23 +93,23 @@ describe('UtilizationStatsChartComponent', () => {
     })
 
     it('should initialize all prefix stats', () => {
-        component.leaseType = 'pd'
-        component.network = {
+        fixture.componentRef.setInput('leaseType', 'pd')
+        fixture.componentRef.setInput('network', {
             pdUtilization: 49.8,
             stats: {
                 'total-pds': 1000,
                 'assigned-pds': 498,
             },
-        }
+        })
 
         fixture.detectChanges()
 
-        expect(component.hasStats).toBeTrue()
-        expect(component.hasUtilization).toBeTrue()
+        expect(component.hasStats()).toBeTrue()
+        expect(component.hasUtilization()).toBeTrue()
 
-        expect(component.utilization).toBe(49.8)
-        expect(component.total).toBe(BigInt(1000))
-        expect(component.assigned).toBe(BigInt(498))
+        expect(component.utilization()).toBe(49.8)
+        expect(component.total()).toBe(BigInt(1000))
+        expect(component.assigned()).toBe(BigInt(498))
 
         expect(fixture.debugElement.nativeElement.innerText).toContain('Prefix Utilization (50%)')
 
@@ -125,21 +125,21 @@ describe('UtilizationStatsChartComponent', () => {
     })
 
     it('should use address utilization when other stats are not available', () => {
-        component.leaseType = 'na'
-        component.network = {
+        fixture.componentRef.setInput('leaseType', 'na')
+        fixture.componentRef.setInput('network', {
             addrUtilization: 90,
             stats: {},
-        }
+        })
 
         fixture.detectChanges()
 
-        expect(component.hasStats).toBeFalse()
-        expect(component.hasUtilization).toBeTrue()
+        expect(component.hasStats()).toBeFalse()
+        expect(component.hasUtilization()).toBeTrue()
 
-        expect(component.utilization).toBe(90)
-        expect(component.total).toBeNull()
-        expect(component.assigned).toBeNull()
-        expect(component.declined).toBe(0n)
+        expect(component.utilization()).toBe(90)
+        expect(component.total()).toBeNull()
+        expect(component.assigned()).toBeNull()
+        expect(component.declined()).toBe(0n)
 
         expect(fixture.debugElement.nativeElement.innerText).toContain('Address Utilization (90%)')
 
@@ -148,20 +148,20 @@ describe('UtilizationStatsChartComponent', () => {
     })
 
     it('should use prefix utilization when other stats are not available', () => {
-        component.leaseType = 'pd'
-        component.network = {
+        fixture.componentRef.setInput('leaseType', 'pd')
+        fixture.componentRef.setInput('network', {
             pdUtilization: 100,
             stats: {},
-        }
+        })
 
         fixture.detectChanges()
 
-        expect(component.hasStats).toBeFalse()
-        expect(component.hasUtilization).toBeTrue()
+        expect(component.hasStats()).toBeFalse()
+        expect(component.hasUtilization()).toBeTrue()
 
-        expect(component.utilization).toBe(100)
-        expect(component.total).toBeNull()
-        expect(component.assigned).toBeNull()
+        expect(component.utilization()).toBe(100)
+        expect(component.total()).toBeNull()
+        expect(component.assigned()).toBeNull()
 
         expect(fixture.debugElement.nativeElement.innerText).toContain('Prefix Utilization (100%)')
 
@@ -170,19 +170,19 @@ describe('UtilizationStatsChartComponent', () => {
     })
 
     it('should not fall over when no stats are available', () => {
-        component.leaseType = 'pd'
-        component.network = {
+        fixture.componentRef.setInput('leaseType', 'pd')
+        fixture.componentRef.setInput('network', {
             stats: {},
-        }
+        })
 
         fixture.detectChanges()
 
-        expect(component.hasStats).toBeFalse()
-        expect(component.hasUtilization).toBeFalse()
+        expect(component.hasStats()).toBeFalse()
+        expect(component.hasUtilization()).toBeFalse()
 
-        expect(component.utilization).toBeNull()
-        expect(component.total).toBeNull()
-        expect(component.assigned).toBeNull()
+        expect(component.utilization()).toBeNull()
+        expect(component.total()).toBeNull()
+        expect(component.assigned()).toBeNull()
 
         expect(fixture.debugElement.nativeElement.innerText).not.toContain('Prefix Utilization (0%)')
 
@@ -191,22 +191,22 @@ describe('UtilizationStatsChartComponent', () => {
     })
 
     it('should show uncertain addresses when there are no free addresses', () => {
-        component.leaseType = 'na'
-        component.network = {
+        fixture.componentRef.setInput('leaseType', 'na')
+        fixture.componentRef.setInput('network', {
             addrUtilization: 100,
             stats: {
                 'total-addresses': 256,
                 'assigned-addresses': 127,
                 'declined-addresses': 240,
             },
-        }
+        })
 
         fixture.detectChanges()
 
-        expect(component.utilization).toBe(100)
-        expect(component.total).toBe(BigInt(256))
-        expect(component.assigned).toBe(BigInt(127))
-        expect(component.declined).toBe(BigInt(240))
+        expect(component.utilization()).toBe(100)
+        expect(component.total()).toBe(BigInt(256))
+        expect(component.assigned()).toBe(BigInt(127))
+        expect(component.declined()).toBe(BigInt(240))
 
         const stats = fixture.debugElement.queryAll(By.css('tr'))
         expect(stats.length).toBe(4)
@@ -222,22 +222,22 @@ describe('UtilizationStatsChartComponent', () => {
     })
 
     it('should show uncertain addresses when there are free addresses', () => {
-        component.leaseType = 'na'
-        component.network = {
+        fixture.componentRef.setInput('leaseType', 'na')
+        fixture.componentRef.setInput('network', {
             addrUtilization: 100,
             stats: {
                 'total-addresses': 512,
                 'assigned-addresses': 4,
                 'declined-addresses': 120,
             },
-        }
+        })
 
         fixture.detectChanges()
 
-        expect(component.utilization).toBe(100)
-        expect(component.total).toBe(BigInt(512))
-        expect(component.assigned).toBe(BigInt(4))
-        expect(component.declined).toBe(BigInt(120))
+        expect(component.utilization()).toBe(100)
+        expect(component.total()).toBe(BigInt(512))
+        expect(component.assigned()).toBe(BigInt(4))
+        expect(component.declined()).toBe(BigInt(120))
 
         const stats = fixture.debugElement.queryAll(By.css('tr'))
         expect(stats.length).toBe(4)
