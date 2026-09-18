@@ -61,6 +61,7 @@ file CODE_GEN_BINARY_FILE => go_code_gen_codebase_without_binary + [GO] do
         sh GO, "build", "-ldflags=-X 'isc.org/stork.BuildDate=#{CURRENT_DATE}'"
     end
     puts "Stork Code Gen build date: #{CURRENT_DATE} (timestamp: #{TIMESTAMP})"
+    sh "touch", "-c", CODE_GEN_BINARY_FILE
 end
 CLEAN.append CODE_GEN_BINARY_FILE
 
