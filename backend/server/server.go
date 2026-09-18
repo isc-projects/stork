@@ -32,8 +32,15 @@ import (
 
 // Merges the Swagger API definitions into a single file and then generates
 // the server code.
+//
+// The Stratoscale template generates the go generate directives for mockery.
+// These directives are obsolete because the mockery recommends now using
+// the packages config.
+// However, we don't use these mocks in the project, so we strip the
+// directives to avoid the warnings.
 //go:generate ../../api/merge.sh
 //go:generate go tool swagger generate server -m ./gen/models -s ./gen/restapi --exclude-main --name Stork --regenerate-configureapi --spec ../../api/swagger.yaml --template stratoscale
+//go:generate sed -E -i "''" "/\\/\\/go:generate mockery .*/d" ./gen/restapi/configure_stork.go
 
 // Global Stork Server state.
 type StorkServer struct {
