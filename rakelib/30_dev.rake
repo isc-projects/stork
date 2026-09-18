@@ -520,7 +520,7 @@ namespace :unittest do
             SCOPE - Scope of the tests - required
             HEADLESS - Run in headless mode - default: false
             See "db:migrate" task for the database-related parameters'
-        task :debug => [GO, "db:remove_remaining", "db:migrate", "gen:backend:mocks"] + go_codebase do
+        task :debug => [DLV, "db:remove_remaining", "db:migrate", "gen:backend:mocks"] + go_codebase do
             if ENV["SCOPE"].nil?
                 fail "Scope argument is required"
             end
@@ -532,7 +532,7 @@ namespace :unittest do
             end
 
             Dir.chdir('backend') do
-                sh GO, "tool", "dlv", *opts, "test", ENV["SCOPE"]
+                sh DLV, *opts, "test", ENV["SCOPE"]
             end
         end
 
@@ -701,7 +701,7 @@ namespace :run do
         HEADLESS - run debugger in headless mode - default: false
         UI_MODE - WebUI mode to use, must be build separately - choose: 'production', 'testing', 'none' or unspecify
         DB_TRACE - trace SQL queries - default: false"
-    task :server_debug => [GO, "db:setup_envvars", :pre_run_server] + GO_SERVER_CODEBASE do
+    task :server_debug => [DLV, "db:setup_envvars", :pre_run_server] + GO_SERVER_CODEBASE do
         opts = []
         debug_opts = []
         if ENV["HEADLESS"] == "true"
@@ -710,7 +710,7 @@ namespace :run do
         end
 
         Dir.chdir("backend/cmd/stork-server") do
-            sh GO, "tool", "dlv", *opts, "debug",
+            sh DLV, *opts, "debug",
                 "--accept-multiclient",
                 "--log",
                 "--api-version", "2",
@@ -721,7 +721,7 @@ namespace :run do
     desc 'Run Stork Agent (debug mode)
         PORT - agent port to use - default: 8888
         HEADLESS - run debugger in headless mode - default: false'
-    task :agent_debug => [GO] + GO_AGENT_CODEBASE do
+    task :agent_debug => [DLV] + GO_AGENT_CODEBASE do
         opts = []
         app_opts = []
 
@@ -736,7 +736,7 @@ namespace :run do
         app_opts.append "--port", ENV["PORT"]
 
         Dir.chdir("backend/cmd/stork-agent") do
-            sh GO, "tool", "dlv", *opts, "debug", "--", *app_opts
+            sh DLV, *opts, "debug", "--", *app_opts
         end
     end
 

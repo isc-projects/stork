@@ -17,9 +17,9 @@ namespace :utils do
 
 
     desc 'Connect gdlv GUI Go debugger to waiting dlv debugger'
-    task :connect_dbg => [GO] do
+    task :connect_dbg => [GDLV] do
         Dir.chdir("backend") do
-            sh GO, "tool", "dlv", "connect", "127.0.0.1:45678"
+            sh GDLV, "connect", "127.0.0.1:45678"
         end
     end
 

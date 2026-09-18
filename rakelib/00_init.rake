@@ -826,6 +826,7 @@ GO = require_manual_install_on("go", any_system)
 report_version(GO, label: "Go", version_flag: "version", version_pattern: /go version go(\d+\.\d+(?:\.\d+)?)/)
 
 DLV = require_manual_install_on("dlv", any_system)
+GDLV = require_manual_install_on("gdlv", any_system)
 
 # Optional OS tool (unlike NODE/NPM/GO).
 SYFT = require_manual_install_on("syft", any_system)
