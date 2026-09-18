@@ -90,7 +90,7 @@ std_dhcpv6_option_definitions_json = "codegen/std_dhcpv6_option_def.json"
 swagger_server_dir = "backend/server/gen"
 file swagger_server_dir => [GO, SWAGGER_FILE] do
     Dir.chdir("backend") do
-        sh "go generate isc.org/stork/server"
+        sh GO, "generate", "isc.org/stork/server"
     end
     sh "touch", "-c", swagger_server_dir
 
@@ -100,13 +100,9 @@ CLEAN.append swagger_server_dir
 agent_proto_file = "backend/api/agent.proto"
 agent_pb_go_file = "backend/api/agent.pb.go"
 agent_grpc_pb_go_file = "backend/api/agent_grpc.pb.go"
-file agent_pb_go_file => [agent_proto_file, GO] do
-    Dir.chdir("backend/api") do
-        # Ensure that the plugins are installed.
-        sh GO, "tool", "protoc-gen-go-grpc", "--version"
-        sh GO, "tool", "protoc-gen-go", "--version"
-        # Generate the Protoc files.
-        sh GO, "tool", "buf", "generate"
+file agent_pb_go_file => [GO, agent_proto_file] do
+    Dir.chdir("backend") do
+        sh GO, "generate", "isc.org/stork/api"
     end
 end
 file agent_grpc_pb_go_file => [agent_pb_go_file]
