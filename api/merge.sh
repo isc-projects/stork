@@ -1,5 +1,5 @@
-#!/bin/bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
 # Resolves the includes in the YAML file recursively and generates the final,
 # compiled YAML file.
@@ -17,26 +17,34 @@ set -euo pipefail
 # The function just looks for the include directive and replaces it with the
 # content of the included file. It supports in-line comments.
 resolve_includes() {
-    local source_file="$1"
-    local base_dir line include_path include_file
+    (
+        source_file="$1"
+        base_dir="$(dirname "$source_file")"
+        line=""
+        include_path=""
+        include_file=""
 
-    base_dir="$(dirname "$source_file")"
-    while IFS= read -r line || [ -n "$line" ]; do
-        if [[ "$line" =~ ^[[:space:]]*\$include:[[:space:]]*([^[:space:]]+)[[:space:]]*$ ]]; then
-            include_path="${BASH_REMATCH[1]}"
-            if [[ "$include_path" = /* ]]; then
-                include_file="$include_path"
+        while IFS= read -r line || [ -n "$line" ]; do
+        # shellcheck disable=SC2016
+            include_path="$(printf '%s\n' "$line" | sed -n 's/^[[:space:]]*\$include:[[:space:]]*\([^[:space:]]\{1,\}\)[[:space:]]*$/\1/p')"
+            if [ -n "$include_path" ]; then
+                case "$include_path" in
+                    /*)
+                        include_file="$include_path"
+                        ;;
+                    *)
+                        include_file="$base_dir/$include_path"
+                        ;;
+                esac
+                resolve_includes "$include_file"
             else
-                include_file="$base_dir/$include_path"
+                printf '%s\n' "$line"
             fi
-            resolve_includes "$include_file"
-        else
-            printf '%s\n' "$line"
-        fi
-    done < "$source_file"
+        done < "$source_file"
+    )
 }
 
 # Run in the directory containing this script.
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "$0")"
 # Generate the final swagger.yaml file from swagger.in.yaml.
 resolve_includes "swagger.in.yaml" > "swagger.yaml"

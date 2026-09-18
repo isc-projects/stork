@@ -40,7 +40,7 @@ import (
 // directives to avoid the warnings.
 //go:generate ../../api/merge.sh
 //go:generate go tool swagger generate server -m ./gen/models -s ./gen/restapi --exclude-main --name Stork --regenerate-configureapi --spec ../../api/swagger.yaml --template stratoscale
-//go:generate sed -E -i "''" "/\\/\\/go:generate mockery .*/d" ./gen/restapi/configure_stork.go
+//go:generate sed -E -i "" "/\\/\\/go:generate mockery .*/d" ./gen/restapi/configure_stork.go
 
 // Global Stork Server state.
 type StorkServer struct {
