@@ -31,12 +31,12 @@ func parseDHCPOptionDefinitions(jsonData []byte) []dhcpOptionDefinition {
 }
 
 // Returns the standard DHCPv4 option definitions.
-var getStandardDHCPv4OptionDefinitions = sync.OnceValue(func() []dhcpOptionDefinition {
+var getStandardDHCPv4OptionDefinitions = sync.OnceValue(func() []dhcpOptionDefinition { //nolint:gochecknoglobals
 	return parseDHCPOptionDefinitions(stdDHCPv4OptionDefsJSON)
 })
 
 // Returns the standard DHCPv6 option definitions.
-var getStandardDHCPv6OptionDefinitions = sync.OnceValue(func() []dhcpOptionDefinition {
+var getStandardDHCPv6OptionDefinitions = sync.OnceValue(func() []dhcpOptionDefinition { //nolint:gochecknoglobals
 	return parseDHCPOptionDefinitions(stdDHCPv6OptionDefsJSON)
 })
 
