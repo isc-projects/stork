@@ -352,7 +352,7 @@ namespace :unittest do
                 out, _ = Open3.capture2 GO, "tool", "cover", "-func=coverage.out"
 
                 # Convert the coverage to the Cobertura format.
-                Open3.pipeline_w(GO, "tool", "gocover-cobertura", :out=>"coverage.cobertura.xml") do |i|
+                Open3.pipeline_w([GO, "tool", "gocover-cobertura"], :out=>"coverage.cobertura.xml") do |i|
                     i.write File.read("coverage.out")
                 end
 
