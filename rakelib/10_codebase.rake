@@ -81,8 +81,8 @@ CLEAN.append SWAGGER_FILE
 ### JSON definitions for code-gen ###
 #####################################
 
-std_dhcpv4_option_definitions_json = "codegen/std_dhcpv4_option_def.json"
-std_dhcpv6_option_definitions_json = "codegen/std_dhcpv6_option_def.json"
+std_dhcpv4_option_definitions_json = "common/std_dhcpv4_option_def.json"
+std_dhcpv6_option_definitions_json = "common/std_dhcpv6_option_def.json"
 
 ###############
 ### Backend ###
@@ -109,27 +109,12 @@ end
 file agent_grpc_pb_go_file => [agent_pb_go_file]
 CLEAN.append agent_pb_go_file, agent_grpc_pb_go_file
 
-std_option_defs6_go_file = "backend/daemoncfg/kea/stdoptiondef6.go"
-file std_option_defs6_go_file => [GO, CODE_GEN_BINARY_FILE, std_dhcpv6_option_definitions_json] do
-    sh CODE_GEN_BINARY_FILE, "std-option-defs",
-    "--input", std_dhcpv6_option_definitions_json,
-    "--output", std_option_defs6_go_file,
-    "--template", "backend/daemoncfg/kea/stdoptiondef6.go.template"
-    Dir.chdir('backend') do
-        sh GO, "fmt", "./daemoncfg/kea/..."
+file std_option_defs4_go_file = "backend/daemoncfg/kea/data/std_dhcpv4_option_def.json" => [GO, std_dhcpv4_option_definitions_json, std_dhcpv6_option_definitions_json] do
+    Dir.chdir("backend") do
+        sh GO, "generate", "isc.org/stork/daemoncfg/kea/data"
     end
 end
-
-std_option_defs4_go_file = "backend/daemoncfg/kea/stdoptiondef4.go"
-file std_option_defs4_go_file => [GO, CODE_GEN_BINARY_FILE, std_dhcpv4_option_definitions_json] do
-    sh CODE_GEN_BINARY_FILE, "std-option-defs",
-    "--input", std_dhcpv4_option_definitions_json,
-    "--output", std_option_defs4_go_file,
-    "--template", "backend/daemoncfg/kea/stdoptiondef4.go.template"
-    Dir.chdir('backend') do
-        sh GO, "fmt", "./daemoncfg/kea/..."
-    end
-end
+file std_option_defs6_go_file = "backend/daemoncfg/kea/data/std_dhcpv6_option_def.json" => [std_option_defs4_go_file]
 
 go_server_codebase = FileList[
     "backend/server",
@@ -331,28 +316,14 @@ file NODE_MODULES => [CLANGPLUSPLUS, NPM, "webui/package.json", "webui/package-l
 end
 CLOBBER.append NODE_MODULES
 
-
-std_option_defs6_ts_file = "webui/src/app/std-dhcpv6-option-defs.ts"
-file std_option_defs6_ts_file => [NPX, CODE_GEN_BINARY_FILE, std_dhcpv6_option_definitions_json] do
-    sh CODE_GEN_BINARY_FILE, "std-option-defs",
-        "--input", std_dhcpv6_option_definitions_json,
-        "--output", std_option_defs6_ts_file,
-        "--template", "webui/src/app/std-dhcpv6-option-defs.ts.template"
-    Dir.chdir('webui') do
-        sh NPX, "prettier", "--config", ".prettierrc", "--write", "src/app/std-dhcpv6-option-defs.ts"
-    end
+std_option_defs4_ts_file = "webui/src/app/std-dhcpv4-option-defs.json"
+file std_option_defs4_ts_file => [std_dhcpv4_option_definitions_json] do
+    FileUtils.cp(std_dhcpv4_option_definitions_json, std_option_defs4_ts_file)
 end
 
-std_option_defs4_ts_file = "webui/src/app/std-dhcpv4-option-defs.ts"
-file std_option_defs4_ts_file => [NPX, CODE_GEN_BINARY_FILE, std_dhcpv4_option_definitions_json] do
-    sh CODE_GEN_BINARY_FILE, "std-option-defs",
-        "--input", std_dhcpv4_option_definitions_json,
-        "--output", std_option_defs4_ts_file,
-        "--template", "webui/src/app/std-dhcpv4-option-defs.ts.template"
-    Dir.chdir('webui') do
-        sh NPX, "prettier", "--config", ".prettierrc", "--write", "src/app/std-dhcpv4-option-defs.ts"
-    end
-
+std_option_defs6_ts_file = "webui/src/app/std-dhcpv6-option-defs.json"
+file std_option_defs6_ts_file => [std_dhcpv6_option_definitions_json] do
+    FileUtils.cp(std_dhcpv6_option_definitions_json, std_option_defs6_ts_file)
 end
 
 WEBUI_CODEBASE = FileList["webui", "webui/**/*"]

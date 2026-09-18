@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core'
 import { DhcpOptionDef } from './dhcp-option-def'
-import { stdDhcpv4OptionDefs } from './std-dhcpv4-option-defs'
-import { stdDhcpv6OptionDefs } from './std-dhcpv6-option-defs'
+
+import stdDhcpv4OptionDefs from './std-dhcpv4-option-defs.json'
+import stdDhcpv6OptionDefs from './std-dhcpv6-option-defs.json'
 
 /**
  * An interface to a DHCP option description.

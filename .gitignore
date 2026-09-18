@@ -100,10 +100,10 @@ tests/system/openapi_client_README.md
 webui/documentation.json
 
 # Code-gen generated files
-backend/daemoncfg/kea/stdoptiondef4.go
-backend/daemoncfg/kea/stdoptiondef6.go
-webui/src/app/std-dhcpv4-option-defs.ts
-webui/src/app/std-dhcpv6-option-defs.ts
+backend/daemoncfg/kea/data/std_dhcpv4_option_def.json
+backend/daemoncfg/kea/data/std_dhcpv6_option_def.json
+webui/src/app/std-dhcpv4-option-defs.json
+webui/src/app/std-dhcpv6-option-defs.json
 
 # Hooks
 /doc/user/hooks
@@ -118,3 +118,4 @@ rakelib/init_deps/*.*.txt
 !rakelib/init_deps/*.3_12.txt
 !rakelib/init_deps/*.3_13.txt
 !rakelib/init_deps/*.3_14.txt
+

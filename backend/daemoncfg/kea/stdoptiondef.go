@@ -1,8 +1,44 @@
 package keaconfig
 
 import (
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"sync"
+
 	storkutil "isc.org/stork/util"
 )
+
+// Embeds the standard DHCPv4 option definitions.
+//
+//go:embed data/std_dhcpv4_option_def.json
+var stdDHCPv4OptionDefsJSON []byte
+
+// Embeds the standard DHCPv6 option definitions.
+//
+//go:embed data/std_dhcpv6_option_def.json
+var stdDHCPv6OptionDefsJSON []byte
+
+// Parses the embedded JSON data with standard DHCP option definitions.
+func parseDHCPOptionDefinitions(jsonData []byte) []dhcpOptionDefinition {
+	var definitions []dhcpOptionDefinition
+	err := json.Unmarshal(jsonData, &definitions)
+	if err != nil {
+		// The embedded JSON data should be correct, so this is a programming error.
+		panic(fmt.Sprintf("failed to parse standard DHCP option definitions: %v", err))
+	}
+	return definitions
+}
+
+// Returns the standard DHCPv4 option definitions.
+var getStandardDHCPv4OptionDefinitions = sync.OnceValue(func() []dhcpOptionDefinition {
+	return parseDHCPOptionDefinitions(stdDHCPv4OptionDefsJSON)
+})
+
+// Returns the standard DHCPv6 option definitions.
+var getStandardDHCPv6OptionDefinitions = sync.OnceValue(func() []dhcpOptionDefinition {
+	return parseDHCPOptionDefinitions(stdDHCPv6OptionDefsJSON)
+})
 
 // Implements lookup mechanism for standard DHCP option definitions.
 // Standard options are static. To find a definition, it currently
@@ -24,8 +60,8 @@ type DHCPStdOptionDefinitionLookup interface {
 // options is supported.
 func NewStdDHCPOptionDefinitionLookup() DHCPStdOptionDefinitionLookup {
 	lookup := &dhcpStdOptionDefinitionLookup{}
-	lookup.v4Defs = getStdDHCPv4OptionDefs()
-	lookup.v6Defs = getStdDHCPv6OptionDefs()
+	lookup.v4Defs = getStandardDHCPv4OptionDefinitions()
+	lookup.v6Defs = getStandardDHCPv6OptionDefinitions()
 	return lookup
 }
 

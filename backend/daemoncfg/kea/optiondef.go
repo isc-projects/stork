@@ -23,6 +23,7 @@ const (
 	FqdnOption        DHCPOptionType = "fqdn"
 	TupleOption       DHCPOptionType = "tuple"
 	RecordOption      DHCPOptionType = "record"
+	BinaryOption      DHCPOptionType = "binary"
 )
 
 // DHCP option definition in the format used by Kea.
@@ -31,9 +32,9 @@ type dhcpOptionDefinition struct {
 	Code        uint16           `json:"code"`
 	Encapsulate string           `json:"encapsulate"`
 	Name        string           `json:"name"`
-	RecordTypes []DHCPOptionType `json:"record-types"`
+	RecordTypes []DHCPOptionType `json:"recordTypes"`
 	Space       string           `json:"space"`
-	OptionType  DHCPOptionType   `json:"type"`
+	OptionType  DHCPOptionType   `json:"optionType"`
 }
 
 // DHCP option definition interface.
