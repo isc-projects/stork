@@ -234,31 +234,31 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 	ctx := context.Background()
 	// TODO: review performance of this code to see if batching would help
 	return puller.db.RunInTransaction(ctx, func(tx *pg.Tx) error {
- 		var currentSeenAt uint64
- 		err := tx.Model((*dbmodel.Lease)(nil)).
- 			ColumnExpr("MAX(?) + 1", pg.Ident("last_seen_at")).
- 			Where("daemon_id = ?", daemon.ID).
- 			Select(&currentSeenAt)
- 		if err != nil {
- 			// Usually this means there are no rows in the database, so 0 is
- 			// appropriate. The remaining categories of errors:
- 			//
- 			// - Permanent (e.g. bad query): these will never succeed, so using 0
- 			//   cannot create bad data.
- 			//
- 			// - Temporary (e.g. connection failure due to misconfiguration): the
- 			//   later writes will also not succeed and any work will be redone on the
- 			//   next pull, so using 0 cannot create bad data.
- 			//
- 			// - Transient (e.g. overloaded DB, network blip, etc.): Upserted rows
- 			//   will have a bogus last_seen_at value for the duration of this pull and
- 			//   until the next one. The deletion rule is `< current_seen_at`, so it
- 			//   will fail to delete anything on this pull. On the next pull where the
- 			//   query succeeds, any rows seen again will have last_seen_at updated to
- 			//   a correct value, and since 0 will be less than any other positive
- 			//   integer, not-seen rows will be correctly removed.
- 			currentSeenAt = 0
- 		}
+		var currentSeenAt uint64
+		err := tx.Model((*dbmodel.Lease)(nil)).
+			ColumnExpr("MAX(?) + 1", pg.Ident("last_seen_at")).
+			Where("daemon_id = ?", daemon.ID).
+			Select(&currentSeenAt)
+		if err != nil {
+			// Usually this means there are no rows in the database, so 0 is
+			// appropriate. The remaining categories of errors:
+			//
+			// - Permanent (e.g. bad query): these will never succeed, so using 0
+			//   cannot create bad data.
+			//
+			// - Temporary (e.g. connection failure due to misconfiguration): the
+			//   later writes will also not succeed and any work will be redone on the
+			//   next pull, so using 0 cannot create bad data.
+			//
+			// - Transient (e.g. overloaded DB, network blip, etc.): Upserted rows
+			//   will have a bogus last_seen_at value for the duration of this pull and
+			//   until the next one. The deletion rule is `< current_seen_at`, so it
+			//   will fail to delete anything on this pull. On the next pull where the
+			//   query succeeds, any rows seen again will have last_seen_at updated to
+			//   a correct value, and since 0 will be less than any other positive
+			//   integer, not-seen rows will be correctly removed.
+			currentSeenAt = 0
+		}
 
 		// Always pull everything because otherwise there's no easy way to tell
 		// what's been deleted from Kea's memfile.
@@ -292,11 +292,20 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 				if err != nil {
 					return errors.WithMessage(err, "unable to convert lease from gRPC format to model format")
 				}
+				modelLease.LastSeenAt = currentSeenAt
 				err = dbmodel.AddLease(tx, modelLease)
 				if err != nil {
 					return err
 				}
 			}
+		}
+		_, err = tx.Model((*dbmodel.Lease)(nil)).
+			Where("daemon_id = ?", daemon.ID).
+			// TODO: nothing gets deleted. why?
+			Where("last_seen_at < ?", currentSeenAt).
+			Delete()
+		if err != nil {
+			return errors.Wrap(err, "unable to delete rows corresponding to leases which Kea has deleted")
 		}
 		return nil
 	})

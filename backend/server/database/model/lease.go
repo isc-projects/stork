@@ -29,7 +29,8 @@ type Lease struct {
 	Subnet   *Subnet `pg:"rel:has-one"`
 }
 
-// Adds a new lease into the database within a transaction.
+// Adds a new lease into the database within a transaction, or updates an
+// existing lease to the same IP address by the same daemon.
 func addLease(tx *pg.Tx, lease *Lease) (err error) {
 	// Add the subnet first.
 	_, err = tx.Model(lease).
@@ -61,9 +62,10 @@ func addLease(tx *pg.Tx, lease *Lease) (err error) {
 	return nil
 }
 
-// Adds a lease into the database. If `dbi` is a transaction, this function
-// uses it as-is. If `dbi` is a DB, it makes a new transaction before adding
-// the lease.
+// Adds a lease into the database. If `dbi` is a transaction, this function uses
+// it as-is. If `dbi` is a DB, it makes a new transaction before adding the
+// lease. If a lease to the same IP address by the same daemon already exists,
+// the existing lease will be updated instead.
 func AddLease(dbi dbops.DBI, lease *Lease) error {
 	if db, ok := dbi.(*pg.DB); ok {
 		return db.RunInTransaction(context.Background(), func(tx *pg.Tx) error {
