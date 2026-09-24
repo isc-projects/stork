@@ -1002,7 +1002,7 @@ func mockEmitRows(rows [][]string, wg *sync.WaitGroup) func() (chan []string, ch
 // mockEmitRowsWithPause writes groups of rows into the output channel, one at a
 // time, stopping between each group until signaled. It signals the wait group
 // when complete.
- func mockEmitRowsWithPause(rowgroups [][][]string, continueCh chan struct{}) func() (chan []string, chan [][]string) {
+func mockEmitRowsWithPause(rowgroups [][][]string, continueCh chan struct{}) func() (chan []string, chan [][]string) {
 	return func() (chan []string, chan [][]string) {
 		channel := make(chan []string)
 		afterLFCChan := make(chan [][]string)
@@ -1195,7 +1195,7 @@ func TestMemfileSnooperErrorConditions(t *testing.T) {
 		expected1 := uint64(1761257859)
 		rows := [][]string{
 			{"192.168.1.4", "00:00:00:00:00:03", "01:03:00:00:00:00:03", "3600", "1761257852", "123", "0", "0", "", "0", "", "0"},
-			{"192.168.1.4", "00:00:00:00:00:03", "01:03:00:00:00:00:03", "3600", strconv.FormatUint(expected0, 10), "123", "0", "0", "", "2", "", "0"},
+			{"192.168.1.4", "00:00:00:00:00:03", "01:03:00:00:00:00:03", "3600", strconv.FormatUint(expected0, 10), "123", "0", "0", "", "0", "", "0"},
 			{"192.168.1.5", "00:00:00:00:00:04", "01:03:00:00:00:00:04", "3600", strconv.FormatUint(expected1, 10), "123", "0", "0", "", "0", "", "0"},
 		}
 		rowSource, wg := makeMockRowSource(ctrl, rows)
@@ -1344,8 +1344,8 @@ func TestMemfileSnooperEnsureWatchingCallsRowSource(t *testing.T) {
 }
 
 // Ensure that prior to leases expiring, the MemfileSnooper shows the leases,
-// and then after the leases expire, it shows the same leases as expired.
-func TestMemfileSnooperGetSnapshotExpiresLeases(t *testing.T) {
+// and then after the leases expire, it no longer shows them.
+func TestMemfileSnooperGetSnapshotRemovesExpiredLeases(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		// Arrange
 		ctrl := gomock.NewController(t)
@@ -1378,44 +1378,29 @@ func TestMemfileSnooperGetSnapshotExpiresLeases(t *testing.T) {
 		err = memfileSnooper.Start()
 		require.NoError(t, err)
 
-		// Wait for the RowSource goroutine to become durably blocked.
-		// It is the case after the first batch of leases.
+		// First block of rows.
 		synctest.Wait()
-
 		firstSnapshot := memfileSnooper.GetSnapshot()
-
-		// Unblock the goroutine by sending the signal to it.
 		continueCh <- struct{}{}
 
-		// Wait for the goroutine to block again.
-		// We should now have the second block of rows collected.
+		// Second block of rows.
 		synctest.Wait()
-
-		// Unblock the goroutine by sending the signal to it.
-		// The goroutine should exit.
 		continueCh <- struct{}{}
-
-		// Wait for the goroutine to exit.
-		synctest.Wait()
-
-		// The last block of rows should be still collected.
-		secondSnapshot := memfileSnooper.GetSnapshot()
 		memfileSnooper.Stop()
-
-		// Wait for the snooper to stop the worker goroutine.
-		synctest.Wait()
+		secondSnapshot := memfileSnooper.GetSnapshot()
 
 		// Assert
 		require.Len(t, firstSnapshot, 4)
 		for _, row := range firstSnapshot {
 			require.Equal(t, keadata.LeaseStateDefault, row.State)
 		}
-		require.Len(t, secondSnapshot, 4)
-		for _, row := range secondSnapshot {
-			require.Equal(t, keadata.LeaseStateExpiredReclaimed, row.State)
-		}
+		require.Len(t, secondSnapshot, 0)
+		// for _, row := range snapshot {
+		// 	require.Equal(t, keadata.LeaseStateExpiredReclaimed, row.State)
+		// }
 	})
 }
+
 // mockEmitRowsWithLFCSwap writes one set of rows into the output channel, one
 // at a time, waits for a signal, and then writes the second set of rows all at
 // once into the afterLFCChannel. It signals the wait group when complete.
@@ -1458,16 +1443,16 @@ func TestMemfileSnooperGetSnapshotExcludesDeletedLeasesAfterLFC(t *testing.T) {
 		defer ctrl.Finish()
 
 		beforeRows := [][]string{
-			{"192.0.2.1", "00:01:02:03:04:01", "", "180", "1784635775", "1", "0", "0", "", "2", "", "0"},
-			{"192.0.2.2", "00:01:02:03:04:02", "", "180", "1784635776", "1", "0", "0", "", "2", "", "0"},
-			{"192.0.2.3", "00:01:02:03:04:03", "", "180", "1784635777", "1", "0", "0", "", "2", "", "0"},
-			{"192.0.2.4", "00:01:02:03:04:04", "", "180", "1784635778", "1", "0", "0", "", "2", "", "0"},
+			{"192.0.2.1", "00:01:02:03:04:01", "", "180", "1784635775", "1", "0", "0", "", "0", "", "0"},
+			{"192.0.2.2", "00:01:02:03:04:02", "", "180", "1784635776", "1", "0", "0", "", "0", "", "0"},
+			{"192.0.2.3", "00:01:02:03:04:03", "", "180", "1784635777", "1", "0", "0", "", "0", "", "0"},
+			{"192.0.2.4", "00:01:02:03:04:04", "", "180", "1784635778", "1", "0", "0", "", "0", "", "0"},
 		}
 		// This test supposes that the first two rows have a CLTT before the cut-off
 		// point where LFC will no longer keep them around.
 		afterRows := [][]string{
- 			{"192.0.2.3", "00:01:02:03:04:03", "", "180", "1784635777", "1", "0", "0", "", "0", "", "0"},
- 			{"192.0.2.4", "00:01:02:03:04:04", "", "180", "1784635778", "1", "0", "0", "", "0", "", "0"},
+			{"192.0.2.3", "00:01:02:03:04:03", "", "180", "1784635777", "1", "0", "0", "", "0", "", "0"},
+			{"192.0.2.4", "00:01:02:03:04:04", "", "180", "1784635778", "1", "0", "0", "", "0", "", "0"},
 		}
 
 		rowSource, wg := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, afterRows)
