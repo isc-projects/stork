@@ -301,7 +301,6 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 		}
 		_, err = tx.Model((*dbmodel.Lease)(nil)).
 			Where("daemon_id = ?", daemon.ID).
-			// TODO: nothing gets deleted. why?
 			Where("last_seen_at < ?", currentSeenAt).
 			Delete()
 		if err != nil {
