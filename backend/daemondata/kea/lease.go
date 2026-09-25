@@ -50,8 +50,8 @@ type Lease struct {
 	FqdnFwd           bool            `json:"fqdn-fwd,omitempty"`
 	FqdnRev           bool            `json:"fqdn-rev,omitempty"`
 	PrefixLength      uint8           `json:"prefix-len,omitempty"`
-	DeletedAt time.Time `json:"-" pg:"-"`
-	LastSeenAt uint64 `json:"-" pg:",use_zero"`
+	DeletedAt         time.Time       `json:"-" pg:"-"`
+	LastSeenAt        uint64          `json:"-" pg:",use_zero"`
 }
 
 // Create a new Lease, filling in all the fields which are appropriate for a

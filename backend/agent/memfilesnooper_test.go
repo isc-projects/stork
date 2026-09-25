@@ -245,9 +245,9 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 			results, afterLFCChan := rowsource.Start()
 			defer rowsource.Stop()
 
-				// Wait until the first batch of rows has been read before allowing the
-				// file swap to proceed.
-				<-readCh
+			// Wait until the first batch of rows has been read before allowing the
+			// file swap to proceed.
+			<-readCh
 			writeCh <- struct{}{}
 
 			// Wait for the second batch of rows to be read.

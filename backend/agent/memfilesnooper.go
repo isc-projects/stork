@@ -233,15 +233,16 @@ type RowSource interface {
 // data that may have been written prior to the rename, and then it will wait for a
 // new file to appear with the original name.
 type FSNotifyRowSource struct {
-	path    string
-	results chan []string
+	path            string
+	results         chan []string
 	postLFCContents chan [][]string
-	memfile *os.File
-	reader  *csv.Reader
-	watcher *fsnotify.Watcher
-	running bool
-	sendToLFCChan bool
-	stop    chan bool
+	memfile         *os.File
+	reader          *csv.Reader
+	watcher         *fsnotify.Watcher
+	running         bool
+	sendToLFCChan   bool
+	stop            chan bool
+	lastSeen        []string
 }
 
 // Create a new RowSource which watches the file described by `path`.
