@@ -1378,16 +1378,32 @@ func TestMemfileSnooperGetSnapshotRemovesExpiredLeases(t *testing.T) {
 		err = memfileSnooper.Start()
 		require.NoError(t, err)
 
-		// First block of rows.
+		// Wait for the RowSource goroutine to become durably blocked.
+		// It is the case after the first batch of leases.
 		synctest.Wait()
+
 		firstSnapshot := memfileSnooper.GetSnapshot()
+
+		// Unblock the goroutine by sending the signal to it.
 		continueCh <- struct{}{}
 
-		// Second block of rows.
+		// Wait for the goroutine to block again.
+		// We should now have the second block of rows collected.
 		synctest.Wait()
+
+		// Unblock the goroutine by sending the signal to it.
+		// The goroutine should exit.
 		continueCh <- struct{}{}
-		memfileSnooper.Stop()
+
+		// Wait for the goroutine to exit.
+		synctest.Wait()
+
+		// The last block of rows should be still collected.
 		secondSnapshot := memfileSnooper.GetSnapshot()
+		memfileSnooper.Stop()
+
+		// Wait for the snooper to stop the worker goroutine.
+		synctest.Wait()
 
 		// Assert
 		require.Len(t, firstSnapshot, 4)
