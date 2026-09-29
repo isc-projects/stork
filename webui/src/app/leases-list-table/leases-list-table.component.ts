@@ -96,7 +96,7 @@ export class LeasesListTableComponent implements OnInit, OnDestroy {
     /**
      * Lease states mapping for the state filter.
      */
-    leaseStates = leaseStates
+    leaseStates = leaseStates.filter((state) => state.name !== 'Expired-Reclaimed')
 
     /**
      * Collection of machines fetched from the backend.
