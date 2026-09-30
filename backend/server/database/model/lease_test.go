@@ -128,6 +128,7 @@ func testHelperAddMockLeases(t *testing.T, db *dbops.PgDB, daemons []*Daemon, su
 				State:         keadata.LeaseStateDefault,
 				ValidLifetime: 3600,
 				LocalSubnetID: 7,
+				LastSeenAt:    6,
 			},
 		},
 		// 1. Expired IPv4 lease.
@@ -142,6 +143,7 @@ func testHelperAddMockLeases(t *testing.T, db *dbops.PgDB, daemons []*Daemon, su
 				State:         keadata.LeaseStateExpiredReclaimed,
 				ValidLifetime: 3600,
 				LocalSubnetID: 7,
+				LastSeenAt:    5,
 			},
 		},
 		// 2. Valid IPv6 lease.
@@ -156,6 +158,7 @@ func testHelperAddMockLeases(t *testing.T, db *dbops.PgDB, daemons []*Daemon, su
 				State:         keadata.LeaseStateDefault,
 				ValidLifetime: 3600,
 				LocalSubnetID: 6,
+				LastSeenAt:    6,
 			},
 		},
 		// 3. Registered IPv6 lease.
@@ -170,6 +173,7 @@ func testHelperAddMockLeases(t *testing.T, db *dbops.PgDB, daemons []*Daemon, su
 				State:         keadata.LeaseStateRegistered,
 				ValidLifetime: 3600,
 				LocalSubnetID: 6,
+				LastSeenAt:    6,
 			},
 		},
 		// 4. Valid IPv6 lease with Client ID.
@@ -184,6 +188,7 @@ func testHelperAddMockLeases(t *testing.T, db *dbops.PgDB, daemons []*Daemon, su
 				State:         keadata.LeaseStateDefault,
 				ValidLifetime: 3600,
 				LocalSubnetID: 6,
+				LastSeenAt:    6,
 			},
 		},
 		// 5. Valid IPv6 lease with hostname.
@@ -199,6 +204,7 @@ func testHelperAddMockLeases(t *testing.T, db *dbops.PgDB, daemons []*Daemon, su
 				State:         keadata.LeaseStateDefault,
 				ValidLifetime: 3600,
 				LocalSubnetID: 6,
+				LastSeenAt:    6,
 			},
 		},
 	}
@@ -868,4 +874,62 @@ func TestFromGRPCWithErrors(t *testing.T) {
 		require.ErrorContains(t, err, "JSON")
 		require.Nil(t, lease)
 	})
+}
+
+func TestGetCurrentSeenAt(t *testing.T) {
+	t.Run("returns 0 with no leases", func(t *testing.T) {
+		// Arrange
+		db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+		defer teardown()
+		daemons, _ := addTestLeaseDaemons(t, db)
+
+		// Act
+		var result uint64
+		err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
+			var err error
+			result, err = GetCurrentSeenAt(tx, daemons[0].ID)
+			return err
+		})
+		// Assert
+		require.NoError(t, err)
+		require.EqualValues(t, result, 0)
+	})
+	t.Run("returns correct value with some leases", func(t *testing.T) {
+		// Arrange
+		db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+		defer teardown()
+		daemons, subnets := addTestLeaseDaemons(t, db)
+		_ = testHelperAddMockLeases(t, db, daemons, subnets)
+
+		// Act
+		var result uint64
+		err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
+			var err error
+			result, err = GetCurrentSeenAt(tx, daemons[0].ID)
+			return err
+		})
+		// Assert
+		require.NoError(t, err)
+		require.EqualValues(t, 7, result)
+	})
+}
+
+func TestDeleteDefunctLeases(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+	daemons, subnets := addTestLeaseDaemons(t, db)
+	_ = testHelperAddMockLeases(t, db, daemons, subnets)
+
+	// Act
+	err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
+		return DeleteDefunctLeases(tx, daemons[0].ID, 6)
+	})
+	leases, _, err2 := GetLeasesByPage(db, 0, 30, LeasesByPageFilters{}, "", "")
+	// Assert
+	require.NoError(t, err)
+	require.NoError(t, err2)
+	for _, lease := range leases {
+		require.GreaterOrEqual(t, lease.LastSeenAt, uint64(6))
+	}
 }

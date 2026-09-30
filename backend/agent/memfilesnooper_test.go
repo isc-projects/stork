@@ -1411,9 +1411,6 @@ func TestMemfileSnooperGetSnapshotRemovesExpiredLeases(t *testing.T) {
 			require.Equal(t, keadata.LeaseStateDefault, row.State)
 		}
 		require.Len(t, secondSnapshot, 0)
-		// for _, row := range snapshot {
-		// 	require.Equal(t, keadata.LeaseStateExpiredReclaimed, row.State)
-		// }
 	})
 }
 
@@ -1494,4 +1491,34 @@ func TestMemfileSnooperGetSnapshotExcludesDeletedLeasesAfterLFC(t *testing.T) {
 		require.Equal(t, postLFCSnap[0].IPAddress, "192.0.2.3")
 		require.Equal(t, postLFCSnap[1].IPAddress, "192.0.2.4")
 	})
+}
+
+// Verify that the [GetSnapshot] function preserves a lease which existed, then
+// was deleted, and then was recreated again afterwards.
+func TestMemfileSnooperGetSnapshotPreservesLeasesThatWereDeletedThenReplaced(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	rows := [][]string{
+		// Default state
+		{"51a4:14ec:1::", "01:00:00:00:00:00", "3600", "1761672649", "123", "2250", "0", "1", "128", "0", "0", "", "", "0", "", "", "", "0"},
+		// Expired-Reclaimed
+		{"51a4:14ec:1::", "01:00:00:00:00:00", "3600", "1761672650", "123", "2250", "0", "1", "128", "0", "0", "", "", "1", "", "", "", "0"},
+		// Default state again
+		{"51a4:14ec:1::", "01:00:00:00:00:00", "3600", "1761672655", "123", "2250", "0", "1", "128", "0", "0", "", "", "0", "", "", "", "0"},
+	}
+	rowSource, wg := makeMockRowSource(ctrl, rows)
+
+	memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv6, rowSource)
+	require.NoError(t, err)
+
+	// Act
+	err = memfileSnooper.Start()
+	require.NoError(t, err)
+	wg.Wait()
+	memfileSnooper.Stop()
+
+	// Assert
+	snapshot := memfileSnooper.GetSnapshot()
+	require.Len(t, snapshot, 1)
+	require.Equal(t, keadata.LeaseStateDefault, snapshot[0].State)
 }

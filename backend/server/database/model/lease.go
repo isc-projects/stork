@@ -261,3 +261,25 @@ func NewLeaseFromGRPC(grpc *agentapi.Lease, daemonID, subnetID int64) (*Lease, e
 		nil,
 	}, nil
 }
+
+// Find the largest "last_seen_at" value in the Lease table and add one to it,
+// returning this value for use in the current lease pull. If there are no rows,
+// return 0.
+func GetCurrentSeenAt(tx *pg.Tx, daemonID int64) (uint64, error) {
+	var currentSeenAt uint64
+	err := tx.Model((*Lease)(nil)).
+		ColumnExpr("COALESCE(MAX(?) + 1, 0)", pg.Ident("last_seen_at")).
+		Where("daemon_id = ?", daemonID).
+		Select(&currentSeenAt)
+	return currentSeenAt, err
+}
+
+// Delete leases from the lease table which are for a specific daemon and which
+// were not seen in the most recent pull.
+func DeleteDefunctLeases(tx *pg.Tx, daemonID int64, currentSeenAt uint64) error {
+	_, err := tx.Model((*Lease)(nil)).
+		Where("daemon_id = ?", daemonID).
+		Where("last_seen_at < ?", currentSeenAt).
+		Delete()
+	return err
+}

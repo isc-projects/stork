@@ -219,6 +219,11 @@ func newLease6(record []string, cltt uint64, lifetime uint32) (*keadata.Lease, e
 
 // A thing which produces parsed rows from a CSV file as the file changes.
 type RowSource interface {
+	// Start doing whatever work the RowSource is doing to find rows. The
+	// `chan []string` will receive rows one at a time as they are added to the
+	// lease memfile. The `chan [][]string` will receive one batch of rows each
+	// time the LFC process runs, containing all of the rows that are still in
+	// the file.
 	Start() (chan []string, chan [][]string)
 	EnsureWatching(path string) error
 	Stop()
@@ -347,7 +352,8 @@ func (rs *FSNotifyRowSource) reopen() error {
 }
 
 // Start a background goroutine which watches the file and puts CSV-parsed rows
-// into the channel (this function's return value).
+// into the first channel, and all of the CSV-parsed rows that are still in the
+// file after LFC into the second channel.
 func (rs *FSNotifyRowSource) Start() (chan []string, chan [][]string) {
 	// Don't start two of them.
 	if rs.running {
@@ -702,7 +708,7 @@ func (ms *RealMemfileSnooper) processLFCSnapshot(snapshot [][]string) {
 		parsed, err := ms.parser(row, 0)
 		if err != nil {
 			if !errors.Is(err, ErrHeaders) {
-				log.WithError(err).Warn("Unable to parse this lease record")
+				log.WithError(err).WithField("record", row).Warn("Unable to parse this lease record")
 			}
 			continue
 		}

@@ -234,11 +234,7 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 	ctx := context.Background()
 	// TODO: review performance of this code to see if batching would help
 	return puller.db.RunInTransaction(ctx, func(tx *pg.Tx) error {
-		var currentSeenAt uint64
-		err := tx.Model((*dbmodel.Lease)(nil)).
-			ColumnExpr("MAX(?) + 1", pg.Ident("last_seen_at")).
-			Where("daemon_id = ?", daemon.ID).
-			Select(&currentSeenAt)
+		currentSeenAt, err := dbmodel.GetCurrentSeenAt(tx, daemon.ID)
 		if err != nil {
 			// Usually this means there are no rows in the database, so 0 is
 			// appropriate. The remaining categories of errors:
@@ -299,10 +295,7 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 				}
 			}
 		}
-		_, err = tx.Model((*dbmodel.Lease)(nil)).
-			Where("daemon_id = ?", daemon.ID).
-			Where("last_seen_at < ?", currentSeenAt).
-			Delete()
+		err = dbmodel.DeleteDefunctLeases(tx, daemon.ID, currentSeenAt)
 		if err != nil {
 			return errors.Wrap(err, "unable to delete rows corresponding to leases which Kea has deleted")
 		}

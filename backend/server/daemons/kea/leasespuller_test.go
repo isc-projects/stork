@@ -1181,3 +1181,101 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsNilLease(t *testing.T) {
 	// Assert
 	require.ErrorContains(t, err, "unexpected nil")
 }
+
+// Test getLeasesFromDaemon to ensure that it correctly reads the maximum CLTT
+// out of the database when fetching from a daemon the second time.
+func TestGetLeasesFromDaemonRemovesExpiredOrDeletedLeases(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	_ = dbmodel.InitializeSettings(db, 0)
+
+	daemonServer, _ := dbmodeltest.NewKeaDHCPv4Server(db)
+	err := daemonServer.Configure(`{ "Dhcp4": {
+		"lease-database": {
+		"type": "memfile",
+		"lfc-interval": 3600,
+			"name": "/var/lib/kea/kea-leases4.csv"
+		},
+		"subnet4": [
+			{ "id": 67, "subnet": "192.168.1.0/24" }
+	]
+	}}`)
+	require.NoError(t, err)
+	daemon, err := daemonServer.GetDaemon()
+	require.NoError(t, err)
+
+	testHelperAddDemoSubnet(t, db, daemon, "192.168.1.0/24")
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	// Include two valid leases in the first pull. Include only one of them again
+	// in the second pull. The other one should be deleted because it wasn't seen
+	// again.
+	mockLeasesFirst := storkutil.ZipPairs(
+		[]*agentapi.ReceiveKeaLeasesRsp{
+			{
+				Lease: &agentapi.Lease{
+					IpAddress:     "192.168.1.179",
+					HwAddress:     "00:01:02:03:04:04",
+					Cltt:          999,
+					ValidLifetime: 3600,
+					Family:        4,
+					SubnetID:      67,
+					State:         0,
+				},
+			},
+			{
+				Lease: &agentapi.Lease{
+					IpAddress:     "192.168.1.180",
+					HwAddress:     "00:01:02:03:04:05",
+					Cltt:          1000,
+					ValidLifetime: 3600,
+					Family:        4,
+					SubnetID:      67,
+					State:         0,
+				},
+			},
+		},
+		[]error{nil, nil},
+	)
+	mockLeasesSecond := storkutil.ZipPairs(
+		[]*agentapi.ReceiveKeaLeasesRsp{
+			{
+				Lease: &agentapi.Lease{
+					IpAddress:     "192.168.1.180",
+					HwAddress:     "00:01:02:03:04:05",
+					Cltt:          1000,
+					ValidLifetime: 3600,
+					Family:        4,
+					SubnetID:      67,
+					State:         0,
+				},
+			},
+		},
+		[]error{nil, nil},
+	)
+	fa := NewMockConnectedAgents(ctrl)
+	fa.EXPECT().ReceiveKeaLeases(gomock.Any(), gomock.Any(), gomock.Eq(uint64(0))).Return(mockLeasesFirst)
+	fa.EXPECT().ReceiveKeaLeases(gomock.Any(), gomock.Any(), gomock.Eq(uint64(0))).Return(mockLeasesSecond)
+
+	puller, err := NewLeasesPuller(db, fa)
+	require.NoError(t, err)
+	defer puller.Shutdown()
+	filters := dbmodel.LeasesByPageFilters{}
+
+	// Act
+	errFirst := puller.getLeasesFromDaemon(daemon)
+	errSecond := puller.getLeasesFromDaemon(daemon)
+	pulledLeases, count, errThird := dbmodel.GetLeasesByPage(db, 0, 10, filters, "", "")
+
+	// Assert
+	require.NoError(t, errFirst)
+	require.NoError(t, errSecond)
+	require.NoError(t, errThird)
+	require.EqualValues(t, count, 1)
+	require.Len(t, pulledLeases, 1)
+	require.Equal(t, "192.168.1.180", pulledLeases[0].IPAddress)
+}
