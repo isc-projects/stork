@@ -988,6 +988,42 @@ add_hash_guard(PLOTLY, plotly_requirements_file)
 ### Tasks ###
 #############
 
+namespace :prepare do
+    desc 'Install all Go tools. It fetches all tool dependencies and builds them.
+    The location of the tools is system and distribution dependent. Usually, they
+    are built into the private, temporary directories.'
+    task :go_tools => [GO] do
+        Dir.chdir("backend") do
+            # Fetch all Go tools.
+            stdout, status = Open3.capture2 GO, "tool"
+            if status != 0
+                fail "Failed to fetch Go tools"
+            end
+
+            # Parse output.
+            tools = stdout.split("\n").map(&:strip).reject(&:empty?)
+
+            # Filter out the built-in tools, remove the package suffix.
+            tools = tools.select { |t| t.include?(" ") }.map { |t| t.split(" ")[0] }
+
+            # Fetch, build and install each tool.
+            has_failed = false
+            tools.each do |tool|
+                _, status = Open3.capture2 GO, "tool", "-n", tool
+                if status == 0
+                    puts "[ OK ] #{tool}"
+                else
+                    puts "[FAIL] #{tool}"
+                    has_failed = true
+                end
+            end
+            if has_failed
+                fail "Some Go tools failed to install"
+            end
+        end
+    end
+end
+
 desc 'Install all system-level dependencies'
 task :prepare do
     find_and_prepare_deps(__FILE__)
