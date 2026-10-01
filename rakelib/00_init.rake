@@ -1002,17 +1002,19 @@ namespace :prepare do
 
             # Parse output.
             tools = stdout.split("\n").map(&:strip).reject(&:empty?)
+            puts "Found Go tools: #{tools.join(", ")}" if ENV["CI"] == "true"
 
             # Filter out the built-in tools, remove the package suffix.
             tools = tools.select { |t| t.include?(" ") }.map { |t| t.split(" ")[0] }
 
             # Fetch, build and install each tool.
             tools.each do |tool|
-                puts "Preparing: #{tool}"
-                _, status = Open3.capture2 GO, "tool", "-n", tool
+                puts "Preparing: #{tool}..."
+                stdout, status = Open3.capture2 GO, "tool", "-n", tool
                 if status != 0
                     fail "Failed to prepare Go tool: #{tool}"
                 end
+                puts "Prepared: #{tool} (#{stdout.strip})" if ENV["CI"] == "true"
             end
         end
     end
