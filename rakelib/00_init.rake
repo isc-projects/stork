@@ -1001,11 +1001,19 @@ namespace :prepare do
             end
 
             # Parse output.
-            tools = stdout.split("\n").map(&:strip).reject(&:empty?)
-            puts "Found Go tools: #{tools.join(", ")}" if ENV["CI"] == "true"
-
-            # Filter out the built-in tools, remove the package suffix.
-            tools = tools.select { |t| t.include?(" ") }.map { |t| t.split(" ")[0] }
+            tools = stdout
+                # Split by lines.
+                .split("\n")
+                # Trim whitespace.
+                .map(&:strip)
+                # Remove empty lines.
+                .reject(&:empty?)
+                # Installed non-built-in tools are listed in format:
+                # "tool (tool package)", when uninstalled tools are listed in
+                # format: "(tool package)". Select the last word in the line
+                # (package name).
+                # Trim the parentheses from the package name.
+                .map { |t| t.split(" ")[-1].gsub("(", "").gsub(")", "") }
 
             # Fetch, build and install each tool.
             tools.each do |tool|
