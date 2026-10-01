@@ -10,7 +10,7 @@ import (
 	storkutil "isc.org/stork/util"
 )
 
-//go:generate mockgen -package=bind9config -destination=addressmatchlistglobalconfigmock_test.go -mock_names=AddressMatchListGlobalConfigAccessor=MockAddressMatchListGlobalConfigAccessor isc.org/stork/daemoncfg/bind9 AddressMatchListGlobalConfigAccessor
+//go:generate go tool mockgen -package=bind9config -destination=addressmatchlistglobalconfigmock_test.go -mock_names=AddressMatchListGlobalConfigAccessor=MockAddressMatchListGlobalConfigAccessor isc.org/stork/daemoncfg/bind9 AddressMatchListGlobalConfigAccessor
 
 // Test that all DNS clients are denied when address match list contains
 // only the none ACL. No client matches none ACL.
