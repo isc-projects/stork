@@ -1007,25 +1007,19 @@ namespace :prepare do
             tools = tools.select { |t| t.include?(" ") }.map { |t| t.split(" ")[0] }
 
             # Fetch, build and install each tool.
-            has_failed = false
             tools.each do |tool|
+                puts "Preparing: #{tool}"
                 _, status = Open3.capture2 GO, "tool", "-n", tool
-                if status == 0
-                    puts "[ OK ] #{tool}"
-                else
-                    puts "[FAIL] #{tool}"
-                    has_failed = true
+                if status != 0
+                    fail "Failed to prepare Go tool: #{tool}"
                 end
-            end
-            if has_failed
-                fail "Some Go tools failed to install"
             end
         end
     end
 end
 
 desc 'Install all system-level dependencies'
-task :prepare do
+task :prepare => ["prepare:go_tools"] do
     find_and_prepare_deps(__FILE__)
 end
 
