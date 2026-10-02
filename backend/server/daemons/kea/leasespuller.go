@@ -2,7 +2,6 @@ package kea
 
 import (
 	"context"
-	"fmt"
 	"maps"
 	"net/netip"
 	"slices"
@@ -285,10 +284,19 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 					return err
 				}
 				if subnetID == nil {
-					return errors.New(fmt.Sprintf(
-						"unable to insert lease for subnet whose local ID (%d) is not known to Stork",
-						response.Lease.SubnetID,
-					))
+					// Kea can keep reporting a lease for a local subnet
+					// ID that Stork doesn't recognize, e.g. once the
+					// corresponding subnet has been removed from Kea's
+					// config but Kea's own lease/stats bookkeeping
+					// hasn't caught up. Returning an error here would
+					// roll back the whole transaction and discard every
+					// other, perfectly valid lease already fetched for
+					// this daemon, so just skip this one lease instead.
+					log.WithFields(log.Fields{
+						"daemon_id":       daemon.ID,
+						"local_subnet_id": response.Lease.SubnetID,
+					}).Warn("Skipping a lease for a local subnet ID that is not known to Stork")
+					continue
 				}
 				modelLease, err := dbmodel.NewLeaseFromGRPC(response.Lease, daemon.ID, *subnetID)
 				if err != nil {

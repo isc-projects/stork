@@ -1077,8 +1077,13 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsInvalidLease(t *testing.T
 	require.ErrorContains(t, err, "unable to convert")
 }
 
-// Test getLeasesFromDaemon to ensure that it returns an error when
-// there's a nil Lease inside the ReceiveKeaLeases response.
+// Test getLeasesFromDaemon to ensure that a lease reported against a local
+// subnet ID Stork doesn't recognize is skipped -- rather than aborting the
+// whole pull for the daemon -- so leases for other, known subnets in the
+// same response are still stored. Kea can keep reporting stats/leases for a
+// local subnet ID after the corresponding subnet has been removed from its
+// config, and that alone shouldn't take down lease tracking for every other
+// subnet on the same daemon.
 func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsLeaseWithInvalidSubnetID(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
@@ -1109,6 +1114,8 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsLeaseWithInvalidSubnetID(
 	mockLeases := storkutil.ZipPairs(
 		[]*agentapi.ReceiveKeaLeasesRsp{
 			{
+				// A lease for a local subnet ID Stork has no record of,
+				// e.g. a subnet Kea has since removed from its config.
 				Lease: &agentapi.Lease{
 					IpAddress:     "192.168.1.27",
 					HwAddress:     "00:01:02:03:04:06",
@@ -1119,8 +1126,21 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsLeaseWithInvalidSubnetID(
 					State:         0,
 				},
 			},
+			{
+				// A perfectly valid lease for a known subnet, which
+				// should still be stored despite the bad lease above.
+				Lease: &agentapi.Lease{
+					IpAddress:     "192.168.1.28",
+					HwAddress:     "00:01:02:03:04:07",
+					Cltt:          1010,
+					ValidLifetime: 3600,
+					Family:        4,
+					SubnetID:      67,
+					State:         0,
+				},
+			},
 		},
-		[]error{nil},
+		[]error{nil, nil},
 	)
 	fa := NewMockConnectedAgents(ctrl)
 	fa.EXPECT().ReceiveKeaLeases(gomock.Any(), gomock.Any(), gomock.Eq(uint64(0))).Return(mockLeases)
@@ -1131,9 +1151,14 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsLeaseWithInvalidSubnetID(
 
 	// Act
 	err = puller.getLeasesFromDaemon(daemon)
+	filters := dbmodel.LeasesByPageFilters{}
+	leases, leaseCount, queryErr := dbmodel.GetLeasesByPage(db, 0, 100, filters, "", dbmodel.SortDirAny)
 
 	// Assert
-	require.ErrorContains(t, err, "not known to Stork")
+	require.NoError(t, err)
+	require.NoError(t, queryErr)
+	require.EqualValues(t, 1, leaseCount)
+	require.EqualValues(t, "192.168.1.28", leases[0].IPAddress)
 }
 
 // Test getLeasesFromDaemon to ensure that it returns an error when
