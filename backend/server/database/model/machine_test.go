@@ -191,6 +191,39 @@ func TestGetMachineByID(t *testing.T) {
 }
 
 // Check if getting machine by its ID with relations.
+// Test that getting a machine by ID loads the config review of its daemons.
+// The state puller relies on it to avoid scheduling a config review on every
+// pull when neither the daemon configuration nor the dispatcher has changed.
+func TestGetMachineByIDLoadsDaemonConfigReview(t *testing.T) {
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	m := &Machine{
+		Address:   "localhost",
+		AgentPort: 8080,
+	}
+	err := AddMachine(db, m)
+	require.NoError(t, err)
+
+	d := NewDaemon(m, daemonname.DHCPv4, true, []*AccessPoint{})
+	err = AddDaemon(db, d)
+	require.NoError(t, err)
+
+	err = AddConfigReview(db, &ConfigReview{
+		ConfigHash: "hash",
+		Signature:  "signature",
+		DaemonID:   d.ID,
+	})
+	require.NoError(t, err)
+
+	m, err = GetMachineByID(db, m.ID)
+	require.NoError(t, err)
+	require.NotNil(t, m)
+	require.Len(t, m.Daemons, 1)
+	require.NotNil(t, m.Daemons[0].ConfigReview)
+	require.Equal(t, "signature", m.Daemons[0].ConfigReview.Signature)
+}
+
 func TestGetMachineByIDWithRelations(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)

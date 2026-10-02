@@ -153,7 +153,8 @@ func GetMachineByID(db *pg.DB, id int64) (*Machine, error) {
 		MachineRelationDaemonAccessPoints,
 		MachineRelationBind9Daemons,
 		MachineRelationKeaDHCPConfigs,
-		MachineRelationPDNSDaemons)
+		MachineRelationPDNSDaemons,
+		MachineRelationDaemonConfigReview)
 }
 
 // Get a machine by its ID with relations.
