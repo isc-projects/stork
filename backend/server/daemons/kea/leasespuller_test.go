@@ -1022,8 +1022,36 @@ func testHelperAddDemoSubnet(t *testing.T, db *dbops.PgDB, daemon *dbmodel.Daemo
 	require.NotZero(t, subnet.ID)
 }
 
-// Test getLeasesFromDaemon to ensure that it returns an error when
-// there's an invalid lease.
+// Returns a valid lease for the known subnet 192.168.1.0/24 (local subnet ID
+// 67) as it is received from the agent. Tests stream it next to a lease that
+// cannot be stored to make sure that only the bad lease is skipped.
+func validStreamedLease() *agentapi.ReceiveKeaLeasesRsp {
+	return &agentapi.ReceiveKeaLeasesRsp{
+		Lease: &agentapi.Lease{
+			IpAddress:     "192.168.1.28",
+			HwAddress:     "00:01:02:03:04:07",
+			Cltt:          1010,
+			ValidLifetime: 3600,
+			Family:        4,
+			SubnetID:      67,
+			State:         0,
+		},
+	}
+}
+
+// Checks that the only lease stored in the database is the one returned by
+// validStreamedLease.
+func requireOnlyValidStreamedLeaseStored(t *testing.T, db *dbops.PgDB) {
+	t.Helper()
+	leases, leaseCount, err := dbmodel.GetLeasesByPage(db, 0, 100, dbmodel.LeasesByPageFilters{}, "", dbmodel.SortDirAny)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, leaseCount)
+	require.EqualValues(t, "192.168.1.28", leases[0].IPAddress)
+}
+
+// Test getLeasesFromDaemon to ensure that a lease that cannot be converted
+// to the model format is skipped and the valid lease streamed next to it is
+// still stored.
 func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsInvalidLease(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
@@ -1060,8 +1088,9 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsInvalidLease(t *testing.T
 				SubnetID:  67,
 				State:     0,
 			}},
+			validStreamedLease(),
 		},
-		[]error{nil},
+		[]error{nil, nil},
 	)
 	fa := NewMockConnectedAgents(ctrl)
 	fa.EXPECT().ReceiveKeaLeases(gomock.Any(), gomock.Any(), gomock.Eq(uint64(0))).Return(mockLeases)
@@ -1074,7 +1103,8 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsInvalidLease(t *testing.T
 	err = puller.getLeasesFromDaemon(daemon)
 
 	// Assert
-	require.ErrorContains(t, err, "unable to convert")
+	require.NoError(t, err)
+	requireOnlyValidStreamedLeaseStored(t, db)
 }
 
 // Test getLeasesFromDaemon to ensure that a lease reported against a local
@@ -1161,8 +1191,8 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsLeaseWithInvalidSubnetID(
 	require.EqualValues(t, "192.168.1.28", leases[0].IPAddress)
 }
 
-// Test getLeasesFromDaemon to ensure that it returns an error when
-// the local subnet ID doesn't match any of the local subnet IDs for the daemon.
+// Test getLeasesFromDaemon to ensure that a nil lease in the stream is
+// skipped and the valid lease streamed next to it is still stored.
 func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsNilLease(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
@@ -1191,8 +1221,8 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsNilLease(t *testing.T) {
 	defer ctrl.Finish()
 
 	mockLeases := storkutil.ZipPairs(
-		[]*agentapi.ReceiveKeaLeasesRsp{{Lease: nil}},
-		[]error{nil},
+		[]*agentapi.ReceiveKeaLeasesRsp{{Lease: nil}, validStreamedLease()},
+		[]error{nil, nil},
 	)
 	fa := NewMockConnectedAgents(ctrl)
 	fa.EXPECT().ReceiveKeaLeases(gomock.Any(), gomock.Any(), gomock.Eq(uint64(0))).Return(mockLeases)
@@ -1205,7 +1235,8 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsNilLease(t *testing.T) {
 	err = puller.getLeasesFromDaemon(daemon)
 
 	// Assert
-	require.ErrorContains(t, err, "unexpected nil")
+	require.NoError(t, err)
+	requireOnlyValidStreamedLeaseStored(t, db)
 }
 
 // Test getLeasesFromDaemon to ensure that it correctly reads the maximum CLTT

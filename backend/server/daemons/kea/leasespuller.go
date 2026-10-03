@@ -259,6 +259,12 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 		// Always pull everything because otherwise there's no easy way to tell
 		// what's been deleted from Kea's memfile.
 		maxCLTT := uint64(0)
+
+		// A lease that can't be stored must not make the whole batch fail.
+		// The transaction would be rolled back and the same lease would block
+		// every later pull, so all leases of the daemon would go stale. Skip
+		// such leases and report them once per pull.
+		var unknownSubnetCount, invalidCount int
 		for response, err := range puller.Agents.ReceiveKeaLeases(ctx, daemon, maxCLTT) {
 			switch {
 			case err != nil:
@@ -268,7 +274,9 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 			default:
 				// Non-error response.
 				if response.Lease == nil {
-					return errors.New("unexpected nil Lease inside ReceiveKeaLeases response")
+					log.WithField("daemon_id", daemon.ID).Debug("Skipping a nil lease in the response stream of Kea leases")
+					invalidCount++
+					continue
 				}
 				if response.Lease.State == keadata.LeaseStateExpiredReclaimed || response.Lease.State == keadata.LeaseStateReleased {
 					// Don't store expired-reclaimed leases.
@@ -284,23 +292,26 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 					return err
 				}
 				if subnetID == nil {
-					// Kea can keep reporting a lease for a local subnet
-					// ID that Stork doesn't recognize, e.g. once the
-					// corresponding subnet has been removed from Kea's
-					// config but Kea's own lease/stats bookkeeping
-					// hasn't caught up. Returning an error here would
-					// roll back the whole transaction and discard every
-					// other, perfectly valid lease already fetched for
-					// this daemon, so just skip this one lease instead.
+					// Kea can report a lease for a local subnet ID that
+					// Stork doesn't know (yet), e.g. a subnet added or
+					// removed outside of Stork.
 					log.WithFields(log.Fields{
 						"daemon_id":       daemon.ID,
+						"ip_address":      response.Lease.IpAddress,
 						"local_subnet_id": response.Lease.SubnetID,
-					}).Warn("Skipping a lease for a local subnet ID that is not known to Stork")
+					}).Debug("Skipping a lease for a local subnet ID that is not known to Stork")
+					unknownSubnetCount++
 					continue
 				}
 				modelLease, err := dbmodel.NewLeaseFromGRPC(response.Lease, daemon.ID, *subnetID)
 				if err != nil {
-					return errors.WithMessage(err, "unable to convert lease from gRPC format to model format")
+					log.WithError(err).WithFields(log.Fields{
+						"daemon_id":       daemon.ID,
+						"ip_address":      response.Lease.IpAddress,
+						"local_subnet_id": response.Lease.SubnetID,
+					}).Debug("Skipping a lease that cannot be converted from gRPC format to model format")
+					invalidCount++
+					continue
 				}
 				modelLease.LastSeenAt = currentSeenAt
 				err = dbmodel.AddLease(tx, modelLease)
@@ -312,6 +323,18 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 		err = dbmodel.DeleteLeasesUnseenSince(tx, daemon.ID, currentSeenAt)
 		if err != nil {
 			return errors.Wrap(err, "unable to delete rows corresponding to leases which Kea has deleted")
+		}
+		if unknownSubnetCount > 0 {
+			log.WithFields(log.Fields{
+				"daemon_id": daemon.ID,
+				"count":     unknownSubnetCount,
+			}).Warn("Skipped leases in subnets that Stork doesn't know yet")
+		}
+		if invalidCount > 0 {
+			log.WithFields(log.Fields{
+				"daemon_id": daemon.ID,
+				"count":     invalidCount,
+			}).Warn("Skipped lease updates with missing or invalid data")
 		}
 		return nil
 	})
