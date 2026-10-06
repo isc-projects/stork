@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -229,23 +230,26 @@ type RowSource interface {
 	Stop()
 }
 
-// A tool to produce rows from a CSV file over time, efficiently.
+// A tool to produce rows from a CSV lease file over time, efficiently.
 //
 // RowSource watches a file using the `fsnotify` library and emits string slices
 // as produced by the CSV parser. The slices are provided through the `results`
 // channel. RowSource will pay attention to file rename and replacement events.
 // When the watched file is renamed, it will be read one last time to process any
 // data that may have been written prior to the rename, and then it will wait for a
-// new file to appear with the original name.
+// new file to appear with the original name. It will also look for a file with
+// the same name, but `.2` appended, as this contains leases that were the result
+// of an LFC cleanup. Leases from this file will be emitted on a second channel,
+// in one batch each time LFC happens.
 type FSNotifyRowSource struct {
 	path            string
+	lfcPath         string
 	results         chan []string
 	postLFCContents chan [][]string
 	memfile         *os.File
 	reader          *csv.Reader
 	watcher         *fsnotify.Watcher
 	running         bool
-	sendToLFCChan   bool
 	stop            chan bool
 	lastSeen        []string
 }
@@ -257,6 +261,7 @@ func NewRowSource(path string) (RowSource, error) {
 	if err != nil {
 		return nil, err
 	}
+	lfcPath := realPath + ".2"
 	results := make(chan []string, 1)
 	postLFCContents := make(chan [][]string, 1)
 	stop := make(chan bool)
@@ -264,6 +269,10 @@ func NewRowSource(path string) (RowSource, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Don't open the LFC file here, because:
+	// a) it might not exist yet, and
+	// b) it's better not to hold the file handle open constantly when we only
+	//    use it for a few milliseconds each time LFC finishes.
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
 		return nil, err
@@ -275,14 +284,15 @@ func NewRowSource(path string) (RowSource, error) {
 	reader := csv.NewReader(memfile)
 	rs := FSNotifyRowSource{
 		realPath,
+		lfcPath,
 		results,
 		postLFCContents,
 		memfile,
 		reader,
 		watcher,
 		false,
-		false,
 		stop,
+		[]string{},
 	}
 	log.WithField("file", path).Info("Watching file")
 	return &rs, nil
@@ -291,27 +301,41 @@ func NewRowSource(path string) (RowSource, error) {
 // Read the watched file and emit rows into the channel until reaching EOF.
 func (rs *FSNotifyRowSource) readToEOF() {
 	for {
-		log.Trace("Start of readToEOF loop")
+		log.Trace("readToEOF: start of loop")
 		record, err := rs.reader.Read()
 		if errors.Is(err, io.EOF) {
+			log.Trace("readToEOF: end of loop because of EOF")
 			return
 		}
 		if err != nil {
-			log.WithError(err).Error("Failed to read file, stopping loop")
+			log.WithError(err).Error("readToEOF: Failed to read file, stopping loop")
 			return
 		}
-		log.WithField("record", record).Trace("Read row from watched file")
-		rs.results <- record
+		log.WithField("record", record).Trace("readToEOF: read row from watched file")
+		if slices.Equal(rs.lastSeen, record) {
+			log.Trace("readToEOF: skipping sending this row to channel because it's the same as the last seen row.")
+		} else {
+			log.Trace("readToEOF: sent row to channel")
+			rs.results <- record
+			rs.lastSeen = record
+		}
 	}
 }
 
 // readToEOFAfterLFC reads the watched file and collects the rows up to EOF, then
 // sends that whole list of rows through the postLFCContents channel.
 func (rs *FSNotifyRowSource) readToEOFAfterLFC() {
+	lfcFile, err := os.Open(rs.lfcPath)
+	if err != nil {
+		log.WithError(err).Warn("unable to open post-LFC lease file")
+		return
+	}
+	defer lfcFile.Close()
+	lfcReader := csv.NewReader(lfcFile)
 	results := make([][]string, 0)
 	for {
 		log.Trace("Start of readToEOFAfterLFC loop")
-		record, err := rs.reader.Read()
+		record, err := lfcReader.Read()
 		if errors.Is(err, io.EOF) {
 			break
 		}
@@ -323,21 +347,25 @@ func (rs *FSNotifyRowSource) readToEOFAfterLFC() {
 		results = append(results, record)
 	}
 	rs.postLFCContents <- results
-	rs.sendToLFCChan = false
 }
 
 // Reopen the watched file (after it was renamed or deleted).
 func (rs *FSNotifyRowSource) reopen() error {
-	log.Trace("Trying to reopen log file")
+	log.Trace("reopen: trying to reopen log file")
 	// If it's already closed, the error doesn't matter.
 	rs.memfile.Close()
 	memfile, err := os.Open(rs.path)
 	if errors.Is(err, os.ErrNotExist) {
 		// If the file doesn't exist, fsnotify should tell us when it is created.
+		log.Trace("reopen: log file doesn't exist")
 		return nil
 	} else if err != nil {
+		log.WithError(err).Trace("reopen: other fs error")
 		return err
 	}
+	log.Trace("reopen: reopened log file")
+	rs.memfile = memfile
+	rs.reader = csv.NewReader(memfile)
 	// According to the documentation, this isn't necessary. However, at least
 	// on macOS, kqueue doesn't seem to add watches for files newly created in an
 	// already-watched directory.
@@ -345,8 +373,10 @@ func (rs *FSNotifyRowSource) reopen() error {
 	if err != nil {
 		return err
 	}
-	rs.memfile = memfile
-	rs.reader = csv.NewReader(memfile)
+	err = rs.watcher.Add(rs.lfcPath)
+	if err != nil {
+		return err
+	}
 	// Don't read the file again here, otherwise it might read the first row twice.
 	return nil
 }
@@ -378,36 +408,35 @@ func (rs *FSNotifyRowSource) Start() (chan []string, chan [][]string) {
 					log.Warn("Failed to read from watcher events channel")
 					return
 				}
-				if event.Name != rs.path {
-					log.WithField("file", event.Name).Debug("Ignoring event for other file")
-					continue
-				}
-				// These are ordered intentionally; one event can have several of these flags set:
-				// * Chmod is not checked because it doesn't convey useful information for this system.
-				// * Delete and rename are checked first because those indicate kea-lfc is running.
-				// * Create is checked after delete/rename and before write so that the file descriptor can be opened prior to reading from the file.
-				// * Write and create are checked after delete/remove because different and higher-priority steps must occur first in order to ensure the right data is being read.
-				if event.Has(fsnotify.Remove) || event.Has(fsnotify.Rename) {
-					err := rs.reopen()
-					rs.sendToLFCChan = true
-					if err != nil {
-						log.WithError(err).Debug("Failed to reopen log file after REMOVE or RENAME; waiting for it to reappear")
+				switch event.Name {
+				case rs.path:
+					// These are ordered intentionally; one event can have several of these flags set:
+					// * Chmod is not checked because it doesn't convey useful information for this system.
+					// * Delete and rename are checked first because those indicate kea-lfc is running.
+					// * Create is checked after delete/rename and before write so that the file descriptor can be opened prior to reading from the file.
+					// * Write and create are checked after delete/remove because different and higher-priority steps must occur first in order to ensure the right data is being read.
+					if event.Has(fsnotify.Remove) || event.Has(fsnotify.Rename) {
+						err := rs.reopen()
+						if err != nil {
+							log.WithError(err).Debug("Failed to reopen log file after REMOVE or RENAME; waiting for it to reappear")
+						}
 					}
-				}
-				if event.Has(fsnotify.Create) {
-					err := rs.reopen()
-					rs.sendToLFCChan = true
-					if err != nil {
-						log.WithError(err).Error("Failed to reopen log file after CREATE event")
-						return
+					if event.Has(fsnotify.Create) {
+						err := rs.reopen()
+						if err != nil {
+							log.WithError(err).Error("Failed to reopen log file after CREATE event")
+							return
+						}
 					}
-				}
-				if event.Has(fsnotify.Write) {
-					if rs.sendToLFCChan {
-						rs.readToEOFAfterLFC()
-					} else {
+					if event.Has(fsnotify.Write) {
 						rs.readToEOF()
 					}
+				case rs.lfcPath:
+					if event.Has(fsnotify.Rename) || event.Has(fsnotify.Create) {
+						rs.readToEOFAfterLFC()
+					}
+				default:
+					log.WithField("file", event.Name).Debug("Ignoring event for other file")
 				}
 			}
 		}
@@ -427,6 +456,7 @@ func (rs *FSNotifyRowSource) Stop() {
 	rs.watcher.Close()
 	rs.memfile.Close()
 	close(rs.results)
+	close(rs.postLFCContents)
 	rs.running = false
 }
 

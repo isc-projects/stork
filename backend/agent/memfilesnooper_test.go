@@ -47,11 +47,10 @@ func writeToLeasefile(input string, output *os.File) error {
 	return nil
 }
 
-// Write the lines from input1 to the file in output1 one at a time and emits
-// a value to the read channel. Then waits for the write channel to emit a
+// Write the lines from input1 to the file in output1 one at a time and emits a
+// value to the read channel. Then it waits for the write channel to emit a
 // value. Next, rename output1 to output2, reopen output1, and write the lines
-// from input2 to output1 (as before). Then emits a value to the read channel
-// again.
+// from input2 to output1 (as before). Then emits a value to the read channel.
 func writeToLeasefileWithWaitAndSwap(input1 string, input2 string, output1 *os.File, output2 *os.File, readCh, writeCh chan struct{}) error {
 	output1Name := output1.Name()
 	output2Name := output2.Name()
@@ -63,7 +62,8 @@ func writeToLeasefileWithWaitAndSwap(input1 string, input2 string, output1 *os.F
 	os.Remove(output2Name)
 	os.Rename(output1Name, output2Name)
 
-	// Lock until the channel emits a value.
+	// Send a signal to the readCh to indicate that the first section is done,
+	// then wait for a signal to continue with the second section.
 	readCh <- struct{}{}
 	<-writeCh
 
@@ -86,6 +86,7 @@ func readChanToLimit(c chan []string, limit int) ([][]string, error) {
 		if !ok {
 			return results, errChanClosed
 		}
+		log.WithField("row", row).Trace("readChanToLimit: got row")
 		results = append(results, row)
 	}
 	return results, nil
@@ -215,7 +216,7 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 			preCleanup, err := os.Create(preCleanupName)
 			require.NoError(t, err, "unable to create temporary leases file (pre-cleanup)")
 
-			postCleanupName := filepath.Join(tmpdir, "kea-leases4.csv.1")
+			postCleanupName := filepath.Join(tmpdir, "kea-leases4.csv.2")
 			postCleanup, err := os.Create(postCleanupName)
 			require.NoError(t, err, "unable to create temporary leases file (post-cleanup)")
 
@@ -234,6 +235,7 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 			defer close(writeCh)
 
 			// Act
+			log.Trace("beginning act segment")
 			go writeToLeasefileWithWaitAndSwap(
 				infile1,
 				infile2,
@@ -242,32 +244,51 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 				readCh,
 				writeCh,
 			)
+			log.Trace("started writeToLeasefileWithWaitAndSwap")
 			results, afterLFCChan := rowsource.Start()
+			log.Trace("started rowsource")
 			defer rowsource.Stop()
+			log.Trace("deferred stopping the rowsource")
 
 			// Wait until the first batch of rows has been read before allowing the
 			// file swap to proceed.
 			<-readCh
+			log.Trace("read from readCh")
+			parsedRows, collectErr1 := readChanToLimit(results, expectedRows1)
+			log.Trace("read chan to limit")
 			writeCh <- struct{}{}
+			log.Trace("sent to writeCh")
 
-			// Wait for the second batch of rows to be read.
-			<-readCh
+			// Wait for the required delay.
 			time.Sleep(delay)
 
-			// Assert
-			parsedRows, err := readChanToLimit(
-				results,
-				expectedRows1,
-			)
+			// Collect the after LFC rows from that channel.
 			afterLFCRows := <-afterLFCChan
-			require.NoError(t, err, "Got error while reading channel")
-			require.Len(t, parsedRows, expectedRows1)
+			log.Trace("stored from afterLFCRows")
+
+			// Wait for the second batch of rows to be read before allowing the hepler
+			// to exit
+			<-readCh
+			log.Trace("read from readCh")
+			parsedRows2, collectErr2 := readChanToLimit(results, expectedRows2)
+			log.Trace("read chan to limit")
+
+			// Assert
+			require.NoError(t, collectErr1)
+			require.NoError(t, collectErr2)
+			require.Len(t, parsedRows, expectedRows1)   // Initial file contents
+			require.Len(t, parsedRows2, expectedRows2)  // Second file contents
+			require.Len(t, afterLFCRows, expectedRows1) // Same as initial file
 			fileBytes, err := os.ReadFile(preCleanupName)
 			require.NoError(t, err)
 			fileContents := string(fileBytes)
 			require.EqualValues(t, expected1Addr, parsedRows[1][0], "complete parse results: %v; file contents: '%s'", parsedRows, fileContents)
-			require.Len(t, afterLFCRows, expectedRows2)
-			require.EqualValues(t, expected2Addr, afterLFCRows[1][0], "complete parse results: %v; file contents: '%s'", afterLFCRows, fileContents)
+			// parsedRows and afterLFCRows should have the same contents
+			for idx, parsedRow := range parsedRows {
+				afterLFCRow := afterLFCRows[idx]
+				require.EqualValues(t, parsedRow[0], afterLFCRow[0], "mismatch between parsed first file and after LFC rows (should be identical)")
+			}
+			require.EqualValues(t, expected2Addr, parsedRows2[1][0], "complete parse results: %v; file contents: '%s'", afterLFCRows, fileContents)
 		})
 	}
 }
