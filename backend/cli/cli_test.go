@@ -585,6 +585,42 @@ func TestVerifySystemEnvironmentVariablesFromAnotherApplication(t *testing.T) {
 	require.NotContains(t, string(stdout), "TLS_CERT")
 }
 
+// Test that the environment variables of the options in the nested groups
+// (e.g., defined by the hook settings) don't raise a warning.
+func TestVerifySystemEnvironmentVariablesNestedGroups(t *testing.T) {
+	// Arrange
+	restore := testutil.ClearEnvironmentVariables()
+	defer restore()
+
+	type nestedSettings struct {
+		GroupAdmin string `long:"group-admin" env:"GROUP_ADMIN" description:"The admin group"`
+	}
+	type hookSettings struct {
+		URL    string         `long:"url" env:"URL" description:"The server URL"`
+		Nested nestedSettings `group:"Nested group"`
+	}
+
+	parser := NewCLIParser(flags.NewParser(&struct{}{}, flags.Default), "server", func() {})
+	group, err := parser.parser.AddGroup("Hook 'foo' Flags", "", &hookSettings{})
+	require.NoError(t, err)
+	group.EnvNamespace = "STORK_SERVER_HOOK_FOO"
+
+	os.Setenv("STORK_SERVER_HOOK_FOO_URL", "url")
+	os.Setenv("STORK_SERVER_HOOK_FOO_GROUP_ADMIN", "admins")
+	os.Setenv("STORK_SERVER_HOOK_FOO_UNKNOWN", "unknown")
+
+	// Act
+	stdout, _, captureErr := testutil.CaptureOutput(func() {
+		parser.verifySystemEnvironmentVariables()
+	})
+
+	// Assert
+	require.NoError(t, captureErr)
+	require.Contains(t, string(stdout), "Unknown environment variable: 'STORK_SERVER_HOOK_FOO_UNKNOWN' set in a shell")
+	require.NotContains(t, string(stdout), "STORK_SERVER_HOOK_FOO_URL")
+	require.NotContains(t, string(stdout), "STORK_SERVER_HOOK_FOO_GROUP_ADMIN")
+}
+
 // Test that the callback is called when the environment file is loaded.
 func TestOnEnvironmentFileLoadedCallbackIsCalled(t *testing.T) {
 	// Arrange

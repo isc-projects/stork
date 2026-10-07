@@ -488,11 +488,9 @@ func collectKnownEnvironmentVariables(parser *flags.Command) map[string]bool {
 		knownEnvironmentVariables[option.EnvKeyWithNamespace()] = true
 	}
 
-	// The groups of the top-level parser.
+	// The groups of the top-level parser, including the nested ones.
 	for _, group := range parser.Groups() {
-		for _, option := range group.Options() {
-			knownEnvironmentVariables[option.EnvKeyWithNamespace()] = true
-		}
+		collectGroupEnvironmentVariables(group, knownEnvironmentVariables)
 	}
 
 	// The subcommands of the top-level parser.
@@ -504,4 +502,15 @@ func collectKnownEnvironmentVariables(parser *flags.Command) map[string]bool {
 	}
 
 	return knownEnvironmentVariables
+}
+
+// Collects the environment variables of the group options and the options of
+// its nested groups.
+func collectGroupEnvironmentVariables(group *flags.Group, knownEnvironmentVariables map[string]bool) {
+	for _, option := range group.Options() {
+		knownEnvironmentVariables[option.EnvKeyWithNamespace()] = true
+	}
+	for _, subgroup := range group.Groups() {
+		collectGroupEnvironmentVariables(subgroup, knownEnvironmentVariables)
+	}
 }
