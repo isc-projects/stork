@@ -127,6 +127,7 @@ stages:
   paths:
     - tools/python
     - tools/shellchk
+    - tools/syft
   policy: $CACHE_POLICY
 
 .nodejs_cache_paths: &nodejs_cache_paths
@@ -623,9 +624,11 @@ build_debs_amd64:
     - rake build:agent_pkg SUPPRESS_PREREQUISITES=true
     - rake build:server_pkg SUPPRESS_PREREQUISITES=true
     - cp dist/pkgs/*.deb ./
+    - cp dist/pkgs/*.spdx.json ./
   artifacts:
     paths:
       - isc-stork-*.deb
+      - isc-stork-*.spdx.json
     expire_in: 1 hour
 
 build_debs_arm64:
@@ -653,9 +656,11 @@ build_rpms_amd64:
     - rake build:agent_pkg SUPPRESS_PREREQUISITES=true
     - rake build:server_pkg SUPPRESS_PREREQUISITES=true
     - cp dist/pkgs/*.rpm ./
+    - cp dist/pkgs/*.spdx.json ./
   artifacts:
     paths:
       - isc-stork-*.rpm
+      - isc-stork-*.spdx.json
     expire_in: 1 hour
 
 build_rpms_arm64:
@@ -680,9 +685,11 @@ build_apks_amd64:
     - rake build:agent_pkg
     - rake build:server_pkg
     - cp dist/pkgs/*.apk ./
+    - cp dist/pkgs/*.spdx.json ./
   artifacts:
     paths:
       - isc-stork-*.apk
+      - isc-stork-*.spdx.json
     expire_in: 1 hour
 
 build_apks_arm64:

@@ -1,0 +1,157 @@
+# SBOM generation
+# Generates SPDX JSON Software Bills of Materials for local builds and packages.
+
+SBOM_DIR = "dist/sbom"
+directory SBOM_DIR
+
+AGENT_SBOM_LOCAL_FILE = File.join(SBOM_DIR, "stork-agent.spdx.json")
+SERVER_SBOM_LOCAL_FILE = File.join(SBOM_DIR, "stork-server.spdx.json")
+
+SERVER_SBOM_CATALOG_DIR = File.join(SBOM_DIR, "catalog", "server")
+
+CLEAN.append SBOM_DIR
+
+# Runs Syft and writes an SPDX JSON document.
+# source - Syft source specifier (e.g. "file:path" or "dir:path")
+# output - destination SPDX JSON path
+# name - document / source name recorded in the SBOM
+# version - document / source version recorded in the SBOM
+def generate_spdx_sbom(source, output, name:, version:)
+    out_dir = File.dirname(output)
+    FileUtils.mkdir_p(out_dir)
+    sh SYFT, "scan", source,
+        "--source-name", name,
+        "--source-version", version,
+        "-o", "spdx-json=#{output}"
+end
+
+# Stages Go binaries and the webui lockfile for a single Syft scan covering
+# both backend and UI application dependencies.
+def stage_server_sbom_catalog(server_binary, tool_binary)
+    FileUtils.rm_rf(SERVER_SBOM_CATALOG_DIR)
+    FileUtils.mkdir_p(SERVER_SBOM_CATALOG_DIR)
+    FileUtils.cp(server_binary, File.join(SERVER_SBOM_CATALOG_DIR, "stork-server"))
+    FileUtils.cp(tool_binary, File.join(SERVER_SBOM_CATALOG_DIR, "stork-tool"))
+    FileUtils.cp("webui/package.json", File.join(SERVER_SBOM_CATALOG_DIR, "package.json"))
+    FileUtils.cp("webui/package-lock.json", File.join(SERVER_SBOM_CATALOG_DIR, "package-lock.json"))
+    SERVER_SBOM_CATALOG_DIR
+end
+
+# Path of the SBOM embedded in a staged package tree.
+def package_embedded_sbom_path(component)
+    File.join("dist", component, "usr", "share", "doc", "isc-stork-#{component}", "sbom.spdx.json")
+end
+
+# Writes an SPDX SBOM into the staged package tree for embedding via nfpm.
+def generate_embedded_package_sbom(component, source, name:, version:)
+    output = package_embedded_sbom_path(component)
+    generate_spdx_sbom(source, output, name: name, version: version)
+    output
+end
+
+# Copies the SBOM next to each matching package file in dist/pkgs/.
+def write_package_sbom_sidecars(component, sbom_path)
+    packages = FileList[File.join("dist/pkgs", "isc-stork-#{component}*.{deb,rpm,apk}")]
+        .exclude("**/*.spdx.json")
+        .exclude("**/*-built.pkg")
+    if packages.empty?
+        fail "No isc-stork-#{component} package found in dist/pkgs to attach SBOM sidecar"
+    end
+    packages.each do |pkg|
+        sidecar = "#{pkg}.spdx.json"
+        FileUtils.cp(sbom_path, sidecar)
+        puts "Wrote SBOM sidecar: #{sidecar}"
+    end
+end
+
+# Writes the embedded SPDX SBOM into the staged package tree before nfpm runs.
+def prepare_package_sbom(component)
+    version = "#{STORK_VERSION}.#{TIMESTAMP}"
+    case component
+    when "agent"
+        source = "file:#{AGENT_BINARY_FILE}"
+        name = "isc-stork-agent"
+    when "server"
+        catalog = stage_server_sbom_catalog(SERVER_BINARY_FILE, TOOL_BINARY_FILE)
+        source = "dir:#{catalog}"
+        name = "isc-stork-server"
+    else
+        fail "Unknown SBOM package component: #{component}"
+    end
+
+    generate_embedded_package_sbom(component, source, name: name, version: version)
+end
+
+# Attaches SPDX sidecars next to produced package files in dist/pkgs/.
+def attach_package_sbom_sidecars(component)
+    sbom_path = package_embedded_sbom_path(component)
+    if !File.exist?(sbom_path)
+        fail "Missing embedded SBOM at #{sbom_path}"
+    end
+    write_package_sbom_sidecars(component, sbom_path)
+end
+
+file AGENT_SBOM_LOCAL_FILE => [SBOM_DIR, AGENT_BINARY_FILE, SYFT] do
+    generate_spdx_sbom(
+        "file:#{AGENT_BINARY_FILE}",
+        AGENT_SBOM_LOCAL_FILE,
+        name: "stork-agent",
+        version: STORK_VERSION
+    )
+end
+
+file SERVER_SBOM_LOCAL_FILE => [
+    SBOM_DIR, SERVER_BINARY_FILE, TOOL_BINARY_FILE, SYFT,
+    "webui/package.json", "webui/package-lock.json"
+] do
+    catalog = stage_server_sbom_catalog(SERVER_BINARY_FILE, TOOL_BINARY_FILE)
+    generate_spdx_sbom(
+        "dir:#{catalog}",
+        SERVER_SBOM_LOCAL_FILE,
+        name: "stork-server",
+        version: STORK_VERSION
+    )
+end
+
+namespace :sbom do
+    desc "Generate SPDX JSON SBOM for the stork-agent binary
+        Output: dist/sbom/stork-agent.spdx.json"
+    task :agent => [AGENT_SBOM_LOCAL_FILE]
+
+    desc "Generate SPDX JSON SBOM for stork-server + stork-tool + webui lockfile
+        Inventories Go modules from the binaries and npm packages from
+        webui/package-lock.json (application dependency graph, not the
+        minified bundles under webui/dist).
+        Output: dist/sbom/stork-server.spdx.json"
+    task :server => [SERVER_SBOM_LOCAL_FILE]
+end
+
+desc "Generate SPDX JSON SBOMs for agent and server local builds"
+task :sbom => ["sbom:agent", "sbom:server"]
+
+namespace :clean do
+    desc "Remove generated SBOM files"
+    task :sbom do
+        if File.exist?(SBOM_DIR)
+            sh "rm", "-rf", SBOM_DIR
+        end
+        sidecars = FileList["dist/pkgs/*.spdx.json"]
+        if !sidecars.empty?
+            sh "rm", "-f", *sidecars
+        end
+    end
+end
+
+namespace :prepare do
+    desc "Install the external dependencies related to SBOM generation"
+    task :sbom do
+        find_and_prepare_deps(__FILE__)
+    end
+end
+
+namespace :check do
+    desc "Check the external dependencies related to SBOM generation"
+    task :sbom do
+        check_deps(__FILE__)
+    end
+end

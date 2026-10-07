@@ -165,17 +165,21 @@ agent_hooks = FileList["etc/hooks/**/isc-stork-agent.post*", "etc/hooks/**/isc-s
 agent_nfpm_config_file = "etc/dist/agent.yaml"
 
 AGENT_PACKAGE_STUB_FILE = File.join(pkgs_dir, "agent-built.pkg")
-file AGENT_PACKAGE_STUB_FILE => [NFPM, agent_nfpm_config_file, agent_dist_dir, pkgs_dir] + agent_hooks do
+file AGENT_PACKAGE_STUB_FILE => [NFPM, SYFT, agent_nfpm_config_file, agent_dist_dir, pkgs_dir, AGENT_BINARY_FILE] + agent_hooks do
     ENV["PKG_NAME"] = "agent"
     Rake::Task["clean:pkgs"].invoke()
 
     ENV["STORK_NFPM_VERSION"] = "#{STORK_VERSION}.#{TIMESTAMP}"
     ENV["STORK_NFPM_ARCH"] = get_target_go_arch()
 
+    prepare_package_sbom("agent")
+
     sh NFPM, "package",
         "--config", agent_nfpm_config_file,
         "--packager", get_package_manager_type(),
         "--target", pkgs_dir
+
+    attach_package_sbom_sidecars("agent")
 
     sh "touch", AGENT_PACKAGE_STUB_FILE
 end
@@ -270,17 +274,24 @@ server_hooks = FileList["etc/hooks/**/isc-stork-server.post*", "etc/hooks/**/isc
 server_nfpm_config_file = "etc/dist/server.yaml"
 
 SERVER_PACKAGE_STUB_FILE = File.join(pkgs_dir, "server-built.pkg")
-file SERVER_PACKAGE_STUB_FILE => [NFPM, server_nfpm_config_file, server_dist_dir, pkgs_dir] + server_hooks do
+file SERVER_PACKAGE_STUB_FILE => [
+    NFPM, SYFT, server_nfpm_config_file, server_dist_dir, pkgs_dir,
+    SERVER_BINARY_FILE, TOOL_BINARY_FILE, "webui/package.json", "webui/package-lock.json"
+] + server_hooks do
     ENV["PKG_NAME"] = "server"
     Rake::Task["clean:pkgs"].invoke()
 
     ENV["STORK_NFPM_VERSION"] = "#{STORK_VERSION}.#{TIMESTAMP}"
     ENV["STORK_NFPM_ARCH"] = get_target_go_arch()
 
+    prepare_package_sbom("server")
+
     sh NFPM, "package",
         "--config", server_nfpm_config_file,
         "--packager", get_package_manager_type(),
         "--target", pkgs_dir
+
+    attach_package_sbom_sidecars("server")
 
     sh "touch", SERVER_PACKAGE_STUB_FILE
 end

@@ -657,6 +657,7 @@ openapi_generator_ver = '7.27.0'
 
 # Other
 shellcheck_ver = '0.11.0'
+syft_ver = '1.49.0'
 pip_tools_ver = '7.6.2'
 pip_audit_ver = '2.10.1'
 
@@ -669,11 +670,13 @@ when "macos"
         golangcilint_suffix = "darwin-amd64"
         goswagger_suffix = "darwin_amd64"
         shellcheck_suffix = "darwin.x86_64"
+        syft_suffix = "darwin_amd64"
     when "arm64"
         protoc_suffix = "osx-aarch_64"
         golangcilint_suffix = "darwin-arm64"
         goswagger_suffix = "darwin_arm64"
         shellcheck_suffix = "darwin.aarch64"
+        syft_suffix = "darwin_arm64"
         # Shellcheck has no binaries for Darwin ARM: https://github.com/koalaman/shellcheck/issues/2714
     end
     puts "WARNING: MacOS is not officially supported, the provisions for building on MacOS are made"
@@ -685,11 +688,13 @@ when "linux"
         golangcilint_suffix = "linux-amd64"
         goswagger_suffix = "linux_amd64"
         shellcheck_suffix = "linux.x86_64"
+        syft_suffix = "linux_amd64"
     when "arm64"
         protoc_suffix = "linux-aarch_64"
         golangcilint_suffix = "linux-arm64"
         goswagger_suffix = "linux_arm64"
         shellcheck_suffix = "linux.aarch64"
+        syft_suffix = "linux_arm64"
     end
 when "FreeBSD"
     case ARCH
@@ -729,6 +734,9 @@ directory java_tools_dir
 
 shellcheck_tools_dir = File.join(tools_dir, "shellchk")
 directory shellcheck_tools_dir
+
+syft_tools_dir = File.join(tools_dir, "syft")
+directory syft_tools_dir
 
 python_tools_dir = File.join(tools_dir, "python")
 pythonpath = File.join(python_tools_dir, "lib")
@@ -922,6 +930,23 @@ file shellcheck => [WGET, TAR, shellcheck_tools_dir] do
 end
 SHELLCHECK = require_manual_install_on(shellcheck, freebsd_system, openbsd_system)
 add_version_guard(SHELLCHECK, shellcheck_ver)
+
+syft = File.join(syft_tools_dir, "syft")
+file syft => [WGET, TAR, syft_tools_dir] do
+    Dir.chdir(syft_tools_dir) do
+        # Download the Syft binary.
+        fetch_file "https://github.com/anchore/syft/releases/download/v#{syft_ver}/syft_#{syft_ver}_#{syft_suffix}.tar.gz", "syft.tar.gz"
+        sh "mkdir", "-p", "tmp"
+        sh TAR, "-zxf", "syft.tar.gz", "-C", "tmp"
+        sh "mv", "tmp/syft", "."
+        sh "rm", "-rf", "tmp"
+        sh "rm", "-f", "syft.tar.gz"
+    end
+    sh "touch", "-c", syft
+    sh syft, "version"
+end
+SYFT = require_manual_install_on(syft, freebsd_system, openbsd_system)
+add_version_guard(SYFT, syft_ver)
 
 TPARSE = "#{gobin}/tparse"
 file TPARSE => [GO] do

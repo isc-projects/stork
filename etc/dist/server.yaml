@@ -48,6 +48,8 @@ contents:
   dst: /usr/share/man/man8/stork-server.8
 - src: dist/server/usr/share/man/man8/stork-tool.8
   dst: /usr/share/man/man8/stork-tool.8
+- src: dist/server/usr/share/doc/isc-stork-server/sbom.spdx.json
+  dst: /usr/share/doc/isc-stork-server/sbom.spdx.json
 - src: dist/server/usr/share/stork
   dst: /usr/share/stork
 - src: dist/server/etc/stork/isc-stork-server.initd
