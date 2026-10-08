@@ -17,6 +17,7 @@ import (
 	"isc.org/stork/server/agentcomm"
 	storkutil "isc.org/stork/util"
 
+	keadata "isc.org/stork/daemondata/kea"
 	"isc.org/stork/datamodel/daemonname"
 	dbmodel "isc.org/stork/server/database/model"
 )
@@ -269,6 +270,11 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 				// Non-error response.
 				if response.Lease == nil {
 					return errors.New("unexpected nil Lease inside ReceiveKeaLeases response")
+				}
+				if response.Lease.State == keadata.LeaseStateExpiredReclaimed {
+					// Don't store expired-reclaimed leases.
+					log.WithField("ip", response.Lease.IpAddress).Warn("Discarding expired-reclaimed lease to IP")
+					continue
 				}
 				subnetID, err := dbmodel.GetSubnetIDByDaemonIDAndLocalID(
 					tx,

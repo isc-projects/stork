@@ -373,10 +373,6 @@ func (rs *FSNotifyRowSource) reopen() error {
 	if err != nil {
 		return err
 	}
-	err = rs.watcher.Add(rs.lfcPath)
-	if err != nil {
-		return err
-	}
 	// Don't read the file again here, otherwise it might read the first row twice.
 	return nil
 }
@@ -644,6 +640,7 @@ func newLeaseKey(lease *keadata.Lease) leaseKey {
 // appropriate (which may be longer than a call of this function if it needs
 // to use the result to make another change to leaseUpdates).
 func (ms *RealMemfileSnooper) getSnapshotLockless() []*keadata.Lease {
+	log.Trace("getSnapshotLockless: beginning snapshot processing")
 	snapshot := make([]*keadata.Lease, 0)
 	index := map[leaseKey]int{}
 	// Set which contains integer indexes of leases that should be deleted
@@ -652,20 +649,47 @@ func (ms *RealMemfileSnooper) getSnapshotLockless() []*keadata.Lease {
 	deletedIndices := map[int]struct{}{}
 	for _, lease := range ms.leaseUpdates {
 		key := newLeaseKey(lease)
+		log.
+			WithFields(map[string]any{
+				"lease": lease,
+				"key":   key,
+			}).
+			Trace("getSnapshotLockless: inspecting lease")
 		if existsIdx, exists := index[key]; exists {
 			existingLease := snapshot[existsIdx]
+			log.WithField("existingLease", existingLease).Trace("getSnapshotLockless: matches existing lease")
 			// Delete the lease from the snapshot if it was deleted or is expired.
 			if !lease.DeletedAt.IsZero() || lease.State == keadata.LeaseStateExpiredReclaimed {
+				log.Trace("getSnapshotLockless: deleting lease because it's deleted or expired")
 				delete(index, key)
 				deletedIndices[existsIdx] = struct{}{}
 			} else if lease.CLTT >= existingLease.CLTT {
+				log.Trace("getSnapshotLockless: replacing lease because it's newer")
 				snapshot[existsIdx] = lease
+			} else {
+				log.
+					WithFields(map[string]any{
+						"state":        lease.State,
+						"deletedAt":    lease.DeletedAt,
+						"cltt":         lease.CLTT,
+						"existingCLTT": existingLease.CLTT,
+					}).
+					Trace("getSnapshotLockless: ignoring lease because CLTT is older than one already observed")
 			}
 		} else {
+			log.Trace("getSnapshotLockless: lease is new")
 			// Don't add to the snapshot if the lease is already deleted or expired.
-			if lease.DeletedAt.IsZero() || lease.State == keadata.LeaseStateExpiredReclaimed {
+			if lease.DeletedAt.IsZero() && lease.State != keadata.LeaseStateExpiredReclaimed {
+				log.Trace("getSnapshotLockless: added lease to snapshot")
 				snapshot = append(snapshot, lease)
 				index[key] = len(snapshot) - 1
+			} else {
+				log.
+					WithFields(map[string]any{
+						"deletedAt": lease.DeletedAt,
+						"state":     lease.State,
+					}).
+					Trace("getSnapshotLockless: not adding lease to snapshot because it's deleted/expired")
 			}
 		}
 	}
@@ -677,6 +701,7 @@ func (ms *RealMemfileSnooper) getSnapshotLockless() []*keadata.Lease {
 			finalSnapshot = append(finalSnapshot, lease)
 		}
 	}
+	log.WithField("finalSnapshot", finalSnapshot).Warn("WILLIAM: final snapshot")
 	return finalSnapshot
 }
 

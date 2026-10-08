@@ -1436,12 +1436,13 @@ func TestMemfileSnooperGetSnapshotRemovesExpiredLeases(t *testing.T) {
 }
 
 // mockEmitRowsWithLFCSwap writes one set of rows into the output channel, one
-// at a time, waits for a signal, and then writes the second set of rows all at
-// once into the afterLFCChannel. It signals the wait group when complete.
+// at a time, waits for a signal, writes the second set of rows all at once into
+// the afterLFCChannel, and then writes the third set of rows one at a time into
+// the output channel. It signals the wait group when complete.
 //
 // This mimics the behavior of kea-lfc, which occasionally swaps the lease file
 // for one which has been processed to remove old or duplicated rows.
-func mockEmitRowsWithLFCSwap(beforeRows, afterRows [][]string, wg *sync.WaitGroup) func() (chan []string, chan [][]string) {
+func mockEmitRowsWithLFCSwap(beforeRows, lfcRows, afterRows [][]string, wg *sync.WaitGroup) func() (chan []string, chan [][]string) {
 	return func() (chan []string, chan [][]string) {
 		channel := make(chan []string)
 		afterLFCChan := make(chan [][]string)
@@ -1449,7 +1450,10 @@ func mockEmitRowsWithLFCSwap(beforeRows, afterRows [][]string, wg *sync.WaitGrou
 			for _, row := range beforeRows {
 				channel <- row
 			}
-			afterLFCChan <- afterRows
+			afterLFCChan <- lfcRows
+			for _, row := range afterRows {
+				channel <- row
+			}
 			wg.Done()
 		}()
 		return channel, afterLFCChan
@@ -1459,11 +1463,11 @@ func mockEmitRowsWithLFCSwap(beforeRows, afterRows [][]string, wg *sync.WaitGrou
 // Create a mock RowSource which will emit the groups of rows, one at a time,
 // into the channel when started, pausing between each group until signaled via
 // the readCh. It will signal the wait group when this is all complete.
-func makeMockRowSourceWithLFCSwap(ctrl *gomock.Controller, beforeRows, afterRows [][]string) (RowSource, *sync.WaitGroup) {
+func makeMockRowSourceWithLFCSwap(ctrl *gomock.Controller, beforeRows, lfcRows, afterRows [][]string) (RowSource, *sync.WaitGroup) {
 	rowSource := NewMockRowSource(ctrl)
 	wg := sync.WaitGroup{}
 	wg.Add(1)
-	rowSource.EXPECT().Start().DoAndReturn(mockEmitRowsWithLFCSwap(beforeRows, afterRows, &wg))
+	rowSource.EXPECT().Start().DoAndReturn(mockEmitRowsWithLFCSwap(beforeRows, lfcRows, afterRows, &wg))
 	rowSource.EXPECT().Stop()
 	return rowSource, &wg
 }
@@ -1484,12 +1488,12 @@ func TestMemfileSnooperGetSnapshotExcludesDeletedLeasesAfterLFC(t *testing.T) {
 		}
 		// This test supposes that the first two rows have a CLTT before the cut-off
 		// point where LFC will no longer keep them around.
-		afterRows := [][]string{
+		lfcRows := [][]string{
 			{"192.0.2.3", "00:01:02:03:04:03", "", "180", "1784635777", "1", "0", "0", "", "0", "", "0"},
 			{"192.0.2.4", "00:01:02:03:04:04", "", "180", "1784635778", "1", "0", "0", "", "0", "", "0"},
 		}
 
-		rowSource, wg := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, afterRows)
+		rowSource, wg := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, lfcRows, [][]string{})
 
 		memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
 		require.NoError(t, err)
@@ -1511,6 +1515,51 @@ func TestMemfileSnooperGetSnapshotExcludesDeletedLeasesAfterLFC(t *testing.T) {
 		require.Len(t, postLFCSnap, 2)
 		require.Equal(t, postLFCSnap[0].IPAddress, "192.0.2.3")
 		require.Equal(t, postLFCSnap[1].IPAddress, "192.0.2.4")
+	})
+}
+
+// Verify that [MemfileSnooper.GetSnapshot] removes leases that are in the LFC
+// snapshot, but which are superseded by new data in the main leasefile.
+func TestMemfileSnooperGetSnapshotOmitsLFCLeasesSupersededByNewData(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		// Arrange
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		beforeRows := [][]string{}
+
+		lfcRows := [][]string{
+			{"192.0.2.1", "00:01:02:03:04:01", "01:02:03:01", "3", "1791493396", "1", "0", "0", "", "2", "", "0"},
+			{"192.0.2.4", "00:01:02:03:04:04", "01:02:03:04", "60", "1791493453", "1", "0", "0", "host-4.example.org", "0", "", "0"},
+		}
+		afterRows := [][]string{
+			{"192.0.2.1", "00:01:02:03:04:01", "01:02:03:01", "0", "1791493393", "1", "0", "0", "", "2", "", "0"},
+			{"192.0.2.4", "00:01:02:03:04:04", "01:02:03:04", "60", "1791493453", "1", "0", "0", "", "2", "", "0"},
+			{"192.0.2.4", "00:01:02:03:04:04", "01:02:03:04", "0", "1791493393", "1", "0", "0", "", "2", "", "0"},
+		}
+
+		rowSource, wg := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, lfcRows, afterRows)
+
+		log.SetLevel(log.TraceLevel)
+
+		memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
+		require.NoError(t, err)
+
+		// Act
+		err = memfileSnooper.Start()
+		require.NoError(t, err)
+
+		wg.Wait()
+		// Require that all of the goroutines in this bubble become blocked on
+		// channel reads, ensuring that the postLFCChan message is handled prior to
+		// taking the snapshot.
+		synctest.Wait()
+
+		postLFCSnap := memfileSnooper.GetSnapshot()
+		memfileSnooper.Stop()
+
+		// Assert
+		require.Len(t, postLFCSnap, 0)
 	})
 }
 
