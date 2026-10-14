@@ -21,6 +21,7 @@ import {
     generateUUID,
     getAuthenticationMethodLabel,
     epochToLocal,
+    leftZeroPadding,
 } from './utils'
 
 describe('utils', () => {
@@ -361,6 +362,28 @@ describe('utils', () => {
 
     it('should not parse null to datetime', () => {
         expect(datetimeToLocal(null)).toBeNull()
+    })
+
+    it('datetimeToLocal should format datetime in the local time zone', () => {
+        // The date is constructed from the local date and time parts, so the
+        // formatted value is the same in any time zone.
+        const date = new Date(2024, 0, 2, 3, 4, 5, 6)
+        expect(datetimeToLocal(date)).toBe('2024-01-02 03:04:05')
+        expect(datetimeToLocal(date, true)).toBe('2024-01-02 03:04:05.006')
+        expect(datetimeToLocal(date.getTime(), true)).toBe('2024-01-02 03:04:05.006')
+    })
+
+    it('datetimeToLocal should return value as string if it cannot be parsed to datetime', () => {
+        expect(datetimeToLocal('foo')).toBe('foo')
+        expect(datetimeToLocal('')).toBe('')
+    })
+
+    it('should pad the number with zeros', () => {
+        expect(leftZeroPadding(1)).toBe('01')
+        expect(leftZeroPadding(9)).toBe('09')
+        expect(leftZeroPadding(19)).toBe('19')
+        expect(leftZeroPadding(19, 3)).toBe('019')
+        expect(leftZeroPadding(19, 6)).toBe('000019')
     })
 
     it('should convert epoch time to local time', () => {

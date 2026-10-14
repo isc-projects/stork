@@ -1,43 +1,52 @@
-import moment from 'moment-timezone'
 import { IPv6, collapseIPv6Number } from 'ip-num'
 import { gt, lt, valid } from 'semver'
 import { AnyDaemon, Bind9Daemon, KeaDaemon, PdnsDaemon } from './backend'
 import { Severity } from './version.service'
 
 /**
- * Formats the date-like object as local date-time string.
- * @param d Date
+ * A date-like value accepted by the date-time formatting functions: a Date
+ * object, a date-time string (e.g., in the ISO 8601 format), or epoch time in
+ * milliseconds.
+ */
+export type DateTimeInput = Date | string | number
+
+/**
+ * Formats the date-like object as local date-time string in the
+ * YYYY-MM-DD HH:mm:ss format (YYYY-MM-DD HH:mm:ss.SSS with milliseconds).
+ * The browser's time zone is used.
+ * @param d Date object, date-time string, or epoch time in milliseconds
  * @param milliseconds boolean flag indicating if the milliseconds should be included in the formatted string
  * @returns formatted string on success, otherwise stringified @d
  */
-export function datetimeToLocal(d: moment.MomentInput, milliseconds = false): string | null {
+export function datetimeToLocal(d: DateTimeInput | null | undefined, milliseconds = false): string | null {
     if (d == null) {
+        // given d is either null or undefined
         return null
     }
 
-    try {
-        let tz = Intl.DateTimeFormat().resolvedOptions().timeZone
-        if (!tz) {
-            tz = moment.tz.guess()
-        }
-
-        let md = moment(d)
-
-        if (tz) {
-            md = md.tz(tz)
-            tz = ''
-        } else {
-            tz = ' UTC'
-        }
-
-        let format = 'YYYY-MM-DD HH:mm:ss'
-        if (milliseconds) {
-            format += '.SSS'
-        }
-        return md.format(format) + tz
-    } catch {
+    const date = d instanceof Date ? d : new Date(d)
+    if (isNaN(date.getTime())) {
+        // if it cannot be parsed to datetime, simply return string representation
         return d.toString()
     }
+
+    let formatted =
+        `${leftZeroPadding(date.getFullYear(), 4)}-${leftZeroPadding(date.getMonth() + 1)}-${leftZeroPadding(date.getDate())} ` +
+        `${leftZeroPadding(date.getHours())}:${leftZeroPadding(date.getMinutes())}:${leftZeroPadding(date.getSeconds())}`
+    if (milliseconds) {
+        formatted += `.${leftZeroPadding(date.getMilliseconds(), 3)}`
+    }
+
+    return formatted
+}
+
+/**
+ * Left-pads given number with zeros and returns it as string.
+ * @param value numeric value to be padded
+ * @param length a length that returned string is supposed to reach after padding; defaults to 2
+ */
+export function leftZeroPadding(value: number, length = 2): string {
+    return value.toString().padStart(length, '0')
 }
 
 /**

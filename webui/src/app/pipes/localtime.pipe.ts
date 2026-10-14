@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core'
-import { datetimeToLocal, epochToLocal } from '../utils'
+import { DateTimeInput, datetimeToLocal, epochToLocal } from '../utils'
 
 @Pipe({ name: 'localtime' })
 export class LocaltimePipe implements PipeTransform {
@@ -15,7 +15,7 @@ export class LocaltimePipe implements PipeTransform {
      * @param value Value to be formatted.
      * @returns Formatted date or stringified value.
      */
-    transform(value: moment.MomentInput, milliseconds = false) {
+    transform(value: DateTimeInput | null | undefined, milliseconds = false) {
         // If this is an integer we guess that it is an epoch time.
         if (typeof value === 'number') {
             return epochToLocal(value, milliseconds)
