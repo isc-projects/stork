@@ -22,8 +22,8 @@ To report a possible software vulnerability, please follow the instructions on [
 We prefer that you [open a confidential issue in ISC's GitLab instance](https://gitlab.isc.org/isc-projects/stork/-/issues/new?issue[confidential]=true&issuable_template=Bug) (not GitHub). The GitLab issue creates a record,
 is visible to all ISC engineers, and provides a shared communication channel with the reporter.
 
-If it is not possible to create a GitLab issue, then send e-mail (encrypted if possible) to stork-security@isc.org. Do not
-report any serious issues on the Stork project on GitHub, that is a mirror site and is not regularly monitored.
+If it is not possible to create a GitLab issue, then send e-mail (encrypted if possible) to security-officer@isc.org.
+Do not report any serious issues on the Stork project on GitHub, that is a mirror site and is not regularly monitored.
 
 Please do not discuss undisclosed security vulnerabilities on any public mailing list. ISC has a long history of
 handling reported vulnerabilities promptly and effectively and we respect and acknowledge responsible reporters.
