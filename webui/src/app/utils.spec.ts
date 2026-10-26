@@ -24,14 +24,17 @@ import {
 } from './utils'
 
 describe('utils', () => {
-    beforeEach(() => TestBed.configureTestingModule({}))
-    afterEach(() => {
-        let baseElement = document.querySelector('head base') as HTMLBaseElement
-        if (baseElement == null) {
-            baseElement = document.createElement('base')
-            document.head.appendChild(baseElement)
-        }
+    let baseElement: HTMLBaseElement
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({})
+        baseElement = document.createElement('base')
         baseElement.href = '/'
+        document.head.appendChild(baseElement)
+    })
+
+    afterEach(() => {
+        baseElement.remove()
     })
 
     it('clamps should return return proper number', () => {
