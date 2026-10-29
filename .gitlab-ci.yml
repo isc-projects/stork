@@ -1020,6 +1020,7 @@ system_test:
     USE_SYSTEM_NODEJS: "true"
     # It must be an alias of the docker:dind service.
     DEFAULT_MAPPED_ADDRESS: "docker"
+    GIT_SUBMODULE_STRATEGY: normal
   before_script:
     # 1.First check if CI_COMMIT_REF_NAME exists in stork-tests repository:
     # - for push pipeline it should be equal to "master" or "stork_vX_Y"
@@ -1066,6 +1067,7 @@ system_test_old_stables:
     BIND9_VERSION: old-stable
     KEA_VERSION: old-stable
     ONLY_KEA_TESTS: "true"
+    GIT_SUBMODULE_STRATEGY: none
   script:
     - rake systemtest:build
     - rake systemtest
@@ -1076,6 +1078,7 @@ system_test_latest_devs:
     BIND9_VERSION: latest-dev
     KEA_VERSION: latest-dev
     ONLY_KEA_TESTS: "true"
+    GIT_SUBMODULE_STRATEGY: none
   script:
     - rake systemtest:build
     - rake systemtest
