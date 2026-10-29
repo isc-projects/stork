@@ -172,6 +172,24 @@ Changelog
 
 Below is the list of changes of CI images for particular tags.
 
+**Tag: 23**
+
+    - ``ci-base``:
+
+        Introduced in the #2779 ticket. Upgrades Golang to 1.26.10.
+
+    - ``pkgs-alpine``:
+
+        Introduced in the #2779 ticket. Upgrades Golang to 1.26.10.
+
+    - ``pkgs-debian-old-glibc``:
+
+        Introduced in the #2779 ticket. Upgrades Golang to 1.26.10.
+
+    - ``pkgs-redhat-ubi``:
+
+        Introduced in the #2779 ticket. Upgrades Golang to 1.26.10.
+
 **Tag: 22**
 
     - ``ci-base``:
