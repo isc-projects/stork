@@ -12,3 +12,5 @@ gem "danger-commit_lint"
 
 # Dependencies of danger:
 gem "json"
+# danger 9.6.1 references Git::Base, which was removed in git 6.0.
+gem "git", "~> 5.7"

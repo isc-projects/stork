@@ -59,10 +59,9 @@ GEM
       faraday (>= 0.8)
     faraday-net_http (3.5.0)
       net-http (~> 0.5)
-    git (6.0.0)
-      activesupport (>= 7.0.9)
-      addressable (~> 2.9)
-      logger (~> 1.6)
+    git (5.7.1)
+      activesupport (>= 5.0)
+      addressable (~> 2.8)
       process_executer (~> 4.1)
       rchardet (~> 1.9)
     gitlab (6.1.0)
@@ -129,6 +128,7 @@ DEPENDENCIES
   danger
   danger-commit_lint
   danger-gitlab
+  git (~> 5.7)
   json
 
 BUNDLED WITH
