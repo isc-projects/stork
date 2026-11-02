@@ -2,6 +2,17 @@ module isc.org/stork
 
 go 1.26.11
 
+// It disables the multipath TCP support in the Go runtime to prevent users
+// against CVE-2026-98432 - RCE attack via multipath TCP. See the #2787
+// ticket in the Stork repository and Go mailing list:
+// https://groups.google.com/g/golang-announce/c/PCoQcdxoScw for more details.
+//
+// This is a temporary workaround until the operating system vendors release
+// patches to mitigate the issue and users install those patches. In the
+// future, when this attack vector is no longer relevant, this line can be
+// removed.
+godebug multipathtcp=0
+
 require (
 	github.com/Showmax/go-fqdn v1.0.0
 	github.com/alecthomas/participle/v2 v2.1.4
