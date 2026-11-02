@@ -16,7 +16,7 @@ const config = {
     },
 
     webpackFinal: async (webpackConfig) => {
-        // "@angular-devkit/build-angular" 21.2.28 updated webpack to 5.112.0, which started to cause
+        // Webpack, that is @angular-devkit/build-angular dependency, was updated to 5.112.0, which started to cause
         // "SB_BUILDER-WEBPACK5_0003 (WebpackCompilationError)" / "Conflict: Multiple assets emit
         // different content to the same filename *.js.map" errors when running Storybook.
         // Angular's webpack config sets devtool: false and adds its own SourceMapDevToolPlugin,
