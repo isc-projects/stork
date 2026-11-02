@@ -10,7 +10,13 @@ import { PdnsDaemonControlsComponent } from '../pdns-daemon-controls/pdns-daemon
     selector: 'app-pdns-daemon',
     templateUrl: './pdns-daemon.component.html',
     styleUrl: './pdns-daemon.component.sass',
-    imports: [PlaceholderPipe, DurationPipe, EventsPanelComponent, AccessPointsComponent, PdnsDaemonControlsComponent],
+    imports: [
+        PlaceholderPipe,
+        DurationPipe,
+        EventsPanelComponent,
+        AccessPointsComponent,
+        PdnsDaemonControlsComponent,
+    ],
 })
 export class PdnsDaemonComponent {
     /**

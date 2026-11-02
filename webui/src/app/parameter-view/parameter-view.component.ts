@@ -58,7 +58,10 @@ export class ParameterViewComponent {
     isParameterBasicType = computed(() => !this.isParameterObject() && !this.isParameterArray())
 
     /**
-     * Casts the parameter to any.
+     * Casts the parameter to a basic scalar type for the template.
+     *
+     * Used only when {@link isParameterBasicType} is true; the cast mirrors
+     * {@link parameterAsRecord} / {@link parameterAsArray} for the other branches.
      */
-    parameterAsAny = computed(() => this.parameter())
+    parameterAsAny = computed(() => this.parameter() as string | number | boolean | null)
 }

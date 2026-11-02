@@ -6,13 +6,14 @@ export class PlaceholderPipe implements PipeTransform {
      * Returns a placeholder if the provided string or array is empty or unspecified
      * (null or undefined).
      *
-     * @param value a value.
+     * @param value a value. Numbers and booleans are stringified; nullish and empty
+     *     string/array values produce a placeholder.
      * @param unspecified a placeholder output when the value is null.
      * @param empty a placeholder output when the value is empty.
      * @returns A placeholder or a converted value to string.
      */
     transform(
-        value: string | any[] | null,
+        value: string | number | boolean | any[] | null | undefined,
         unspecified: string = '(not specified)',
         empty: string = '(empty)'
     ): string {
