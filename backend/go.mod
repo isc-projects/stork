@@ -7,6 +7,13 @@ go 1.26.11
 // ticket in the Stork repository and Go mailing list:
 // https://groups.google.com/g/golang-announce/c/PCoQcdxoScw for more details.
 //
+// It is not a Stork or Golang vulnerability but rather a Linux kernel
+// vulnerability. The proper, recommended, and only reliable way to fix it is
+// to update the operating system. However, the Stork server may be exposed to
+// the Internet, and it is allowed to establish connections to machines with
+// Kea and BIND 9 installed that should be treated as critical infrastructure.
+// So, any RCE on the Stork server machine may affect DHCP and DNS servers.
+//
 // This is a temporary workaround until the operating system vendors release
 // patches to mitigate the issue and users install those patches. In the
 // future, when this attack vector is no longer relevant, this line can be
