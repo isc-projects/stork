@@ -1,4 +1,4 @@
-FROM golang:1.26.8-alpine3.23
+FROM golang:1.26.10-alpine3.23
 
 RUN apk add --no-cache \
     ruby-rake~13 \
@@ -6,7 +6,7 @@ RUN apk add --no-cache \
     ruby-dev~3.4 \
     openjdk17-jre-headless~17 \
     python3~3.12 \
-    nodejs~24.18 \
+    nodejs~24.22 \
     npm~11.11 \
     protoc~31.1 \
     make~4.4 \

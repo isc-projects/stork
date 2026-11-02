@@ -145,6 +145,12 @@ Changelog
 
 Below is the list of changes of CI images for particular tags.
 
+**Tag: 23**
+
+    - ``pkgs-alpine``:
+
+        Introduced in the #2779 ticket, used in the #2780 ticket. Upgrades Golang to 1.26.10.
+
 **Tag: 21**
 
     - ``pkgs-alpine``:
