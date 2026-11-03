@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -922,9 +923,11 @@ func TestGetRootCertificatesForMissingOrInvalidFiles(t *testing.T) {
 	getRootCertificates := createGetRootCertificatesHandler(certStore)
 	_, err := getRootCertificates(params)
 	require.ErrorContains(t, err, "could not read the root CA")
-	require.ErrorContains(t, err, fmt.Sprintf("open %s: no such file or directory", certPaths.caPath))
+	require.ErrorContains(t, err, fmt.Sprintf("file '%s' in unavailable: file does not exist", certPaths.caPath))
 
 	// store bad cert
+	err = os.MkdirAll(filepath.Join(sb.BasePath, "certs"), 0o700)
+	require.NoError(t, err)
 	err = os.WriteFile(certPaths.caPath, []byte("CACertPEM"), 0o600)
 	require.NoError(t, err)
 	_, err = getRootCertificates(params)
@@ -963,9 +966,11 @@ func TestGetIdentityCertificatesForServerForMissingOrInvalid(t *testing.T) {
 	getIdentityCertificatesForServer := createGetIdentityCertificatesForServerHandler(certStore)
 	_, err := getIdentityCertificatesForServer(info)
 	require.ErrorContains(t, err, "could not read the private key")
-	require.ErrorContains(t, err, fmt.Sprintf("open %s: no such file or directory", paths.keyPath))
+	require.ErrorContains(t, err, fmt.Sprintf("file '%s' in unavailable: file does not exist", paths.keyPath))
 
 	// Store bad content to files.
+	err = os.MkdirAll(filepath.Join(sb.BasePath, "certs"), 0o700)
+	require.NoError(t, err)
 	err = os.WriteFile(paths.keyPath, []byte("KeyPEMFile"), 0o600)
 	require.NoError(t, err)
 	err = os.WriteFile(paths.certPath, []byte("CertPEMFile"), 0o600)
