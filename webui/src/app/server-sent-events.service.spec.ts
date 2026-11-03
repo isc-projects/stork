@@ -1,13 +1,19 @@
 import { TestBed } from '@angular/core/testing'
 
 import { ServerSentEventsService } from './server-sent-events.service'
+import { AuthService } from './auth.service'
+import { MessageService } from '@openng/optimus-ui/api'
 
 describe('ServerSentEventsService', () => {
     let service: ServerSentEventsService
+    let authService: AuthService
 
     beforeEach(() => {
-        TestBed.configureTestingModule({})
+        TestBed.configureTestingModule({
+            providers: [MessageService],
+        })
         service = TestBed.inject(ServerSentEventsService)
+        authService = TestBed.inject(AuthService)
     })
 
     it('should be created', () => {
@@ -161,5 +167,11 @@ describe('ServerSentEventsService', () => {
             })
         ).toBeTruthy()
         expect(service.addEventListeners).toHaveBeenCalledTimes(6)
+    })
+
+    it('should disconnect when the user is logged out', () => {
+        spyOn(service, 'closeEventSource')
+        authService.destroyAuthenticatedUser()
+        expect(service.closeEventSource).toHaveBeenCalledTimes(1)
     })
 })

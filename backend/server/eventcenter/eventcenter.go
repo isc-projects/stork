@@ -19,7 +19,8 @@ type EventCenter interface {
 	AddErrorEvent(text string, objects ...interface{})
 	AddEvent(event *dbmodel.Event)
 	Shutdown()
-	ServeHTTP(w http.ResponseWriter, req *http.Request)
+	ServeHTTP(w http.ResponseWriter, req *http.Request, token string)
+	Disconnect(token string)
 }
 
 // EventCenter. It has channel for receiving events
@@ -178,8 +179,13 @@ func (ec *eventCenter) mainLoop() {
 }
 
 // Forward SSE requests to SSE Broker.
-func (ec *eventCenter) ServeHTTP(w http.ResponseWriter, req *http.Request) {
-	ec.sseBroker.ServeHTTP(w, req)
+func (ec *eventCenter) ServeHTTP(w http.ResponseWriter, req *http.Request, token string) {
+	ec.sseBroker.ServeHTTP(w, req, token)
+}
+
+// Disconnect a session from the event center.
+func (ec *eventCenter) Disconnect(token string) {
+	ec.sseBroker.disconnectSubscriber(token)
 }
 
 // Prepare a tag describing a daemon.

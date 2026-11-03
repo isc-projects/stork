@@ -9,7 +9,9 @@ import (
 
 // Helper struct to mock EventCenter behavior.
 type FakeEventCenter struct {
-	Events []*dbmodel.Event
+	Events       []*dbmodel.Event
+	Token        string
+	Disconnected bool
 }
 
 // Creates and aggregates an info event.
@@ -36,6 +38,12 @@ func (fec *FakeEventCenter) AddEvent(event *dbmodel.Event) {
 func (fec *FakeEventCenter) Shutdown() {
 }
 
-// Do nothing.
-func (fec *FakeEventCenter) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+// Remember the last request token.
+func (fec *FakeEventCenter) ServeHTTP(w http.ResponseWriter, req *http.Request, token string) {
+	fec.Token = token
+}
+
+// Mark the event center subscriber as disconnected.
+func (fec *FakeEventCenter) Disconnect(token string) {
+	fec.Disconnected = true
 }

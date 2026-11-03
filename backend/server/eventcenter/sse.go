@@ -31,8 +31,9 @@ func NewSSEBroker(db *dbops.PgDB) *SSEBroker {
 }
 
 // Server SSE request for new session.
-func (sb *SSEBroker) ServeHTTP(w http.ResponseWriter, req *http.Request) {
-	s := newSubscriber(req.URL, req.RemoteAddr)
+func (sb *SSEBroker) ServeHTTP(w http.ResponseWriter, req *http.Request, token string) {
+	s := newSubscriber(req.URL, req.RemoteAddr, token)
+	defer s.cancel()
 
 	if err := s.applyFiltersFromQuery(sb.db); err != nil {
 		log.WithError(err).Error("Failed to accept new SSE connection because query parameters are invalid")
@@ -59,10 +60,22 @@ func (sb *SSEBroker) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	sb.subscribers[ch] = s
 	sb.subscribersMutex.Unlock()
 
+	defer func() {
+		// Make sure the subscriber's channel is removed after the subscriber
+		// is disconnected.
+		s.cancel()
+		sb.subscribersMutex.Lock()
+		delete(sb.subscribers, ch)
+		sb.subscribersMutex.Unlock()
+	}()
+
 	// and now listen for events dispatched to this subscriber
 	for {
 		select {
-		case event := <-ch:
+		case event, ok := <-ch:
+			if !ok {
+				return
+			}
 			eventModel := models.Event{
 				ID:        event.ID,
 				CreatedAt: strfmt.DateTime(event.CreatedAt),
@@ -78,7 +91,7 @@ func (sb *SSEBroker) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 
 			// send received event to subscriber and flush the connection
 			log.WithFields(log.Fields{
-				"subscriber": s,
+				"subscriber": s.subscriberAddress,
 				"event":      event.Text,
 			}).Info("Sending an event to the subscriber")
 			for _, message := range event.SSEStreams {
@@ -95,14 +108,17 @@ func (sb *SSEBroker) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			}
 		case <-s.done:
 			// The server is shutting down.
-			log.Printf("Shutting down connection from %p", s)
+			log.WithFields(log.Fields{
+				"subscriber": s.subscriberAddress,
+			}).Info("Disconnecting SSE stream subscriber due to server shutdown")
 			return
 		case <-req.Context().Done():
 			// connection is closed so unsubscribe subscriber
-			log.Printf("Connection with %p closed", s)
-			sb.subscribersMutex.Lock()
-			delete(sb.subscribers, ch)
-			sb.subscribersMutex.Unlock()
+			log.WithFields(log.Fields{
+				"subscriber": s.subscriberAddress,
+			}).Info("Connection closed by SSE stream subscriber")
+			return
+		case <-s.ctx.Done():
 			return
 		}
 	}
@@ -113,11 +129,15 @@ func (sb *SSEBroker) dispatchEvent(event *dbmodel.Event) {
 	sb.subscribersMutex.RLock()
 	defer sb.subscribersMutex.RUnlock()
 
-	for ch := range sb.subscribers {
+	for ch, s := range sb.subscribers {
 		streams := sb.subscribers[ch].findMatchingEventStreams(event)
 		if len(streams) > 0 {
 			event.SSEStreams = streams
-			ch <- *event
+			select {
+			// Skip the subscriber if it is gone already.
+			case ch <- *event:
+			case <-s.ctx.Done():
+			}
 		}
 	}
 }
@@ -141,4 +161,27 @@ func (sb *SSEBroker) getSubscribersCount() int {
 	sb.subscribersMutex.RLock()
 	defer sb.subscribersMutex.RUnlock()
 	return len(sb.subscribers)
+}
+
+// Closes the subscriber's connection. It uses the token to identify
+// the subscriber. If such subscriber does not exist, it does nothing.
+func (sb *SSEBroker) disconnectSubscriber(token string) {
+	sb.subscribersMutex.RLock()
+	var subscribersToDisconnect []chan dbmodel.Event
+	for ch := range sb.subscribers {
+		if sb.subscribers[ch].token == token {
+			log.WithFields(log.Fields{
+				"subscriber": sb.subscribers[ch].subscriberAddress,
+			}).Info("Disconnecting SSE stream subscriber due to logout")
+			sb.subscribers[ch].cancel()
+			subscribersToDisconnect = append(subscribersToDisconnect, ch)
+		}
+	}
+	sb.subscribersMutex.RUnlock()
+
+	sb.subscribersMutex.Lock()
+	defer sb.subscribersMutex.Unlock()
+	for _, ch := range subscribersToDisconnect {
+		delete(sb.subscribers, ch)
+	}
 }

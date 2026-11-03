@@ -1,6 +1,7 @@
-import { Injectable } from '@angular/core'
+import { inject, Injectable } from '@angular/core'
 import { Observable, Subject } from 'rxjs'
 import { Event } from './backend'
+import { AuthService } from './auth.service'
 
 /**
  * Known event streams returned by the server.
@@ -57,6 +58,11 @@ export interface SSEEvent {
 })
 export class ServerSentEventsService {
     /**
+     * AuthService for checking if the user is logged in.
+     */
+    private auth = inject(AuthService)
+
+    /**
      * SSE connection error counter.
      *
      * It is reset upon successful reception of an event and increased on
@@ -94,6 +100,13 @@ export class ServerSentEventsService {
     private subscriptions: Map<EventStream, SSEFilter> = new Map()
 
     /**
+     * SSE reconnection timer.
+     *
+     * It is cancelled when the user is logged out.
+     */
+    reconnectTimer: ReturnType<typeof setTimeout> | null = null
+
+    /**
      * Constructor.
      *
      * Creates an observable for the components to subscribe.
@@ -101,6 +114,16 @@ export class ServerSentEventsService {
     constructor() {
         this.receivedEventsSubject = new Subject()
         this.events$ = this.receivedEventsSubject.asObservable()
+        this.auth.currentUser$.subscribe((user) => {
+            if (!user) {
+                if (this.reconnectTimer) {
+                    clearTimeout(this.reconnectTimer)
+                    this.reconnectTimer = null
+                }
+                this.closeEventSource()
+                this.subscriptions.clear()
+            }
+        })
     }
 
     /**
@@ -227,7 +250,7 @@ export class ServerSentEventsService {
                 // Schedule reconnection. We don't want to re-connect right away
                 // to avoid the re-connection storm in case of some persistent
                 // problem.
-                setTimeout(
+                this.reconnectTimer = setTimeout(
                     () => {
                         this.reopenSSEConnection()
                     },

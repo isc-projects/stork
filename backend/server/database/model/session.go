@@ -72,10 +72,13 @@ func GetAllSessions(dbi pg.DBI) ([]*Session, error) {
 	return sessions, errors.Wrap(err, "problem getting all sessions")
 }
 
-// Removes all expired sessions from the database.
-func DeleteAllExpiredSessions(dbi pg.DBI) error {
+// Removes all expired sessions from the database. It returns the tokens of
+// the deleted sessions.
+func DeleteAllExpiredSessions(dbi pg.DBI) ([]string, error) {
+	var tokens []string
 	_, err := dbi.Model((*Session)(nil)).
+		Returning("token").
 		Where("expiry < current_timestamp").
-		Delete()
-	return errors.Wrap(err, "problem removing all expired sessions")
+		Delete(&tokens)
+	return tokens, errors.Wrap(err, "problem removing all expired sessions")
 }

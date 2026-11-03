@@ -1,6 +1,7 @@
 package eventcenter
 
 import (
+	"context"
 	"net/url"
 	"strconv"
 
@@ -32,6 +33,9 @@ type Subscriber struct {
 	useFilter         bool
 	filters           subscriberFilters
 	done              chan struct{}
+	token             string
+	ctx               context.Context
+	cancel            context.CancelFunc
 }
 
 // Attempts to retrieve a named parameter from the subscriber's query
@@ -63,13 +67,15 @@ func (sf subscriberFilters) isInFilter(event *dbmodel.Event) bool {
 }
 
 // Creates a new instance of the subscriber using URL. It doesn't populate filters.
-func newSubscriber(serverURL *url.URL, subscriberAddress string) *Subscriber {
+func newSubscriber(serverURL *url.URL, subscriberAddress string, token string) *Subscriber {
 	subscriber := &Subscriber{
 		serverURL:         serverURL,
 		useFilter:         false,
+		token:             token,
 		subscriberAddress: subscriberAddress,
 		done:              make(chan struct{}),
 	}
+	subscriber.ctx, subscriber.cancel = context.WithCancel(context.Background())
 	return subscriber
 }
 

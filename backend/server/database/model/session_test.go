@@ -255,9 +255,14 @@ func TestDeleteAllExpiredSessions(t *testing.T) {
 	_ = AddOrUpdateSession(db, &Session{Token: "boz", Data: []byte("boz"), Expiry: time.Time{}})
 
 	// Act
-	err := DeleteAllExpiredSessions(db)
+	tokens, err := DeleteAllExpiredSessions(db)
 
 	// Assert
+	require.Len(t, tokens, 2)
+	sort.Strings(tokens)
+	require.Equal(t, "baz", tokens[0])
+	require.Equal(t, "boz", tokens[1])
+
 	require.NoError(t, err)
 	sessions, _ := GetAllSessions(db)
 	require.Len(t, sessions, 2)
