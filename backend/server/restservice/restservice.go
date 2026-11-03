@@ -231,7 +231,11 @@ func NewRestAPI(args ...interface{}) (*RestAPI, error) {
 	}
 
 	// Instantiate the session manager.
-	sm, err := dbsession.NewSessionMgr(api.DB)
+	sm, err := dbsession.NewSessionMgr(api.DB, func(token string) {
+		if api.EventCenter != nil {
+			api.EventCenter.Disconnect(token)
+		}
+	})
 	if err != nil {
 		return nil, pkgerrors.Wrap(err, "unable to establish connection to the session database")
 	}
@@ -484,8 +488,8 @@ func (r *RestAPI) Serve() (err error) {
 		EventsAPI:       r,
 		DNSAPI:          r,
 		Logger:          log.Infof,
-		InnerMiddleware: r.InnerMiddleware,
-		Authorizer:      r.Authorizer,
+		InnerMiddleware: r.innerMiddleware,
+		Authorizer:      r.authorizer,
 		AuthToken: func(token string) (interface{}, error) {
 			// In normal circumstances we'd need to return some
 			// user information here, but the authentication is

@@ -1,6 +1,7 @@
 package dbsession
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -15,7 +16,7 @@ func TestStoreFind(t *testing.T) {
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	store := NewStore(db)
+	store := NewStore(db, nil)
 
 	_ = dbmodel.AddOrUpdateSession(db, &dbmodel.Session{
 		Token: "foo", Data: []byte("foo"), Expiry: time.Now().Add(time.Hour),
@@ -61,7 +62,7 @@ func TestStoreCommitAdd(t *testing.T) {
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	store := NewStore(db)
+	store := NewStore(db, nil)
 
 	// Act
 	err := store.Commit("foo", []byte("foo"), time.Now().Add(time.Hour))
@@ -86,7 +87,7 @@ func TestStoreCommitUpdate(t *testing.T) {
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	store := NewStore(db)
+	store := NewStore(db, nil)
 
 	_ = dbmodel.AddOrUpdateSession(db, &dbmodel.Session{
 		Token: "foo", Data: []byte("foo"), Expiry: time.Now().Add(time.Hour),
@@ -107,7 +108,7 @@ func TestStoreDelete(t *testing.T) {
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	store := NewStore(db)
+	store := NewStore(db, nil)
 
 	_ = dbmodel.AddOrUpdateSession(db, &dbmodel.Session{
 		Token: "foo", Data: []byte("foo"), Expiry: time.Now().Add(time.Hour),
@@ -126,13 +127,43 @@ func TestStoreDelete(t *testing.T) {
 	require.Equal(t, "bar", sessions[0].Token)
 }
 
+// Test that the end session callback is invoked when a session is deleted.
+func TestStoreDeleteWithEndSessionCallback(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	var capturedToken string
+	endSessionCallback := func(token string) {
+		capturedToken = token
+	}
+	store := NewStore(db, endSessionCallback)
+
+	_ = dbmodel.AddOrUpdateSession(db, &dbmodel.Session{
+		Token: "foo", Data: []byte("foo"), Expiry: time.Now().Add(time.Hour),
+	})
+	_ = dbmodel.AddOrUpdateSession(db, &dbmodel.Session{
+		Token: "bar", Data: []byte("bar"), Expiry: time.Time{},
+	})
+
+	// Act
+	err := store.Delete("foo")
+
+	// Assert
+	require.NoError(t, err)
+	sessions, _ := dbmodel.GetAllSessions(db)
+	require.Len(t, sessions, 1)
+	require.Equal(t, "bar", sessions[0].Token)
+	require.Equal(t, "foo", capturedToken)
+}
+
 // Test that all active sessions are returned correctly.
 func TestStoreAll(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	store := NewStore(db)
+	store := NewStore(db, nil)
 
 	_ = dbmodel.AddOrUpdateSession(db, &dbmodel.Session{
 		Token: "foo", Data: []byte("foo"), Expiry: time.Now().Add(time.Hour),
@@ -168,7 +199,7 @@ func TestStoreCleanup(t *testing.T) {
 	})
 
 	// Act & Assert
-	store := NewStoreWithCleanupInterval(db, 100*time.Millisecond)
+	store := NewStoreWithCleanupInterval(db, 100*time.Millisecond, nil)
 
 	require.Eventually(t, func() bool {
 		sessions, _ := dbmodel.GetAllSessions(db)
@@ -181,13 +212,56 @@ func TestStoreCleanup(t *testing.T) {
 	require.NotNil(t, store)
 }
 
+// Test that the end session callback is invoked when the cleanup
+// is performed.
+func TestStoreCleanupWithEndSessionCallback(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	_ = dbmodel.AddOrUpdateSession(db, &dbmodel.Session{
+		Token: "foo", Data: []byte("foo"), Expiry: time.Now().Add(time.Hour),
+	})
+	_ = dbmodel.AddOrUpdateSession(db, &dbmodel.Session{
+		Token: "bar", Data: []byte("bar"), Expiry: time.Time{},
+	})
+
+	var (
+		capturedToken string
+		mutex         sync.RWMutex
+	)
+	endSessionCallback := func(token string) {
+		mutex.Lock()
+		defer mutex.Unlock()
+		capturedToken = token
+	}
+
+	// Act & Assert
+	store := NewStoreWithCleanupInterval(db, 100*time.Millisecond, endSessionCallback)
+	defer store.StopCleanup()
+
+	require.Eventually(t, func() bool {
+		sessions, _ := dbmodel.GetAllSessions(db)
+		return len(sessions) == 1
+	}, 1*time.Second, 100*time.Millisecond)
+
+	sessions, _ := dbmodel.GetAllSessions(db)
+	require.Len(t, sessions, 1)
+	require.Equal(t, "foo", sessions[0].Token)
+	require.NotNil(t, store)
+
+	mutex.RLock()
+	defer mutex.RUnlock()
+	require.Equal(t, "bar", capturedToken)
+}
+
 // Test that the store cleanup goroutine can be stopped.
 func TestStoreCleanupStop(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	store := NewStoreWithCleanupInterval(db, 50*time.Millisecond)
+	store := NewStoreWithCleanupInterval(db, 50*time.Millisecond, nil)
 
 	// Act
 	store.StopCleanup()

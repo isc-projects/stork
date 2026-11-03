@@ -18,7 +18,7 @@ func TestNewSubscriber(t *testing.T) {
 	url, err := url.Parse("http://example.org/sse?stream=message")
 	require.NoError(t, err)
 
-	subscriber := newSubscriber(url, "localhost:8080")
+	subscriber := newSubscriber(url, "localhost:8080", "test-token")
 	require.NotNil(t, subscriber)
 
 	// Make sure the done channel is created.
@@ -31,6 +31,7 @@ func TestNewSubscriber(t *testing.T) {
 	require.Zero(t, subscriber.filters.SubnetID)
 	require.Zero(t, subscriber.filters.DaemonID)
 	require.Zero(t, subscriber.filters.UserID)
+	require.Equal(t, "test-token", subscriber.token)
 }
 
 // Test that filters are set when present in the URL.
@@ -50,7 +51,7 @@ func TestSetFilterValues(t *testing.T) {
 	))
 	require.NoError(t, err)
 
-	subscriber := newSubscriber(url, "localhost:8080")
+	subscriber := newSubscriber(url, "localhost:8080", "test-token")
 	require.NotNil(t, subscriber)
 
 	// Apply the filters from the query.
@@ -84,7 +85,7 @@ func TestAcceptEventsSingleFilter(t *testing.T) {
 			url, err := url.Parse(rawURL)
 			require.NoError(t, err)
 
-			subscriber := newSubscriber(url, "localhost:8080")
+			subscriber := newSubscriber(url, "localhost:8080", "test-token")
 			require.NotNil(t, subscriber)
 
 			err = subscriber.applyFiltersFromQuery(db)
@@ -134,7 +135,7 @@ func TestAcceptEventsMultipleFilters(t *testing.T) {
 	))
 	require.NoError(t, err)
 
-	subscriber := newSubscriber(url, "localhost:8080")
+	subscriber := newSubscriber(url, "localhost:8080", "test-token")
 	require.NotNil(t, subscriber)
 
 	err = subscriber.applyFiltersFromQuery(db)
@@ -208,7 +209,7 @@ func TestIndirectRelationsDaemonName(t *testing.T) {
 	url, err := url.Parse("http://example.org/sse?stream=message&machineId=1&daemonName=dhcp4&level=1")
 	require.NoError(t, err)
 
-	subscriber := newSubscriber(url, "localhost:8080")
+	subscriber := newSubscriber(url, "localhost:8080", "test-token")
 	require.NotNil(t, subscriber)
 
 	err = subscriber.applyFiltersFromQuery(db)
@@ -238,7 +239,7 @@ func TestIndirectRelationsWrongParams(t *testing.T) {
 		url, err := url.Parse("http://example.org/sse?stream=message&daemonName=dhcp4")
 		require.NoError(t, err)
 
-		subscriber := newSubscriber(url, "localhost:8080")
+		subscriber := newSubscriber(url, "localhost:8080", "test-token")
 		require.NotNil(t, subscriber)
 
 		err = subscriber.applyFiltersFromQuery(db)
@@ -250,7 +251,7 @@ func TestIndirectRelationsWrongParams(t *testing.T) {
 		url, err := url.Parse("http://example.org/sse?stream=message&daemonName=dhcp4")
 		require.NoError(t, err)
 
-		subscriber := newSubscriber(url, "localhost:8080")
+		subscriber := newSubscriber(url, "localhost:8080", "test-token")
 		require.NotNil(t, subscriber)
 
 		err = subscriber.applyFiltersFromQuery(db)
@@ -264,7 +265,7 @@ func TestIndirectRelationsWrongParams(t *testing.T) {
 		url, err := url.Parse(rawURL)
 		require.NoError(t, err)
 
-		subscriber := newSubscriber(url, "localhost:8080")
+		subscriber := newSubscriber(url, "localhost:8080", "test-token")
 		require.NotNil(t, subscriber)
 
 		err = subscriber.applyFiltersFromQuery(db)

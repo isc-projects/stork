@@ -21,19 +21,21 @@ export class AuthInterceptor implements HttpInterceptor {
         // but the browser still remembers it in the local storage. The 403 may
         // also be returned for the authorized user but not having access to the
         // particular view. Therefore, we need to look into the error message
-        // field. The 'user unauthorized' means that the user is not logged in.
-        if (err.status === 401 || getErrorMessage(err) === 'user unauthorized') {
-            // User is apparently not logged in as it got Unauthorized error.
-            // Remove the currently authenticated user context and redirect
-            // the user to the login page.
+        // field. The 'user is not logged in' indicates that the session has
+        // expired.
+        const message = getErrorMessage(err)
+        if (err.status === 401 || message === 'user is not logged in') {
+            // User is apparently no longer logged in. Remove the currently
+            // authenticated user context and redirect the user to the login
+            // page.
             this.auth.destroyAuthenticatedUser()
             this.router.navigateByUrl('/login')
-        } else if (err.status === 403) {
+        } else if (err.status === 403 || message === 'user unauthorized') {
             // User has no access to the given view. Let's redirect the
             // user to the error page.
             this.router.navigateByUrl('/forbidden', { skipLocationChange: true })
         }
-        return throwError(err)
+        return throwError(() => err)
     }
 
     /**

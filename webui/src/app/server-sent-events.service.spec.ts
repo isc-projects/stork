@@ -1,13 +1,27 @@
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
+import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
+import { provideRouter } from '@angular/router'
+import { MessageService } from 'primeng/api'
 
+import { AuthService } from './auth.service'
 import { ServerSentEventsService } from './server-sent-events.service'
 
 describe('ServerSentEventsService', () => {
     let service: ServerSentEventsService
+    let authService: AuthService
 
     beforeEach(() => {
-        TestBed.configureTestingModule({})
+        TestBed.configureTestingModule({
+            providers: [
+                MessageService,
+                provideRouter([]),
+                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClientTesting(),
+            ],
+        })
         service = TestBed.inject(ServerSentEventsService)
+        authService = TestBed.inject(AuthService)
     })
 
     it('should be created', () => {
@@ -161,5 +175,11 @@ describe('ServerSentEventsService', () => {
             })
         ).toBeTruthy()
         expect(service.addEventListeners).toHaveBeenCalledTimes(6)
+    })
+
+    it('should disconnect when the user is logged out', () => {
+        spyOn(service, 'closeEventSource')
+        authService.destroyAuthenticatedUser()
+        expect(service.closeEventSource).toHaveBeenCalledTimes(1)
     })
 })

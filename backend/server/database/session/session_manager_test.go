@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	dbmodel "isc.org/stork/server/database/model"
@@ -29,7 +31,7 @@ func TestMiddlewareNewSession(t *testing.T) {
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	mgr, err := NewSessionMgr(db)
+	mgr, err := NewSessionMgr(db, nil)
 	require.NoError(t, err)
 	defer mgr.Close()
 
@@ -104,7 +106,7 @@ func TestLoad(t *testing.T) {
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	mgr, err := NewSessionMgr(db)
+	mgr, err := NewSessionMgr(db, nil)
 	require.NoError(t, err)
 	defer mgr.Close()
 
@@ -120,7 +122,7 @@ func TestLogOutUser(t *testing.T) {
 	defer teardown()
 
 	// Create session manager.
-	mgr, err := NewSessionMgr(db)
+	mgr, err := NewSessionMgr(db, nil)
 	require.NoError(t, err)
 	defer mgr.Close()
 
@@ -218,13 +220,139 @@ func TestLogOutUser(t *testing.T) {
 	require.False(t, logged)
 }
 
+// Test user logout case when the session manager was created with the
+// callback function invoked when user session ends.
+func TestLogOutUserWithEndSessionCallback(t *testing.T) {
+	// Reset database schema.
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	// The callback function should set appropriate token value.
+	var capturedToken string
+	endSessionCallback := func(token string) {
+		capturedToken = token
+	}
+
+	// Create session manager.
+	mgr, err := NewSessionMgr(db, endSessionCallback)
+	require.NoError(t, err)
+	defer mgr.Close()
+
+	req := httptest.NewRequestWithContext(t.Context(), "GET", "http://example.com/foo", nil)
+	w := httptest.NewRecorder()
+
+	// Create user to be logged to the system.
+	user := &dbmodel.SystemUser{
+		ID:       1,
+		Login:    "johnw",
+		Email:    "johnw@example.org",
+		Lastname: "White",
+		Name:     "John C",
+
+		Groups: []*dbmodel.SystemGroup{},
+	}
+
+	// Run the middleware.
+	var ctx context.Context
+	handler := func(w http.ResponseWriter, r *http.Request) {
+		// Simulate user login to the system.
+		err := mgr.LoginHandler(r.Context(), user)
+		require.NoError(t, err)
+
+		// Store the context so that it can be checked after the session is
+		// stored in the database.
+		ctx = r.Context()
+	}
+
+	middlewareFunc := mgr.SessionMiddleware(http.HandlerFunc(handler))
+	middlewareFunc.ServeHTTP(w, req)
+	resp := w.Result()
+	resp.Body.Close()
+	require.Equal(t, resp.StatusCode, 200)
+
+	// End user session. It should trigger the callback function.
+	err = mgr.LogoutUser(ctx, user)
+	require.NoError(t, err)
+
+	// Make sure that the callback function captured correct token.
+	require.Equal(t, capturedToken, mgr.GetToken(ctx))
+}
+
+// Tests that the expired session is removed and the callback function
+// is invoked.
+func TestSessionExpireWithEndSessionCallback(t *testing.T) {
+	// Reset database schema.
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	// The callback function should set appropriate token value.
+	var capturedToken string
+	endSessionCallback := func(token string) {
+		capturedToken = token
+	}
+
+	synctest.Test(t, func(t *testing.T) {
+		// Create session manager.
+		mgr, err := NewSessionMgr(db, endSessionCallback)
+		require.NoError(t, err)
+		defer func() {
+			mgr.Close()
+			mgr.StopDefaultStoreCleanup()
+		}()
+
+		req := httptest.NewRequestWithContext(t.Context(), "GET", "http://example.com/foo", nil)
+		w := httptest.NewRecorder()
+
+		// Create user to be logged to the system.
+		user := &dbmodel.SystemUser{
+			ID:       1,
+			Login:    "johnw",
+			Email:    "johnw@example.org",
+			Lastname: "White",
+			Name:     "John C",
+
+			Groups: []*dbmodel.SystemGroup{},
+		}
+
+		// Run the middleware.
+		var ctx context.Context
+		handler := func(w http.ResponseWriter, r *http.Request) {
+			// Simulate user login to the system. Note that since we're using
+			// synctest the session time will be set to 2000-01-01 00:00:00 UTC.
+			// It means that it is already expired when it is created.
+			err := mgr.LoginHandler(r.Context(), user)
+			require.NoError(t, err)
+			// Store the context so that it can be checked after the session is
+			// stored in the database.
+			ctx = r.Context()
+		}
+
+		middlewareFunc := mgr.SessionMiddleware(http.HandlerFunc(handler))
+		middlewareFunc.ServeHTTP(w, req)
+		resp := w.Result()
+		resp.Body.Close()
+		require.Equal(t, resp.StatusCode, 200)
+
+		// We perform the cleanup every five minutes. Let's move the time
+		// 5 minutes forward.
+		time.Sleep(5 * time.Minute)
+
+		// Wait for the cleanup goroutine to remove the expired session.
+		synctest.Wait()
+
+		// Make sure that the callback function captured correct token
+		// during the cleanup.
+		require.Equal(t, capturedToken, mgr.GetToken(ctx))
+	})
+}
+
 func TestUpdateUser(t *testing.T) {
 	// Reset database schema.
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
 	// Create session manager.
-	mgr, err := NewSessionMgr(db)
+	mgr, err := NewSessionMgr(db, nil)
 	require.NoError(t, err)
 	defer mgr.Close()
 
