@@ -1,6 +1,7 @@
 package eventcenter
 
 import (
+	"net/http/httptest"
 	"testing"
 	"testing/synctest"
 
@@ -441,5 +442,42 @@ func TestAddEvent(t *testing.T) {
 		require.EqualValues(t, 3, total)
 		require.Len(t, events, 3)
 		require.EqualValues(t, "some text", events[0].Text)
+	})
+}
+
+// Test that the subscriber can be disconnected (e.g., as a result of the logout).
+func TestEventCenterSubscribeDisconnect(t *testing.T) {
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	synctest.Test(t, func(t *testing.T) {
+		ec := NewEventCenter(db)
+		defer ec.Shutdown()
+
+		req := httptest.NewRequestWithContext(t.Context(), "GET", "http://localhost/sse?stream=message", nil)
+		w := httptest.NewRecorder()
+		go ec.ServeHTTP(w, req, "test-token")
+
+		// Wait for the goroutine to start processing the requests.
+		synctest.Wait()
+
+		// Try to disconnect using unknown token.
+		ec.Disconnect("wrong-token")
+		synctest.Wait()
+
+		// Check that the subscriber is still connected.
+		require.Equal(t, 1, ec.(*eventCenter).sseBroker.getSubscribersCount())
+
+		// Disconnect using known token.
+		ec.Disconnect("test-token")
+		synctest.Wait()
+
+		// Check that the subscriber is disconnected.
+		require.Zero(t, ec.(*eventCenter).sseBroker.getSubscribersCount())
+
+		// Check the status code.
+		resp := w.Result()
+		resp.Body.Close()
+		require.Equal(t, 200, resp.StatusCode)
 	})
 }

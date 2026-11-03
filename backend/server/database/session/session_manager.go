@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/alexedwards/scs/v2/memstore"
 	"github.com/go-pg/pg/v10"
 	"github.com/sirupsen/logrus"
 
@@ -16,16 +17,24 @@ import (
 	dbmodel "isc.org/stork/server/database/model"
 )
 
+// Type of the function invoked when user session ends. The parameter is
+// the session token.
+type EndSessionFn func(string)
+
 // Provides session management mechanisms for Stork. It wraps the scs.SessionManager
 // structure with Stork-specific implementation of sessions.
 type SessionMgr struct {
-	scsSessionMgr *scs.SessionManager
-	teardown      func()
+	scsSessionMgr      *scs.SessionManager
+	teardown           func()
+	defaultStore       *memstore.MemStore
+	endSessionCallback EndSessionFn
 }
 
 // Creates new session manager instance. The secureCookie argument
-// controls the Secure attribute of the session cookie.
-func NewSessionMgr(db pg.DBI, secureCookie bool) (*SessionMgr, error) {
+// controls the Secure attribute of the session cookie. The endSessionCallback,
+// if not nil, is called when the session is deleted to perform necessary cleanup
+// or close any open connections belonging to the session (e.g, close event streams).
+func NewSessionMgr(db pg.DBI, secureCookie bool, endSessionCallback EndSessionFn) (*SessionMgr, error) {
 	s := scs.New()
 	s.ErrorFunc = func(w http.ResponseWriter, r *http.Request, err error) {
 		// Use logrus instead of the standard logger.
@@ -34,18 +43,37 @@ func NewSessionMgr(db pg.DBI, secureCookie bool) (*SessionMgr, error) {
 	}
 	s.Cookie.Secure = secureCookie
 	s.Cookie.SameSite = http.SameSiteStrictMode
-	store := NewStore(db)
+
+	// Save the default store. The default store automatically starts the cleanup
+	// goroutine that must be stopped in the synctest unit tests. Otherwise, the
+	// cleanup goroutine would outlive the synctest bubble. We cannot stop the
+	// default store cleanup here because it will cause a race condition with the
+	// scs.New() function.
+	defaultStore, _ := s.Store.(*memstore.MemStore)
+
+	store := NewStore(db, endSessionCallback)
 	s.Store = store
 	teardown := func() { store.StopCleanup() }
 
-	mgr := &SessionMgr{scsSessionMgr: s, teardown: teardown}
-
-	return mgr, nil
+	return &SessionMgr{
+		scsSessionMgr:      s,
+		teardown:           teardown,
+		defaultStore:       defaultStore,
+		endSessionCallback: endSessionCallback,
+	}, nil
 }
 
 // Stops the cleanup goroutine of the session store.
 func (s *SessionMgr) Close() {
 	s.teardown()
+}
+
+// Conditionally stops the cleanup goroutine of the default store.
+// It must be only called in the synctest unit tests.
+func (s *SessionMgr) StopDefaultStoreCleanup() {
+	if s.defaultStore != nil {
+		s.defaultStore.StopCleanup()
+	}
 }
 
 // This function should be invoked upon successful authentication of the user which
@@ -94,6 +122,9 @@ func (s *SessionMgr) UpdateUser(ctx context.Context, user *dbmodel.SystemUser) e
 
 // Destroys user session as a result of logout.
 func (s *SessionMgr) LogoutHandler(ctx context.Context) error {
+	if s.endSessionCallback != nil {
+		s.endSessionCallback(s.scsSessionMgr.Token(ctx))
+	}
 	err := s.scsSessionMgr.Destroy(ctx)
 
 	return errors.Wrapf(err, "error while destroying a user session")
@@ -167,4 +198,9 @@ func (s *SessionMgr) Logged(ctx context.Context) (ok bool, user *dbmodel.SystemU
 func (s *SessionMgr) Load(ctx context.Context, token string) (context.Context, error) {
 	ctx2, err := s.scsSessionMgr.Load(ctx, token)
 	return ctx2, err
+}
+
+// Returns the session token for the given context.
+func (s *SessionMgr) GetToken(ctx context.Context) string {
+	return s.scsSessionMgr.Token(ctx)
 }

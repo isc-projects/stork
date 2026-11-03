@@ -42,7 +42,7 @@ func TestSSEBroker(t *testing.T) {
 		ec.(*eventCenter).sseBroker.dispatchEvent(ev)
 	}()
 
-	ec.ServeHTTP(w, req)
+	ec.ServeHTTP(w, req, "test-token")
 	resp := w.Result()
 	body, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
@@ -60,7 +60,7 @@ func TestSSEBrokerShutdown(t *testing.T) {
 	// Serve the request in background.
 	req := httptest.NewRequestWithContext(t.Context(), "GET", "http://localhost/sse?stream=message", nil)
 	w := httptest.NewRecorder()
-	go ec.ServeHTTP(w, req)
+	go ec.ServeHTTP(w, req, "test-token")
 
 	// We should establish new connection eventually.
 	require.Eventually(t, func() bool {
@@ -102,7 +102,7 @@ func TestSSEBrokerNonMainStream(t *testing.T) {
 		ec.(*eventCenter).sseBroker.dispatchEvent(ev)
 	}()
 
-	ec.ServeHTTP(w, req)
+	ec.ServeHTTP(w, req, "test-token")
 	resp := w.Result()
 	body, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
@@ -138,7 +138,7 @@ func TestSSEBrokerWithDifferentStreams(t *testing.T) {
 		ec.(*eventCenter).sseBroker.dispatchEvent(ev)
 	}()
 
-	ec.ServeHTTP(w, req)
+	ec.ServeHTTP(w, req, "test-token")
 	resp := w.Result()
 	body, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()

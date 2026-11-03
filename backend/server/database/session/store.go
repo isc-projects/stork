@@ -21,9 +21,10 @@ import (
 // See the original store implementation:
 // https://github.com/alexedwards/scs/tree/master/postgresstore.
 type Store struct {
-	db          pg.DBI
-	stopCleanup chan bool
-	stopWg      sync.WaitGroup
+	db                 pg.DBI
+	stopCleanup        chan bool
+	stopWg             sync.WaitGroup
+	endSessionCallback EndSessionFn
 }
 
 var (
@@ -32,17 +33,21 @@ var (
 )
 
 // New returns a new Store instance, with a background cleanup goroutine
-// that runs every 5 minutes to remove expired session data.
-func NewStore(db pg.DBI) *Store {
-	return NewStoreWithCleanupInterval(db, 5*time.Minute)
+// that runs every 5 minutes to remove expired session data. The endSessionCallback,
+// if not nil, is called when the session is deleted to perform necessary cleanup
+// or close any open connections belonging to the session (e.g, close event streams).
+func NewStore(db pg.DBI, endSessionCallback EndSessionFn) *Store {
+	return NewStoreWithCleanupInterval(db, 5*time.Minute, endSessionCallback)
 }
 
 // NewWithCleanupInterval returns a new Store instance. The cleanupInterval
 // parameter controls how frequently expired session data is removed by the
 // background cleanup goroutine. Setting it to 0 prevents the cleanup goroutine
-// from running (i.e. expired sessions will not be removed).
-func NewStoreWithCleanupInterval(db pg.DBI, cleanupInterval time.Duration) *Store {
-	p := &Store{db: db, stopCleanup: make(chan bool)}
+// from running (i.e. expired sessions will not be removed). The endSessionCallback,
+// if not nil, is called when the session is deleted to perform necessary cleanup
+// or close any open connections belonging to the session (e.g, close event streams).
+func NewStoreWithCleanupInterval(db pg.DBI, cleanupInterval time.Duration, endSessionCallback EndSessionFn) *Store {
+	p := &Store{db: db, stopCleanup: make(chan bool), endSessionCallback: endSessionCallback}
 	if cleanupInterval > 0 {
 		go p.startCleanup(cleanupInterval)
 	}
@@ -75,6 +80,9 @@ func (p *Store) Commit(token string, b []byte, expiry time.Time) error {
 // Delete removes a session token and corresponding data from the Store
 // instance.
 func (p *Store) Delete(token string) error {
+	if p.endSessionCallback != nil {
+		p.endSessionCallback(token)
+	}
 	err := dbmodel.DeleteSession(p.db, token)
 	return err
 }
@@ -100,9 +108,14 @@ func (p *Store) startCleanup(interval time.Duration) {
 	for {
 		select {
 		case <-ticker.C:
-			err := p.deleteExpired()
+			tokens, err := p.deleteExpired()
 			if err != nil {
 				log.Println(err)
+			}
+			for _, token := range tokens {
+				if p.endSessionCallback != nil {
+					p.endSessionCallback(token)
+				}
 			}
 		case <-p.stopCleanup:
 			ticker.Stop()
@@ -131,6 +144,8 @@ func (p *Store) StopCleanup() {
 	}
 }
 
-func (p *Store) deleteExpired() error {
+// This function removes all expired sessions from the database and
+// returns the list of these deleted sessions' tokens.
+func (p *Store) deleteExpired() ([]string, error) {
 	return dbmodel.DeleteAllExpiredSessions(p.db)
 }

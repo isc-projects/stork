@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	dbmodel "isc.org/stork/server/database/model"
 	dbsession "isc.org/stork/server/database/session"
 	dbtest "isc.org/stork/server/database/test"
 	storktest "isc.org/stork/server/test"
@@ -164,23 +165,28 @@ func TestFileServerMiddleware(t *testing.T) {
 	})
 }
 
-// Check if InnerMiddleware works.
+// Check if innerMiddleware works.
 func TestInnerMiddleware(t *testing.T) {
 	db, settings, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
+
 	rapi, err := NewRestAPI(db, settings)
 	require.NoError(t, err)
-	sm, err := dbsession.NewSessionMgr(db, false)
+	sm, err := dbsession.NewSessionMgr(db, false, nil)
 	require.NoError(t, err)
 	defer sm.Close()
 	rapi.SessionManager = sm
 
-	handler := rapi.InnerMiddleware(nil)
+	handler := rapi.innerMiddleware(nil)
 	require.NotNil(t, handler)
 }
 
-// Check if fileServerMiddleware works and handles requests correctly.
+// Check if SSE middleware works and handles requests correctly for
+// authenticated users.
 func TestSSEMiddleware(t *testing.T) {
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
 	requestReceived := false
 	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requestReceived = true
@@ -188,22 +194,147 @@ func TestSSEMiddleware(t *testing.T) {
 
 	fec := &storktestdbmodel.FakeEventCenter{}
 
-	handler := sseMiddleware(nextHandler, fec)
+	// Create a session manager.
+	sm, err := dbsession.NewSessionMgr(db, false, nil)
+	require.NoError(t, err)
+	defer sm.Close()
 
-	// let request sse
+	// Get the default admin user.
+	user, err := dbmodel.GetUserByID(db, 1)
+	require.NoError(t, err)
+	ctx, err := sm.Load(t.Context(), "")
+	require.NoError(t, err)
+
+	// Log the user in.
+	err = sm.LoginHandler(ctx, user)
+	require.NoError(t, err)
+
+	handler := sseMiddleware(nextHandler, sm, fec)
+
+	// Send SSE request.
+	req := httptest.NewRequestWithContext(ctx, "GET", "http://localhost/sse", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	resp := w.Result()
+	resp.Body.Close()
+	require.EqualValues(t, http.StatusOK, resp.StatusCode)
+	require.False(t, requestReceived)
+
+	// Send request to another endpoint. It should be forwarded to nextHandler.
+	req = httptest.NewRequestWithContext(ctx, "GET", "http://localhost/api/users", nil)
+	w = httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	require.True(t, requestReceived)
+	require.Equal(t, sm.GetToken(ctx), fec.Token)
+}
+
+// Check if SSE middleware returns HTTP status code 401 for unauthenticated users.
+func TestSSEMiddlewareUnauthenticated(t *testing.T) {
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	requestReceived := false
+	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requestReceived = true
+	})
+
+	fec := &storktestdbmodel.FakeEventCenter{}
+
+	// Create a session manager.
+	sm, err := dbsession.NewSessionMgr(db, false, nil)
+	require.NoError(t, err)
+	defer sm.Close()
+
+	handler := sseMiddleware(nextHandler, sm, fec)
+	handler = sm.SessionMiddleware(handler)
+
+	// Send SSE request.
 	req := httptest.NewRequestWithContext(t.Context(), "GET", "http://localhost/sse", nil)
 	w := httptest.NewRecorder()
 	handler.ServeHTTP(w, req)
 	resp := w.Result()
 	resp.Body.Close()
-	require.EqualValues(t, 200, resp.StatusCode)
-	require.False(t, requestReceived)
+	require.EqualValues(t, http.StatusUnauthorized, resp.StatusCode)
 
-	// let request something else than sse, it should be forwarded to nextHandler
-	req = httptest.NewRequestWithContext(t.Context(), "GET", "http://localhost/api/users", nil)
-	w = httptest.NewRecorder()
+	// Make sure the next handler was not called.
+	require.False(t, requestReceived)
+}
+
+// Check if SSE middleware returns HTTP status code 403 for users that are
+// not in any groups.
+func TestSSEMiddlewareAuthorizerNoGroups(t *testing.T) {
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	requestReceived := false
+	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requestReceived = true
+	})
+
+	fec := &storktestdbmodel.FakeEventCenter{}
+
+	// Create a session manager.
+	sm, err := dbsession.NewSessionMgr(db, false, nil)
+	require.NoError(t, err)
+	defer sm.Close()
+
+	// Create the user that has no groups.
+	conflict, err := dbmodel.CreateUserWithPassword(db, &dbmodel.SystemUser{
+		ID:       1024,
+		Login:    "test",
+		Name:     "Test",
+		Lastname: "User",
+		Email:    "test@example.com",
+		Groups:   []*dbmodel.SystemGroup{},
+	}, "test")
+	require.False(t, conflict)
+	require.NoError(t, err)
+
+	// Get the user.
+	user, err := dbmodel.GetUserByID(db, 1024)
+	require.NoError(t, err)
+	ctx, err := sm.Load(t.Context(), "")
+	require.NoError(t, err)
+
+	// Log the user in.
+	err = sm.LoginHandler(ctx, user)
+	require.NoError(t, err)
+
+	handler := sseMiddleware(nextHandler, sm, fec)
+
+	// Send SSE request.
+	req := httptest.NewRequestWithContext(ctx, "GET", "http://localhost/sse", nil)
+	w := httptest.NewRecorder()
 	handler.ServeHTTP(w, req)
-	require.True(t, requestReceived)
+	resp := w.Result()
+	resp.Body.Close()
+	require.EqualValues(t, http.StatusForbidden, resp.StatusCode)
+	require.False(t, requestReceived)
+}
+
+// Check that the SSE middleware returns HTTP status code 500 when the session
+// manager is nil.
+func TestSSEMiddlewareNoSessionManager(t *testing.T) {
+	requestReceived := false
+	nextHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requestReceived = true
+	})
+
+	fec := &storktestdbmodel.FakeEventCenter{}
+
+	// The middleware gets nil session manager.
+	handler := sseMiddleware(nextHandler, nil, fec)
+
+	// Send SSE request.
+	req := httptest.NewRequestWithContext(t.Context(), "GET", "http://localhost/sse", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+	resp := w.Result()
+	resp.Body.Close()
+	require.EqualValues(t, http.StatusInternalServerError, resp.StatusCode)
+
+	// Make sure the next handler was not called.
+	require.False(t, requestReceived)
 }
 
 // Check if agentInstallerMiddleware works and handles requests correctly.
@@ -1113,4 +1244,83 @@ func TestCrossOriginProtectionMiddlewareStillBlocksBrowserCrossSiteOnAgentPaths(
 	resp := w.Result()
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusForbidden, resp.StatusCode)
+}
+
+// Test that the authorizer returns specific error when the session manager is not available.
+func TestAuthorizerNoSessionManager(t *testing.T) {
+	// Create a RestAPI instance with no session manager.
+	api := &RestAPI{}
+	req := httptest.NewRequestWithContext(t.Context(), "GET", "http://localhost/api/subnets", nil)
+	err := api.authorizer(req)
+	require.ErrorIs(t, err, &authorizerErrorSessionManagerNotAvailable{})
+}
+
+// Test that the authorizer returns specific error when the user is not logged in.
+func TestAuthorizerNoSession(t *testing.T) {
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	// Create a session manager but no session.
+	sessionManager, err := dbsession.NewSessionMgr(db, false, nil)
+	require.NoError(t, err)
+	defer sessionManager.Close()
+
+	ctx, err := sessionManager.Load(t.Context(), "")
+	require.NoError(t, err)
+
+	api := &RestAPI{
+		SessionManager: sessionManager,
+	}
+	req := httptest.NewRequestWithContext(ctx, "GET", "http://localhost/api/subnets", nil)
+	err = api.authorizer(req)
+	require.ErrorIs(t, err, &authorizerErrorNotLogged{})
+}
+
+// Test that the authorizer returns specific error when the user is not authorized to access the resource.
+func TestAuthorizerNoAuthorization(t *testing.T) {
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	sessionManager, err := dbsession.NewSessionMgr(db, false, nil)
+	require.NoError(t, err)
+	defer sessionManager.Close()
+
+	ctx, err := sessionManager.Load(t.Context(), "")
+	require.NoError(t, err)
+
+	// Log the user in.
+	sessionManager.LoginHandler(ctx, &dbmodel.SystemUser{
+		ID:       1024,
+		Login:    "test",
+		Name:     "Test",
+		Lastname: "User",
+		Email:    "test@example.com",
+		Groups:   []*dbmodel.SystemGroup{},
+	})
+
+	api := &RestAPI{
+		SessionManager: sessionManager,
+	}
+	req := httptest.NewRequestWithContext(ctx, "GET", "http://localhost/api/subnets", nil)
+	err = api.authorizer(req)
+	require.ErrorIs(t, err, &authorizerErrorNotAuthorized{})
+}
+
+// Test that the error message is correct when the user is not logged in.
+func TestAuthorizerErrorNotLogged(t *testing.T) {
+	err := &authorizerErrorNotLogged{}
+	require.Equal(t, "user is not logged in", err.Error())
+}
+
+// Test that the error message is correct when the user is not authorized
+// to access the resource.
+func TestAuthorizerErrorNotAuthorized(t *testing.T) {
+	err := &authorizerErrorNotAuthorized{}
+	require.Equal(t, "user unauthorized", err.Error())
+}
+
+// Test that the error message is correct when the session manager is not available.
+func TestAuthorizerErrorSessionManagerNotAvailable(t *testing.T) {
+	err := &authorizerErrorSessionManagerNotAvailable{}
+	require.Equal(t, "session manager is not available", err.Error())
 }

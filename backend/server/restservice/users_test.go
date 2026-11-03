@@ -23,6 +23,7 @@ import (
 	"isc.org/stork/server/hookmanager"
 	"isc.org/stork/server/oidc"
 	oidctest "isc.org/stork/server/oidc/test"
+	storktest "isc.org/stork/server/test/dbmodel"
 	storkutil "isc.org/stork/util"
 )
 
@@ -1445,6 +1446,8 @@ func TestCreateSession(t *testing.T) {
 	ctx := t.Context()
 	hookManager := hookmanager.NewHookManager()
 	rapi, _ := NewRestAPI(dbSettings, db, hookManager)
+	ec := &storktest.FakeEventCenter{}
+	rapi.EventCenter = ec
 
 	user := &dbmodel.SystemUser{
 		Email:    "jan@example.org",
@@ -1475,6 +1478,7 @@ func TestCreateSession(t *testing.T) {
 	delParams := users.DeleteSessionParams{}
 	rsp = rapi.DeleteSession(ctx2, delParams)
 	require.IsType(t, &users.DeleteSessionOK{}, rsp)
+	require.True(t, ec.Disconnected)
 }
 
 // Test that the deleting session of the user authorized by an external service

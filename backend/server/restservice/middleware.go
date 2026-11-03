@@ -14,6 +14,7 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"isc.org/stork/server/auth"
+	dbsession "isc.org/stork/server/database/session"
 	"isc.org/stork/server/eventcenter"
 	"isc.org/stork/server/metrics"
 )
@@ -22,6 +23,28 @@ var (
 	_ http.Flusher        = (*loggingResponseWriter)(nil)
 	_ http.ResponseWriter = (*loggingResponseWriter)(nil)
 )
+
+// An error indicating that the user is not logged in.
+type authorizerErrorNotLogged struct{}
+
+func (e *authorizerErrorNotLogged) Error() string {
+	return "user is not logged in"
+}
+
+// An error indicating that the user is not authorized to access
+// the resource.
+type authorizerErrorNotAuthorized struct{}
+
+func (e *authorizerErrorNotAuthorized) Error() string {
+	return "user unauthorized"
+}
+
+// An error indicating that the session manager is not available.
+type authorizerErrorSessionManagerNotAvailable struct{}
+
+func (e *authorizerErrorSessionManagerNotAvailable) Error() string {
+	return "session manager is not available"
+}
 
 // Struct for holding response details.
 type responseData struct {
@@ -184,14 +207,38 @@ func fileServerMiddleware(next http.Handler, staticFilesDir string) http.Handler
 }
 
 // Install a middleware that is serving `server-sent events` (SSE).
-func sseMiddleware(next http.Handler, eventCenter eventcenter.EventCenter) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/sse") {
-			eventCenter.ServeHTTP(w, r)
-		} else {
-			// pass request to another handler
-			next.ServeHTTP(w, r)
+// It loads the session into the request context if session manager is set.
+// The user must be already authenticated to subscribe to the SSE stream.
+func sseMiddleware(next http.Handler, sessionManager *dbsession.SessionMgr, eventCenter eventcenter.EventCenter) http.Handler {
+	var sseHandler http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := authorize(sessionManager, r); err != nil {
+			var (
+				notLogged     authorizerErrorNotLogged
+				notAuthorized authorizerErrorNotAuthorized
+			)
+			switch {
+			case errors.Is(err, &notLogged):
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			case errors.Is(err, &notAuthorized):
+				w.WriteHeader(http.StatusForbidden)
+				return
+			default:
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
 		}
+		eventCenter.ServeHTTP(w, r, sessionManager.GetToken(r.Context()))
+	})
+	if sessionManager != nil {
+		sseHandler = sessionManager.SessionMiddleware(sseHandler)
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/sse" && !strings.HasPrefix(r.URL.Path, "/sse/") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		sseHandler.ServeHTTP(w, r)
 	})
 }
 
@@ -431,7 +478,7 @@ func (r *RestAPI) GlobalMiddleware(handler http.Handler, serverAddress url.URL, 
 	// last handler is executed first for incoming request
 	handler = fileServerMiddleware(handler, staticFilesDir)
 	handler = agentInstallerMiddleware(handler, serverAddress, staticFilesDir)
-	handler = sseMiddleware(handler, eventCenter)
+	handler = sseMiddleware(handler, r.SessionManager, eventCenter)
 	handler = metricsMiddleware(handler, r.MetricsCollector)
 	handler = r.OIDCControl.Middleware(handler)
 	handler = crossOriginProtectionMiddleware(handler)
@@ -444,23 +491,31 @@ func (r *RestAPI) GlobalMiddleware(handler http.Handler, serverAddress url.URL, 
 
 // Inner middleware function provides a common place to setup middlewares for
 // the server. It is invoked after routing but before authentication, binding and validation.
-func (r *RestAPI) InnerMiddleware(handler http.Handler) http.Handler {
+func (r *RestAPI) innerMiddleware(handler http.Handler) http.Handler {
 	// last handler is executed first for incoming request
 	handler = r.SessionManager.SessionMiddleware(handler)
 	return handler
 }
 
-// Checks if the user us authorized to access the system (has session).
-func (r *RestAPI) Authorizer(req *http.Request) error {
-	ok, u := r.SessionManager.Logged(req.Context())
-	if !ok {
-		return errors.Errorf("user unauthorized")
+// Checks if the user is logged in and authorized to access the system (has a session).
+// It takes the session manager as a parameter.
+func authorize(sessionManager *dbsession.SessionMgr, req *http.Request) error {
+	if sessionManager == nil {
+		return &authorizerErrorSessionManagerNotAvailable{}
 	}
-
+	ok, u := sessionManager.Logged(req.Context())
+	if !ok {
+		return &authorizerErrorNotLogged{}
+	}
 	ok, _ = auth.Authorize(u, req)
 	if !ok {
-		return errors.Errorf("user logged in but not allowed to access the resource")
+		return &authorizerErrorNotAuthorized{}
 	}
-
 	return nil
+}
+
+// Checks if the user is authorized to access the system (has a session).
+// It uses the session manager from the RestAPI instance.
+func (r *RestAPI) authorizer(req *http.Request) error {
+	return authorize(r.SessionManager, req)
 }
