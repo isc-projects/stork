@@ -1413,6 +1413,8 @@ The Stork server configuration is described in detail in the :ref:`server-setup`
    - ``/share/stork/www`` - the static web files (read-only)
    - ``/share/stork/www/index.html`` - the main web page (write and read)
    - ``/share/stork/www/assets/authentication-methods`` - the authentication icons (write and read)
+   - ``/share/stork/www/assets/pkgs`` - the Stork agent package files (read-only) -  see :ref:`register-server-token-script`
+   - ``/share/stork/www/assets/static-page-content`` - the login screen welcome message (read-only) - see :ref:`configuring-deployment-specific-views`
 
 - (Optional) Set up the Stork server as a ``systemd`` service to restart the server automatically after a system reboot
   or crash and to manage the server's logs.
