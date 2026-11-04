@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"math/rand"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/go-pg/pg/v10"
@@ -1021,4 +1022,57 @@ func TestMigration73BackfillServerTag(t *testing.T) {
 	require.Equal(t, "bar", *daemons[1].KeaDaemon.ServerTag)
 	require.Nil(t, daemons[2].KeaDaemon.ServerTag)
 	require.Nil(t, daemons[3].KeaDaemon.ServerTag)
+}
+
+// Test that the user can log in after the 80 migration increases the bcrypt
+// cost of the password hash, and after the migration is reverted.
+func TestMigration80BcryptHashCost(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	_, _, err := dbops.Migrate(db, "down", "79")
+	require.NoError(t, err)
+
+	user := &dbmodel.SystemUser{
+		Login:    "jan",
+		Email:    "jan@example.org",
+		Lastname: "Kowalski",
+		Name:     "Jan",
+	}
+	_, err = dbmodel.CreateUserWithPassword(db, user, "pass79")
+	require.NoError(t, err)
+
+	// Act
+	_, _, err = dbops.Migrate(db, "up", "80")
+	require.NoError(t, err)
+
+	// Assert
+	// The password hashed before the migration is still valid.
+	ok, err := dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass79")
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	// Password is updated so it is now hashed with the higher cost.
+	err = dbmodel.SetPassword(db, user.ID, "pass80")
+	require.NoError(t, err)
+
+	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass80")
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	// Act
+	_, _, err = dbops.Migrate(db, "down", "79")
+	require.NoError(t, err)
+
+	// Assert
+	// The password hashed with the higher cost is still valid after the
+	// migration is reverted.
+	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass80")
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass79")
+	require.NoError(t, err)
+	require.False(t, ok)
 }
