@@ -177,6 +177,19 @@ namespace :push do
             false
         )
     end
+
+    desc 'Prepare CI-purpose image based on the official Danger image with the
+        commit_lint plugin added. The official image is available only for AMD64.
+        TAG - number used as the image tag or "latest" keyword - required
+        CACHE - allow using cached image layers - default: true
+        DRY_RUN - do not push image to the registry, instead load it locally - optional, default: true'
+    task :danger do
+        Rake::Task["push:build_and_push"].invoke(
+            "docker/images/ci/danger.Dockerfile",
+            "registry.gitlab.isc.org/isc-projects/stork/danger",
+            false
+        )
+    end
 end
 
 namespace :check do
