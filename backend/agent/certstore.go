@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/pkg/errors"
 	"isc.org/stork/pki"
@@ -54,8 +55,9 @@ func (p *certPaths) getPathByType(pathType pathType) (string, error) {
 
 // An utility structure to perform actions on the GRPC/TLS certificate files.
 // It may contain multiple sets of paths. The first set is used for writing new
-// files. The other sets are used for reading existing files in case the paths
-// specified in the first set don't exist.
+// files. Writing wipes all existing files in other sets.
+// Reading searches for the existing files in all sets backwards (last set has
+// the highest priority). The first existing file is returned.
 type CertStore struct {
 	certPaths []certPaths
 }
@@ -246,11 +248,11 @@ func (s *CertStore) writeServerCertFingerprint(content []byte) error {
 	return errors.WithMessage(err, "could not write the server cert fingerprint")
 }
 
-// Finds a path of a given type exists on a filesystem. Returns the first
+// Finds a path of a given type exists on a filesystem. Returns the last
 // existing path or an empty string if none of the paths exist. Returns an
 // error if there is a problem with access to the path.
 func (s *CertStore) lookup(pathType pathType) (string, error) {
-	for _, paths := range s.certPaths {
+	for _, paths := range slices.Backward(s.certPaths) {
 		path, err := paths.getPathByType(pathType)
 		if err != nil {
 			return "", err
@@ -283,7 +285,7 @@ func (*CertStore) isExist(path string) (bool, error) {
 
 // Removes a file if it exists from all locations specified by the path sets.
 func (s *CertStore) removeIfExist(pathType pathType) error {
-	for _, paths := range s.certPaths {
+	for _, paths := range slices.Backward(s.certPaths) {
 		path, err := paths.getPathByType(pathType)
 		if err != nil {
 			return err
