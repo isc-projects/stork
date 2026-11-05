@@ -9,7 +9,7 @@ Here's a quick list of how to contribute a patch:
 2. **Open an issue** in the [Stork project](https://gitlab.isc.org/isc-projects/stork/issues/new); make sure
    it describes what you want to change and **why**.
 3. **Ask someone from the ISC team to give you access/permission to fork Stork** (@tomek, @vicky, @ondrej,
-   @slawek, or anyone else on the Stork dev team).
+   or anyone else on the Stork dev team).
 4. **Fork the Stork code**: go to the Stork project page and click the [Fork button](https://gitlab.isc.org/isc-projects/stork/-/forks/new).
    If you can't, you didn't complete step 3.
 5. **Implement your fix or feature, and push the code** to your repo. Make sure it compiles, has unit-tests,
@@ -20,6 +20,8 @@ Here's a quick list of how to contribute a patch:
 7. **Participate in the code review**: once you submit the MR, someone from ISC will eventually get
    to the issue and will review your code. Please make sure you respond to comments. It's likely
    you'll be asked to update the code.
+
+Please ensure you read the [Code of Conduct](code_of_conduct.md).
 
 For a much more detailed description with details, see the text below.
 

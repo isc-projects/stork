@@ -39,6 +39,8 @@ Stork developers use this system daily and you may expect a reasonably quick res
 The second alternative is to submit a [pull request (PR) on GitHub](https://github.com/isc-projects/stork/pulls).
 This will also work, but this system is not monitored, so expect a delayed response.
 
+Please ensure you read the [Code of Conduct](code_of_conduct.md) before contributing.
+
 # Screenshots
 
 An example front page of the dashboard looks like this:
