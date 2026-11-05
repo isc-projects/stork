@@ -914,7 +914,7 @@ func TestGetCurrentSeenAt(t *testing.T) {
 	})
 }
 
-func TestDeleteDefunctLeases(t *testing.T) {
+func TestDeleteLeasesUnseenSince(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
@@ -923,7 +923,7 @@ func TestDeleteDefunctLeases(t *testing.T) {
 
 	// Act
 	err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
-		return DeleteDefunctLeases(tx, daemons[0].ID, 6)
+		return DeleteLeasesUnseenSince(tx, daemons[0].ID, 6)
 	})
 	leases, _, err2 := GetLeasesByPage(db, 0, 30, LeasesByPageFilters{}, "", "")
 	// Assert

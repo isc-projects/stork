@@ -206,7 +206,6 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 	for _, delay := range delaySettings {
 		t.Run(fmt.Sprintf("Delay=%d", delay), func(t *testing.T) {
 			// Arrange
-			log.SetLevel(log.TraceLevel)
 			log.Trace("Start of test run")
 			tmpdir := t.TempDir()
 			err := os.MkdirAll(tmpdir, 0o750)
@@ -1539,8 +1538,6 @@ func TestMemfileSnooperGetSnapshotOmitsLFCLeasesSupersededByNewData(t *testing.T
 		}
 
 		rowSource, wg := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, lfcRows, afterRows)
-
-		log.SetLevel(log.TraceLevel)
 
 		memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
 		require.NoError(t, err)

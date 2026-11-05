@@ -276,7 +276,7 @@ func GetCurrentSeenAt(tx *pg.Tx, daemonID int64) (uint64, error) {
 
 // Delete leases from the lease table which are for a specific daemon and which
 // were not seen in the most recent pull.
-func DeleteDefunctLeases(tx *pg.Tx, daemonID int64, currentSeenAt uint64) error {
+func DeleteLeasesUnseenSince(tx *pg.Tx, daemonID int64, currentSeenAt uint64) error {
 	_, err := tx.Model((*Lease)(nil)).
 		Where("daemon_id = ?", daemonID).
 		Where("last_seen_at < ?", currentSeenAt).

@@ -301,7 +301,7 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 				}
 			}
 		}
-		err = dbmodel.DeleteDefunctLeases(tx, daemon.ID, currentSeenAt)
+		err = dbmodel.DeleteLeasesUnseenSince(tx, daemon.ID, currentSeenAt)
 		if err != nil {
 			return errors.Wrap(err, "unable to delete rows corresponding to leases which Kea has deleted")
 		}
