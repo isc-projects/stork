@@ -146,7 +146,6 @@ func (*CertStore) isValidServerCertFingerprint(content []byte) error {
 
 // Reads the file content.
 func (s *CertStore) read(pathType pathType) ([]byte, error) {
-	var path string
 	path, err := s.isExist(pathType)
 	if err != nil {
 		return nil, err
@@ -157,7 +156,7 @@ func (s *CertStore) read(pathType pathType) ([]byte, error) {
 			return nil, err
 		}
 
-		err = errors.Wrapf(os.ErrNotExist, "file '%s' in unavailable", recommendedPath)
+		err = errors.Wrapf(os.ErrNotExist, "file '%s' is unavailable", recommendedPath)
 		return nil, err
 	}
 
