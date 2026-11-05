@@ -744,14 +744,6 @@ end
 
 
 namespace :lint do
-    desc "Run danger commit linter"
-    task :git => [DANGER] do
-        if ENV["CI"] != "true"
-            puts "Warning! You cannot run this command locally."
-        end
-        sh DANGER, "--fail-on-errors=true", "--new-comment"
-    end
-
     desc 'Check frontend source code
         FIX - fix linting issues - default: false'
     task :ui => [NPX] + WEBUI_CODEBASE do
@@ -1328,19 +1320,6 @@ namespace :gen do
 
     desc 'Regenerate Python requirements file'
     task :python_requirements => python_requirement_txt_files
-
-    desc 'Regenerate Ruby lock file'
-    task :ruby_gemlocks => [BUNDLE] do
-        gemfiles = FileList["rakelib/init_deps/*/Gemfile"]
-            .exclude(FileList["rakelib/init_deps/*/Gemfile.lock"])
-
-        gemfiles.each do |g|
-            gemfile_dir = File.dirname(g)
-            Dir.chdir(gemfile_dir) do
-                sh BUNDLE, "lock"
-            end
-        end
-    end
 end
 
 
@@ -1491,27 +1470,6 @@ namespace :update do
         # Clean-up
         FileUtils.rm all_requirements_file_in
         FileUtils.rm all_requirements_file_txt
-    end
-
-    desc 'Update all Ruby dependencies'
-    task :ruby_gemfiles => [BUNDLE] do
-        # Remove the bundle directories because it may preserve the out-of-date
-        # build configurations.
-        bundle_directories = FileList["rakelib/init_deps/*/.bundle"]
-        bundle_directories.each do |d|
-            FileUtils.rm_rf d
-        end
-
-        gemfiles = FileList["rakelib/init_deps/*/Gemfile"]
-            .exclude(FileList["rakelib/init_deps/*/Gemfile.lock"])
-        # List all Gemfiles.
-        gemfiles.each do |g|
-            gemfile_dir = File.dirname(g)
-            Dir.chdir(gemfile_dir) do
-                # Update dependencies in the lock file.
-                sh BUNDLE, "update"
-            end
-        end
     end
 end
 

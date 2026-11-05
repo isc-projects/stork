@@ -189,13 +189,6 @@ def find_and_prepare_deps(file, extra_prerequisites=[])
             next
         end
 
-        if t.instance_variable_get(:@on_demand)
-            # Skips the dependencies that are required only on demand,
-            # e.g. dependencies needed only in CI.
-            puts "Preparing: #{t.name}... installed on demand"
-            next
-        end
-
         if t.instance_variable_get(:@manual_install)
             # Skips the missing top-level manually-installed prerequisites
             # to avoid interrupting preparing operation. If the
@@ -663,7 +656,6 @@ golangcilint_ver = '2.12.2'
 openapi_generator_ver = '7.26.0'
 
 # Other
-bundler_ver = '2.6.9'
 shellcheck_ver = '0.11.0'
 pip_tools_ver = '7.6.2'
 pip_audit_ver = '2.10.1'
@@ -735,32 +727,8 @@ directory go_tools_dir
 java_tools_dir = File.join(tools_dir, "java")
 directory java_tools_dir
 
-ruby_tools_dir = File.join(tools_dir, "ruby")
-directory ruby_tools_dir
-
 shellcheck_tools_dir = File.join(tools_dir, "shellchk")
 directory shellcheck_tools_dir
-
-# We use the "bundle" gem to manage the dependencies. The "bundle" package is
-# installed using the "gem" executable in the tools/ruby/gems directory, and
-# the link is created in the tools/ruby/bin directory. Next, Ruby dependencies
-# are installed using the "bundle". It creates the tools/ruby/ruby/[VERSION]/
-# directory with "bin" and "gems" subdirectories and uses these directories as
-# the location of the installations. We want to avoid using a variadic Ruby
-# version in the directory name. Therefore, we use the "binstubs" feature to
-# create the links to the executable. Unfortunately, if we use the
-# "tools/ruby/bin" directory as the target location then the "bundle"
-# executable will be overridden and stop working. To work around this problem,
-# we use two directories for Ruby binaries. The first contains the binaries
-# installed using the "gem" command, and the second is a target for the
-# "bundle" command.
-ruby_tools_bin_dir = File.join(ruby_tools_dir, "bin")
-directory ruby_tools_bin_dir
-ruby_tools_bin_bundle_dir = File.join(ruby_tools_dir, "bin_bundle")
-directory ruby_tools_bin_bundle_dir
-
-# Automatically created directories by tools
-ruby_tools_gems_dir = File.join(ruby_tools_dir, "gems")
 
 python_tools_dir = File.join(tools_dir, "python")
 pythonpath = File.join(python_tools_dir, "lib")
@@ -768,9 +736,6 @@ pip_cache_dir = File.join(python_tools_dir, "pip_cache")
 protoc_dir = go_tools_dir
 
 # Environment variables
-ENV["GEM_HOME"] = ruby_tools_dir
-ENV["BUNDLE_PATH"] = ruby_tools_dir
-ENV["BUNDLE_BIN"] = ruby_tools_bin_bundle_dir
 ENV["PATH"] = "#{tools_dir}:#{ENV["PATH"]}"
 ENV["PYTHONPATH"] = pythonpath
 ENV["VIRTUAL_ENV"] = python_tools_dir
@@ -827,8 +792,6 @@ DROPDB = require_manual_install_on("dropdb", any_system)
 DROPUSER = require_manual_install_on("dropuser", any_system)
 DOCKER = require_manual_install_on("docker", any_system)
 OPENSSL = require_manual_install_on("openssl", any_system)
-GEM = require_manual_install_on("gem", any_system)
-RUBY = require_manual_install_on("ruby", any_system)
 TAR = require_manual_install_on("tar", any_system)
 SED = require_manual_install_on("sed", any_system)
 PERL = require_manual_install_on("perl", any_system)
@@ -847,44 +810,6 @@ DOCKER_COMPOSE = docker_plugin("docker-compose", "compose")
 DOCKER_BUILDX = docker_plugin("docker-buildx", "buildx")
 
 # Toolkits
-# We use the executable located in the "gems" directory instead of the one in
-# the "bin" directory because the binary in the "bin" directory is the same as
-# installed in the system. It isn't an executable installed by the below
-# "gem install" command.
-BUNDLE = File.join(ruby_tools_gems_dir, "bundler-#{bundler_ver}", "exe", "bundle")
-file BUNDLE => [RUBY, GEM, ruby_tools_dir, ruby_tools_bin_dir] do
-    FileUtils.rm_rf FileList[File.join(ruby_tools_dir, "*")]
-
-    sh GEM, "install",
-            "--minimal-deps",
-            "--no-document",
-            "--no-user-install",
-            "--install-dir", ruby_tools_dir,
-            "bundler:#{bundler_ver}"
-
-    sh "touch", "-c", BUNDLE
-    sh BUNDLE, "--version"
-end
-add_hash_guard(BUNDLE, RUBY)
-# Set as "on demand". Bundler is used only to install Danger (in CI) and update the Gemfiles.
-# Install it with the prepare:ruby_deps task or as a prerequisite of the lint:git, gen:ruby_gemlocks or update:ruby_gemfiles task.
-Rake::Task[BUNDLE].instance_variable_set(:@on_demand, true)
-
-danger_gemfile = File.expand_path("init_deps/danger/Gemfile", __dir__)
-DANGER = File.join(ruby_tools_bin_bundle_dir, "danger")
-file DANGER => [ruby_tools_bin_bundle_dir, ruby_tools_dir, BUNDLE] do
-    sh BUNDLE, "install",
-        "--gemfile", danger_gemfile,
-        "--path", ruby_tools_dir,
-        "--binstubs", ruby_tools_bin_bundle_dir
-    sh "touch", "-c", DANGER
-    sh DANGER, "--version"
-end
-add_hash_guard(DANGER, danger_gemfile)
-# Set as "on demand". Danger is used only in CI.
-# Install it with the prepare:ruby_deps task or as a prerequisite of the lint:git task.
-Rake::Task[DANGER].instance_variable_set(:@on_demand, true)
-
 NODE = require_manual_install_on("node", any_system)
 
 NPM = require_manual_install_on("npm", any_system)
@@ -1183,11 +1108,6 @@ add_hash_guard(PLOTLY, plotly_requirements_file)
 desc 'Install all system-level dependencies'
 task :prepare do
     find_and_prepare_deps(__FILE__)
-end
-
-namespace :prepare do
-    desc 'Install the Ruby dependencies (Bundler and Danger)'
-    task :ruby_deps => [BUNDLE, DANGER]
 end
 
 desc 'Check all system-level dependencies'
