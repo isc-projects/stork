@@ -135,7 +135,7 @@ func (*CertStore) isValidServerCertFingerprint(content []byte) error {
 
 // Reads the file content.
 func (s *CertStore) read(pathType pathType) ([]byte, error) {
-	path, err := s.isExist(pathType)
+	path, err := s.lookup(pathType)
 	if err != nil {
 		return nil, err
 	}
@@ -246,17 +246,17 @@ func (s *CertStore) writeServerCertFingerprint(content []byte) error {
 	return errors.WithMessage(err, "could not write the server cert fingerprint")
 }
 
-// Checks if a path of a given type exists on a filesystem. Returns the first
+// Finds a path of a given type exists on a filesystem. Returns the first
 // existing path or an empty string if none of the paths exist. Returns an
 // error if there is a problem with access to the path.
-func (s *CertStore) isExist(pathType pathType) (string, error) {
+func (s *CertStore) lookup(pathType pathType) (string, error) {
 	for _, paths := range s.certPaths {
 		path, err := paths.getPathByType(pathType)
 		if err != nil {
 			return "", err
 		}
 
-		ok, err := s.isExistPath(path)
+		ok, err := s.isExist(path)
 		if err != nil {
 			return "", err
 		}
@@ -269,7 +269,7 @@ func (s *CertStore) isExist(pathType pathType) (string, error) {
 
 // Checks if a given path exists on a filesystem.
 // Returns an error if there is a problem with access to the path.
-func (*CertStore) isExistPath(path string) (bool, error) {
+func (*CertStore) isExist(path string) (bool, error) {
 	_, err := os.Stat(path)
 	switch {
 	case err == nil:
@@ -289,7 +289,7 @@ func (s *CertStore) removeIfExist(pathType pathType) error {
 			return err
 		}
 
-		ok, err := s.isExistPath(path)
+		ok, err := s.isExist(path)
 		if err != nil {
 			return err
 		}
@@ -308,7 +308,7 @@ func (s *CertStore) removeIfExist(pathType pathType) error {
 // Creates a directory structure to a given file.
 func (s *CertStore) createDirectoryTree(path string) error {
 	directory := filepath.Dir(path)
-	ok, err := s.isExistPath(directory)
+	ok, err := s.isExist(directory)
 	if err != nil {
 		return err
 	}
@@ -513,14 +513,14 @@ func (s *CertStore) IsValid() error {
 
 // Check if the server cert fingerprint file exists.
 func (s *CertStore) IsServerCertFingerprintFileExist() (bool, error) {
-	path, err := s.isExist(serverCertFingerprintPathType)
+	path, err := s.lookup(serverCertFingerprintPathType)
 	return path != "", err
 }
 
 // Check if all files managed by the cert store are missing.
 func (s *CertStore) IsEmpty() (bool, error) {
 	for _, pathType := range []pathType{certPathType, rootCAPathType, privateKeyPathType, agentTokenPathType, serverCertFingerprintPathType} {
-		path, err := s.isExist(pathType)
+		path, err := s.lookup(pathType)
 		if err != nil || path != "" {
 			return false, err
 		}
