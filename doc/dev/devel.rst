@@ -130,9 +130,9 @@ Updating dependencies
 ---------------------
 
 There are useful rake tasks for updating dependencies: `update:ui_deps`,
-`update:python_requirements`, `update:backend_deps`, `update:ruby_gemfiles`,
-`update:angular`. More may be added in the future. For a full list of available
-update tasks please use the command:
+`update:python_requirements`, `update:backend_deps`, `update:angular`. More
+may be added in the future. For a full list of available update tasks please
+use the command:
 
 .. code-block:: console
 
@@ -997,7 +997,6 @@ the following command:
   $ rake -T | grep lint
     rake hook:lint                          # Lint hooks against the Stork core rules
     rake lint:backend                       # Check backend source code
-    rake lint:git                           # Run danger commit linter
     rake lint:python                        # Runs pylint and flake8, python linter tools
     rake lint:python:black                  # Runs black, python linter tool
     rake lint:python:flake8                 # Runs flake8, python linter tool
