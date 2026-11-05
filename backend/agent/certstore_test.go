@@ -231,6 +231,53 @@ func TestReadFromSecondaryPaths(t *testing.T) {
 	require.Equal(t, [32]byte{42}, fingerprint)
 }
 
+// Test that the store reads the last specified path when the same type of path
+// is specified multiple times.
+func TestReadDuplicatedPaths(t *testing.T) {
+	// Arrange
+	sb := testutil.NewSandbox()
+	defer sb.Close()
+
+	certPathsPrimary, teardown, _ := GenerateSelfSignedCerts()
+	defer teardown()
+
+	certPathsSecondary, teardown, _ := GenerateSelfSignedCerts()
+	defer teardown()
+
+	store := newCertStore(
+		certPaths{
+			caPath:          certPathsPrimary.caPath,
+			certPath:        certPathsPrimary.certPath,
+			keyPath:         certPathsPrimary.keyPath,
+			tokenPath:       certPathsPrimary.tokenPath,
+			fingerprintPath: certPathsPrimary.fingerprintPath,
+		},
+		certPaths{
+			caPath:          certPathsSecondary.caPath,
+			certPath:        certPathsSecondary.certPath,
+			keyPath:         certPathsSecondary.keyPath,
+			tokenPath:       certPathsSecondary.tokenPath,
+			fingerprintPath: certPathsSecondary.fingerprintPath,
+		},
+	)
+
+	storePrimary := newCertStore(certPathsPrimary)
+	storeSecondary := newCertStore(certPathsSecondary)
+
+	// Act
+	pool, err := store.ReadRootCA()
+
+	// Assert
+	require.NoError(t, err)
+	require.NotNil(t, pool)
+
+	primaryPool, _ := storePrimary.ReadRootCA()
+	secondaryPool, _ := storeSecondary.ReadRootCA()
+
+	require.False(t, primaryPool.Equal(pool))
+	require.True(t, secondaryPool.Equal(pool))
+}
+
 // Test that the performing the key regeneration changes the content of the
 // key file and removes other store files.
 func TestCreateKey(t *testing.T) {
@@ -454,6 +501,78 @@ func TestWriteToCertStoreWithSecondaryPaths(t *testing.T) {
 	require.NoFileExists(t, actualCertPaths.keyPath)
 	require.NoFileExists(t, actualCertPaths.tokenPath)
 	require.FileExists(t, actualCertPaths.fingerprintPath)
+}
+
+// Test that the store writes the files into the primary paths and removes
+// the files from the secondary paths even if the files exist for primary
+// and secondary paths both.
+func TestWriteDuplicatedPaths(t *testing.T) {
+	// Arrange
+	sb := testutil.NewSandbox()
+	defer sb.Close()
+
+	targetPaths := newCertPaths(filepath.Join(sb.BasePath, "target"))
+
+	certPathsFirst, teardown, _ := GenerateSelfSignedCerts()
+	defer teardown()
+
+	certPathsSecond, teardown, _ := GenerateSelfSignedCerts()
+	defer teardown()
+
+	store := newCertStore(
+		targetPaths,
+		certPaths{
+			caPath:          certPathsFirst.caPath,
+			certPath:        certPathsFirst.certPath,
+			keyPath:         certPathsFirst.keyPath,
+			tokenPath:       certPathsFirst.tokenPath,
+			fingerprintPath: certPathsFirst.fingerprintPath,
+		},
+		certPaths{
+			caPath:          certPathsSecond.caPath,
+			certPath:        certPathsSecond.certPath,
+			keyPath:         certPathsSecond.keyPath,
+			tokenPath:       certPathsSecond.tokenPath,
+			fingerprintPath: certPathsSecond.fingerprintPath,
+		},
+	)
+
+	caPEM, _ := os.ReadFile(certPathsFirst.caPath)
+	certPEM, _ := os.ReadFile(certPathsFirst.certPath)
+	keyPEM, _ := os.ReadFile(certPathsFirst.keyPath)
+	tokenBytes, _ := os.ReadFile(certPathsFirst.tokenPath)
+
+	// Act
+	errCA := store.WriteRootCAPEM(caPEM)
+	errCert := store.WriteCertPEM(certPEM)
+	errKey := store.writePrivateKey(keyPEM)
+	errToken := store.writeAgentToken(tokenBytes)
+	errFingerprint := store.WriteServerCertFingerprint([32]byte{42})
+
+	// Assert
+	require.NoError(t, errCA)
+	require.NoError(t, errCert)
+	require.NoError(t, errKey)
+	require.NoError(t, errToken)
+	require.NoError(t, errFingerprint)
+
+	require.FileExists(t, targetPaths.caPath)
+	require.FileExists(t, targetPaths.certPath)
+	require.FileExists(t, targetPaths.keyPath)
+	require.FileExists(t, targetPaths.tokenPath)
+	require.FileExists(t, targetPaths.fingerprintPath)
+
+	require.NoFileExists(t, certPathsFirst.caPath)
+	require.NoFileExists(t, certPathsFirst.certPath)
+	require.NoFileExists(t, certPathsFirst.keyPath)
+	require.NoFileExists(t, certPathsFirst.tokenPath)
+	require.NoFileExists(t, certPathsFirst.fingerprintPath)
+
+	require.NoFileExists(t, certPathsSecond.caPath)
+	require.NoFileExists(t, certPathsSecond.certPath)
+	require.NoFileExists(t, certPathsSecond.keyPath)
+	require.NoFileExists(t, certPathsSecond.tokenPath)
+	require.NoFileExists(t, certPathsSecond.fingerprintPath)
 }
 
 // Test that the cert store is recognized as valid if all certificate files
