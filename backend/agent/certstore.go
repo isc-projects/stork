@@ -34,17 +34,6 @@ type certPaths struct {
 	fingerprintPath string
 }
 
-// Creates a new certPaths structure with paths pointed to the given directory.
-func newCertPaths(dir string) certPaths {
-	return certPaths{
-		caPath:          filepath.Join(dir, "certs", "root-cert.pem"),
-		certPath:        filepath.Join(dir, "certs", "server-cert.pem"),
-		keyPath:         filepath.Join(dir, "certs", "server-key.pem"),
-		tokenPath:       filepath.Join(dir, "tokens", "agent-token.txt"),
-		fingerprintPath: filepath.Join(dir, "tokens", "server-cert.sha256"),
-	}
-}
-
 // Returns the path by given type. Returns an error if the type is unknown.
 func (p *certPaths) getPathByType(pathType pathType) (string, error) {
 	switch pathType {

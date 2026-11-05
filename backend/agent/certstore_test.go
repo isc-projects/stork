@@ -3,6 +3,7 @@ package agent
 import (
 	"os"
 	"path"
+	"path/filepath"
 	"runtime"
 	"testing"
 
@@ -10,6 +11,17 @@ import (
 	"isc.org/stork/testutil"
 	storkutil "isc.org/stork/util"
 )
+
+// Creates a new certPaths structure with paths pointed to the given directory.
+func newCertPaths(dir string) certPaths {
+	return certPaths{
+		caPath:          filepath.Join(dir, "certs", "ca.pem"),
+		certPath:        filepath.Join(dir, "certs", "cert.pem"),
+		keyPath:         filepath.Join(dir, "certs", "key.pem"),
+		tokenPath:       filepath.Join(dir, "tokens", "agent-token.txt"),
+		fingerprintPath: filepath.Join(dir, "tokens", "server-cert.sha256"),
+	}
+}
 
 // Test that the cert paths are returned properly for each type of path.
 func TestCertPathsGetPathByType(t *testing.T) {
