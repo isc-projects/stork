@@ -89,8 +89,8 @@ def get_versions(app)
 
     {
         "latest-dev" => dev_version,
-        "latest-stable" => stable_versions[1],
-        "old-stable" => stable_versions[0]
+        "latest-stable" => stable_versions.first,
+        "old-stable" => stable_versions.last
     }
 end
 
