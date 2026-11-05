@@ -659,14 +659,15 @@ func (ms *RealMemfileSnooper) getSnapshotLockless() []*keadata.Lease {
 			existingLease := snapshot[existsIdx]
 			log.WithField("existingLease", existingLease).Trace("getSnapshotLockless: matches existing lease")
 			// Delete the lease from the snapshot if it was deleted or is expired.
-			if !lease.DeletedAt.IsZero() || lease.State == keadata.LeaseStateExpiredReclaimed {
+			switch {
+			case !lease.DeletedAt.IsZero() || lease.State == keadata.LeaseStateExpiredReclaimed:
 				log.Trace("getSnapshotLockless: deleting lease because it's deleted or expired")
 				delete(index, key)
 				deletedIndices[existsIdx] = struct{}{}
-			} else if lease.CLTT >= existingLease.CLTT {
+			case lease.CLTT >= existingLease.CLTT:
 				log.Trace("getSnapshotLockless: replacing lease because it's newer")
 				snapshot[existsIdx] = lease
-			} else {
+			default:
 				log.
 					WithFields(map[string]any{
 						"state":        lease.State,
