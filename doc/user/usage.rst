@@ -123,6 +123,8 @@ boxes, and must meet the password requirements specified in the
 previous section. When all entered data is valid, the ``Save`` button
 is activated to change the password.
 
+.. _usage-runtime-settings:
+
 Runtime Configuration Settings
 ==============================
 
@@ -135,12 +137,24 @@ To access these options, select ``Configuration`` from the menu and choose
 
 ``Security`` settings currently contain only one option, which controls whether
 the machine registration REST API endpoint is enabled. New machines
-connect to this endpoint when they begin the registration. To avoid
-malicious attempts to register fake machines in the Stork server, it is practical
-to uncheck the ``Enable machine registration`` option when no new registrations
-are expected. The option can be re-enabled at any time when new registrations
-are required. Unchecking the option does not affect the ability to re-register
-existing machines.
+connect to this endpoint when they begin the registration, and the same
+endpoint is used for re-registering already-connected machines when they are
+restarted. To reduce the risk of malicious registration requests, it is
+practical to uncheck the ``Enable machine registration`` option when no new
+machine registrations or re-registrations with a different agent token are
+expected. The option can be re-enabled at any time when such registrations or
+re-registrations are required. While the option is checked, the ``Settings``
+page displays a warning, and the ``Configuration`` and ``Settings`` menu items
+are marked with a warning badge. Unchecking the option does not affect the
+ability to re-register existing machines with their current agent token (e.g.,
+during a typical machine restart or after the server's CA certificate has
+changed). However, re-registering an existing machine with a different agent
+token may be malicious, so such requests are rejected while the option is
+unchecked. If for any reason the agent token of an already-connected machine
+has changed, check the option only for the moment of re-registering with the
+new agent token, or re-register the agent using the server token. In the first
+case, the machine becomes unauthorized and must be authorized again on the
+``Machines`` page.
 
 .. _usage-online-version-check-setting:
 

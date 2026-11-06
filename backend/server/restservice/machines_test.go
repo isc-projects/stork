@@ -740,6 +740,9 @@ func TestCreateMachineForbidden(t *testing.T) {
 	dbServerToken, err := dbmodel.GetSecret(db, dbmodel.SecretServerToken)
 	require.NoError(t, err)
 
+	serialBefore, err := dbmodel.GetNewCertSerialNumber(db)
+	require.NoError(t, err)
+
 	// Send a request to register new machine while the registration is disabled.
 	params := services.CreateMachineParams{
 		Machine: &models.NewMachineReq{
@@ -755,6 +758,11 @@ func TestCreateMachineForbidden(t *testing.T) {
 	defaultRsp := rsp.(*services.CreateMachineDefault)
 	require.Equal(t, http.StatusForbidden, getStatusCode(*defaultRsp))
 	require.Equal(t, "Machine registration is administratively disabled", *defaultRsp.Payload.Message)
+
+	// No serial number was consumed, so no cert was signed.
+	serialAfter, err := dbmodel.GetNewCertSerialNumber(db)
+	require.NoError(t, err)
+	require.Equal(t, serialBefore+1, serialAfter)
 }
 
 // Test that machine can be re-registered when the registration of the
@@ -4352,4 +4360,127 @@ func TestGetMachinesDaemonsVersions(t *testing.T) {
 	require.Equal(t, "1.2.1", machines.Items[1].Daemons[0].Version)
 	require.Equal(t, "1.2.1", machines.Items[1].Daemons[1].Version)
 	require.True(t, machines.Items[1].Daemons[0].Active)
+}
+
+// Test that an authorized machine cannot be re-registered with a different
+// agent token without the server token when the registration is disabled,
+// and that no agent cert is signed.
+func TestCreateMachineRejectAuthorizedWithDifferentAgentToken(t *testing.T) {
+	// Arrange
+	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	ec := NewEndpointControl()
+	ec.SetEnabled(EndpointOpCreateNewMachine, false)
+	fec := &storktest.FakeEventCenter{}
+	rapi, err := NewRestAPI(dbSettings, db, agentcommtest.NewFakeAgents(nil, nil),
+		fec, &storktest.FakeDispatcher{}, ec)
+	require.NoError(t, err)
+
+	_, _, _, err = certs.SetupServerCerts(db)
+	require.NoError(t, err)
+
+	machine := &dbmodel.Machine{
+		Address:    "203.0.113.123",
+		AgentPort:  8080,
+		AgentToken: "agentToken",
+		Authorized: true,
+	}
+	require.NoError(t, dbmodel.AddMachine(db, machine))
+
+	privKeyPEM, err := pki.GenKey()
+	require.NoError(t, err)
+	csrPEM, _, err := pki.GenCSRUsingKey("agent", []string{"name"}, []net.IP{net.ParseIP("192.0.2.1")}, privKeyPEM)
+	require.NoError(t, err)
+
+	serialBefore, err := dbmodel.GetNewCertSerialNumber(db)
+	require.NoError(t, err)
+
+	// Act
+	rsp := rapi.CreateMachine(context.Background(), services.CreateMachineParams{
+		Machine: &models.NewMachineReq{
+			Address:    storkutil.Ptr("203.0.113.123"),
+			AgentPort:  8080,
+			AgentCSR:   storkutil.Ptr(string(csrPEM)),
+			AgentToken: storkutil.Ptr("differentAgentToken"),
+		},
+	})
+
+	// Assert
+	require.IsType(t, &services.CreateMachineDefault{}, rsp)
+	defaultRsp := rsp.(*services.CreateMachineDefault)
+	require.Equal(t, http.StatusForbidden, getStatusCode(*defaultRsp))
+	require.Equal(t, "Machine re-registration is administratively disabled", *defaultRsp.Payload.Message)
+
+	machine, err = dbmodel.GetMachineByID(db, machine.ID)
+	require.NoError(t, err)
+	require.True(t, machine.Authorized)
+	require.Equal(t, "agentToken", machine.AgentToken)
+
+	// No serial number was consumed, so no cert was signed.
+	serialAfter, err := dbmodel.GetNewCertSerialNumber(db)
+	require.NoError(t, err)
+	require.Equal(t, serialBefore+1, serialAfter)
+
+	// The rejection was reported to the users.
+	require.Len(t, fec.Events, 1)
+	require.Equal(t, dbmodel.EvWarning, fec.Events[0].Level)
+	require.Contains(t, fec.Events[0].Text, "rejected re-registration of")
+}
+
+// Test that an unauthorized machine cannot be re-registered with a different
+// agent token when the registration is disabled, and that no agent cert is signed.
+func TestCreateMachineRejectDifferentAgentTokenWhenRegistrationDisabled(t *testing.T) {
+	// Arrange
+	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	ec := NewEndpointControl()
+	ec.SetEnabled(EndpointOpCreateNewMachine, false)
+	rapi, err := NewRestAPI(dbSettings, db, agentcommtest.NewFakeAgents(nil, nil),
+		&storktest.FakeEventCenter{}, &storktest.FakeDispatcher{}, ec)
+	require.NoError(t, err)
+
+	_, _, _, err = certs.SetupServerCerts(db)
+	require.NoError(t, err)
+
+	machine := &dbmodel.Machine{
+		Address:    "203.0.113.123",
+		AgentPort:  8080,
+		AgentToken: "agentToken",
+	}
+	require.NoError(t, dbmodel.AddMachine(db, machine))
+
+	privKeyPEM, err := pki.GenKey()
+	require.NoError(t, err)
+	csrPEM, _, err := pki.GenCSRUsingKey("agent", []string{"name"}, []net.IP{net.ParseIP("192.0.2.1")}, privKeyPEM)
+	require.NoError(t, err)
+
+	serialBefore, err := dbmodel.GetNewCertSerialNumber(db)
+	require.NoError(t, err)
+
+	// Act
+	rsp := rapi.CreateMachine(context.Background(), services.CreateMachineParams{
+		Machine: &models.NewMachineReq{
+			Address:    storkutil.Ptr("203.0.113.123"),
+			AgentPort:  8080,
+			AgentCSR:   storkutil.Ptr(string(csrPEM)),
+			AgentToken: storkutil.Ptr("differentAgentToken"),
+		},
+	})
+
+	// Assert
+	require.IsType(t, &services.CreateMachineDefault{}, rsp)
+	defaultRsp := rsp.(*services.CreateMachineDefault)
+	require.Equal(t, http.StatusForbidden, getStatusCode(*defaultRsp))
+	require.Equal(t, "Machine re-registration is administratively disabled", *defaultRsp.Payload.Message)
+
+	machine, err = dbmodel.GetMachineByID(db, machine.ID)
+	require.NoError(t, err)
+	require.Equal(t, "agentToken", machine.AgentToken)
+
+	// No serial number was consumed, so no cert was signed.
+	serialAfter, err := dbmodel.GetNewCertSerialNumber(db)
+	require.NoError(t, err)
+	require.Equal(t, serialBefore+1, serialAfter)
 }

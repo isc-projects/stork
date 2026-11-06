@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path"
 	"testing"
@@ -662,5 +664,57 @@ func TestParseBoolFlag(t *testing.T) {
 		// Assert
 		require.Error(t, err)
 		require.False(t, value)
+	})
+}
+
+// Test that FormatRemoteAddress works as expected.
+func TestFormatRemoteAddress(t *testing.T) {
+	t.Run("nil request", func(t *testing.T) {
+		require.Equal(t, "unknown", FormatRemoteAddress(nil))
+	})
+
+	t.Run("connection address", func(t *testing.T) {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/machines", nil)
+		request.RemoteAddr = "198.51.100.1:43210"
+		require.Equal(t, "198.51.100.1", FormatRemoteAddress(request))
+	})
+
+	t.Run("IPv6 connection address", func(t *testing.T) {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/machines", nil)
+		request.RemoteAddr = "[2001:db8::1]:43210"
+		require.Equal(t, "2001:db8::1", FormatRemoteAddress(request))
+	})
+
+	t.Run("valid X-Real-IP", func(t *testing.T) {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/machines", nil)
+		request.RemoteAddr = "198.51.100.1:43210"
+		request.Header.Set("X-Real-IP", "203.0.113.7")
+		require.Equal(t, "198.51.100.1 (X-Real-IP 203.0.113.7)", FormatRemoteAddress(request))
+	})
+
+	t.Run("invalid X-Real-IP", func(t *testing.T) {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/machines", nil)
+		request.RemoteAddr = "198.51.100.1:43210"
+		request.Header.Set("X-Real-IP", "<b>203.0.113.7</b>")
+		require.Equal(t, "198.51.100.1", FormatRemoteAddress(request))
+	})
+
+	t.Run("invalid connection address", func(t *testing.T) {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/machines", nil)
+		request.RemoteAddr = "<b>x</b>"
+		require.Equal(t, "unknown", FormatRemoteAddress(request))
+	})
+
+	t.Run("connection address without port", func(t *testing.T) {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/machines", nil)
+		request.RemoteAddr = "198.51.100.1"
+		require.Equal(t, "unknown", FormatRemoteAddress(request))
+	})
+
+	t.Run("valid X-Real-IP with invalid connection address", func(t *testing.T) {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/machines", nil)
+		request.RemoteAddr = "<b>x</b>"
+		request.Header.Set("X-Real-IP", "203.0.113.7")
+		require.Equal(t, "unknown (X-Real-IP 203.0.113.7)", FormatRemoteAddress(request))
 	})
 }

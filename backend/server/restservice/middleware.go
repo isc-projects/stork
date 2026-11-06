@@ -93,6 +93,7 @@ func (r *loggingResponseWriter) Flush() {
 // Install a middleware that traces ReST calls using logrus.
 func loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// TODO: consider using util.FormatRemoteAddress
 		remoteAddr := r.RemoteAddr
 		if realIP := r.Header.Get("X-Real-IP"); realIP != "" {
 			remoteAddr = realIP

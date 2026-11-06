@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"path"
@@ -516,4 +517,24 @@ func NullifyEmptyString(s *string) *string {
 		return s
 	}
 	return nil
+}
+
+// Returns a human-readable description of the address of the client that sent the request.
+// In case address couldn't be parsed, "unknown" is returned.
+// If the X-Real-IP header (may be set by a reverse proxy) holds a valid IP address,
+// it is appended, e.g., "198.51.100.1 (X-Real-IP 203.0.113.7)".
+func FormatRemoteAddress(r *http.Request) string {
+	addr := "unknown"
+	if r == nil {
+		return addr
+	}
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		if ip := net.ParseIP(host); ip != nil {
+			addr = ip.String()
+		}
+	}
+	if realIP := net.ParseIP(r.Header.Get("X-Real-IP")); realIP != nil {
+		addr = fmt.Sprintf("%s (X-Real-IP %s)", addr, realIP)
+	}
+	return addr
 }

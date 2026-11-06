@@ -148,6 +148,62 @@ describe('AppComponent', () => {
         expect(menuItem.visible).toBeTrue()
     }))
 
+    it('should display the warning badges when the machine registration is enabled', () => {
+        component.setSettingsMenuItems({ enableMachineRegistration: true })
+
+        for (const label of ['Settings', 'Configuration']) {
+            const menuItem = component.getMenuItem(label)
+            expect(menuItem.badge).toBe(' ')
+            expect(menuItem.badgeStyleClass).toContain('p-badge-dot')
+            expect(menuItem.badgeStyleClass).toContain('p-badge-warn')
+        }
+
+        component.setSettingsMenuItems({ enableMachineRegistration: false })
+
+        for (const label of ['Settings', 'Configuration']) {
+            expect(component.getMenuItem(label).badge).toBeUndefined()
+        }
+    })
+
+    it('should show and hide the grafana menu item depending on the settings', () => {
+        component.setSettingsMenuItems({ grafanaUrl: 'http://localhost:3000' })
+        let menuItem = component.getMenuItem('Grafana')
+        expect(menuItem.visible).toBeTrue()
+        expect(menuItem.url).toBe('http://localhost:3000')
+
+        component.setSettingsMenuItems({ grafanaUrl: '' })
+        menuItem = component.getMenuItem('Grafana')
+        expect(menuItem.visible).toBeFalse()
+    })
+
+    it('should not modify the menu items when no settings are provided', () => {
+        component.setSettingsMenuItems({ enableMachineRegistration: true, grafanaUrl: 'http://localhost:3000' })
+        const menuItems = component.menuItems
+
+        component.setSettingsMenuItems(null)
+
+        expect(component.menuItems).toBe(menuItems)
+        expect(component.getMenuItem('Settings').badge).toBe(' ')
+        expect(component.getMenuItem('Grafana').visible).toBeTrue()
+    })
+
+    it('should update the menu items when the cached settings are updated', () => {
+        spyOn(serverDataService, 'getDaemonsStats').and.returnValue(of({} as any))
+        component.ngOnInit()
+
+        expect(component.getMenuItem('Settings').badge).toBeUndefined()
+
+        settingService.updateSettings({ enableMachineRegistration: true })
+
+        expect(component.getMenuItem('Settings').badge).toBe(' ')
+        expect(component.getMenuItem('Configuration').badge).toBe(' ')
+
+        settingService.updateSettings({ enableMachineRegistration: false })
+
+        expect(component.getMenuItem('Settings').badge).toBeUndefined()
+        expect(component.getMenuItem('Configuration').badge).toBeUndefined()
+    })
+
     it('should display version alert when detected', () => {
         fixture.detectChanges()
         let badges = fixture.debugElement.queryAll(By.css('.p-badge'))

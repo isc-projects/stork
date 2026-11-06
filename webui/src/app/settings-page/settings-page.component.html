@@ -34,6 +34,13 @@
         <form [formGroup]="settingsForm">
             <div class="w-full max-w-50rem">
                 <p-fieldset legend="Security">
+                    @if (settingsForm.controls.enableMachineRegistration.value) {
+                        <p-message id="machine-registration-warning" severity="warn" styleClass="mb-3"
+                            >Machine registration is enabled. To reduce the risk of malicious registration requests,
+                            disable this option when no new machine registrations or re-registrations with a different
+                            agent token are expected.</p-message
+                        >
+                    }
                     <div class="flex align-items-center">
                         <p-checkbox
                             formControlName="enableMachineRegistration"
@@ -42,12 +49,29 @@
                         />
                         <label class="ml-2" for="machine-registration-checkbox">Enable machine registration</label>
                         <app-help-tip subject="Enable Machine Registration">
-                            New machines begin registration in the Stork server using a dedicated REST API endpoint, and
-                            the same endpoint is used for re-registering already-connected machines when they are
-                            restarted. Since new machines are not registered often, it is practical to disable this
-                            option to prevent malicious registration attempts of fake machines; an administrator can
-                            re-enable it at any time when new registrations are expected. Disabling this option does not
-                            affect the ability to re-register existing machines.
+                            <p>
+                                New machines begin registration in the Stork server using a dedicated REST API endpoint,
+                                and the same endpoint is used for re-registering already-connected machines when they
+                                are restarted.
+                            </p>
+                            <p>
+                                Since new machines are not registered often, it is practical to disable this option to
+                                prevent malicious registration attempts of fake machines or re-registration attempts of
+                                existing machines; an administrator can re-enable it at any time when new registrations
+                                or re-registrations with a different agent token are expected.
+                            </p>
+                            <p>
+                                Disabling this option does not affect the ability to re-register existing machines
+                                during a typical machine restart, when their current agent token doesn't change.
+                                However, re-registering an existing machine with a different agent token may be
+                                malicious, so such requests are rejected while this option is disabled.
+                            </p>
+                            <p class="mb-0">
+                                If for any reason the agent token of an already-connected machine has changed, enable
+                                this option only for the moment of re-registering with the new agent token, or
+                                re-register the agent using the server token. In the first case, the machine becomes
+                                unauthorized and must be authorized again on the Machines page.
+                            </p>
                         </app-help-tip>
                     </div>
                 </p-fieldset>
