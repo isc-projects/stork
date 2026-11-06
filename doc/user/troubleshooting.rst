@@ -155,8 +155,8 @@ This section describes the solutions for some common issues with the Stork agent
 --------------
 
 :Issue:       The cert PEM file is not loaded.
-:Description: The agent fails to start and prints an ``file '/var/lib/stork-agent/certs/cert.pem' is unavailable: file does not exist``
-              error message.
+:Description: The agent fails to start and prints an ``open /var/lib/stork-agent/certs/cert.pem: no such file or directory
+              could not load cert PEM file: /var/lib/stork-agent/certs/cert.pem`` error message.
 :Solution:    Re-register the agent to regenerate the certificates, using the ``stork-agent register`` command.
 
 --------------

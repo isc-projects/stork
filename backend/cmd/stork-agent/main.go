@@ -87,6 +87,10 @@ func runAgent(ctx context.Context, settings *generalSettings, reload bool) error
 		SkipTLSVerification: settings.SkipTLSCertVerification,
 	})
 	certStore := agent.NewCertStoreDefault()
+	err = agent.MoveCertStoreFiles()
+	if err != nil {
+		log.WithError(err).Fatalf("Problem with migrating cert store")
+	}
 
 	// Try registering the agent in the server using the agent token.
 	if settings.ServerURL != "" {

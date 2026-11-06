@@ -432,7 +432,12 @@ namespace :unittest do
 
                     # Untestable code. It encapsulates the low-level LDAP
                     # operations and provides an interface for mocking.
-                    'backend/ldap/driver.go'
+                    'backend/ldap/driver.go',
+
+                    # Skip files that perform operations on the filesystem.
+                    # They write to the system files. To ensure they cannot
+                    # be hijacked, they depend on the hard-coded, fixed paths.
+                    'backend/agent/certstore.go:MoveCertStoreFiles'
                 ]
 
                 unused_ignore_rules = ignore_list.dup

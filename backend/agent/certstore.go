@@ -8,20 +8,9 @@ import (
 	"slices"
 
 	"github.com/pkg/errors"
+	log "github.com/sirupsen/logrus"
 	"isc.org/stork/pki"
 	storkutil "isc.org/stork/util"
-)
-
-// Type of the certificate path. It is used to access the path in the
-// certPaths structure.
-type pathType int
-
-const (
-	rootCAPathType pathType = iota
-	certPathType
-	privateKeyPathType
-	agentTokenPathType
-	serverCertFingerprintPathType
 )
 
 // Handy interface to pass all certificate paths to the CertStore constructor.
@@ -35,65 +24,61 @@ type certPaths struct {
 	fingerprintPath string
 }
 
-// Returns the path by given type. Returns an error if the type is unknown.
-func (p *certPaths) getPathByType(pathType pathType) (string, error) {
-	switch pathType {
-	case rootCAPathType:
-		return p.caPath, nil
-	case certPathType:
-		return p.certPath, nil
-	case privateKeyPathType:
-		return p.keyPath, nil
-	case agentTokenPathType:
-		return p.tokenPath, nil
-	case serverCertFingerprintPathType:
-		return p.fingerprintPath, nil
-	default:
-		return "", errors.Errorf("unknown path type: %d", pathType)
+// Returns the slice of all paths in the certPaths structure.
+// They have deterministic order.
+func (p *certPaths) getAll() []string {
+	return []string{
+		p.caPath,
+		p.certPath,
+		p.keyPath,
+		p.tokenPath,
+		p.fingerprintPath,
+	}
+}
+
+// Returns a default set of the cert paths.
+func newCertPathsDefault() certPaths {
+	rootDir := "/var/lib/stork-agent"
+	return certPaths{
+		caPath:          filepath.Join(rootDir, "certs", "ca.pem"),
+		certPath:        filepath.Join(rootDir, "certs", "cert.pem"),
+		keyPath:         filepath.Join(rootDir, "certs", "key.pem"),
+		tokenPath:       filepath.Join(rootDir, "tokens", "agent-token.txt"),
+		fingerprintPath: filepath.Join(rootDir, "tokens", "server-cert.sha256"),
+	}
+}
+
+// Return a path set specified in the 2.6.0 version.
+// Incorrect paths unintentionally changed in Stork 2.6.0. They are
+// kept here for backward compatibility.
+func newCertPaths2_6_0() certPaths {
+	rootDir := "/var/lib/stork-agent"
+	return certPaths{
+		caPath:          filepath.Join(rootDir, "root-cert.pem"),
+		certPath:        filepath.Join(rootDir, "server-cert.pem"),
+		keyPath:         filepath.Join(rootDir, "server-key.pem"),
+		tokenPath:       filepath.Join(rootDir, "token.txt"),
+		fingerprintPath: filepath.Join(rootDir, "server-cert.sha256"),
 	}
 }
 
 // An utility structure to perform actions on the GRPC/TLS certificate files.
-// It may contain multiple sets of paths. The first set is used for writing new
-// files. Writing wipes all existing files in other sets.
-// Reading searches for the existing files in all sets backwards (last set has
-// the highest priority). The first existing file is returned.
 type CertStore struct {
-	certPaths []certPaths
+	certPaths certPaths
 }
 
 // Constructs a new cert store instance. Uses the paths where the GRPC
 // certificates, obtained from the server, are located.
 func NewCertStoreDefault() *CertStore {
-	rootDir := "/var/lib/stork-agent"
-
-	return newCertStore(
-		certPaths{
-			caPath:          filepath.Join(rootDir, "certs", "ca.pem"),
-			certPath:        filepath.Join(rootDir, "certs", "cert.pem"),
-			keyPath:         filepath.Join(rootDir, "certs", "key.pem"),
-			tokenPath:       filepath.Join(rootDir, "tokens", "agent-token.txt"),
-			fingerprintPath: filepath.Join(rootDir, "tokens", "server-cert.sha256"),
-		},
-		// Incorrect paths unintentionally changed in Stork 2.6.0. They are
-		// kept here for backward compatibility.
-		certPaths{
-			caPath:          filepath.Join(rootDir, "root-cert.pem"),
-			certPath:        filepath.Join(rootDir, "server-cert.pem"),
-			keyPath:         filepath.Join(rootDir, "server-key.pem"),
-			tokenPath:       filepath.Join(rootDir, "token.txt"),
-			fingerprintPath: filepath.Join(rootDir, "server-cert.sha256"),
-		},
-	)
+	paths := newCertPathsDefault()
+	return newCertStore(paths)
 }
 
 // Constructs a new cert store instance with paths pointed to the given
 // directory. It accepts multiple path sets. The cert store searches for the
 // first existing file in the given path sets. The new files are written to the
 // first path set.
-func newCertStore(primaryPaths certPaths, secondaryPaths ...certPaths) *CertStore {
-	paths := []certPaths{primaryPaths}
-	paths = append(paths, secondaryPaths...)
+func newCertStore(paths certPaths) *CertStore {
 	return &CertStore{
 		certPaths: paths,
 	}
@@ -136,21 +121,7 @@ func (*CertStore) isValidServerCertFingerprint(content []byte) error {
 }
 
 // Reads the file content.
-func (s *CertStore) read(pathType pathType) ([]byte, error) {
-	path, err := s.lookup(pathType)
-	if err != nil {
-		return nil, err
-	}
-	if path == "" {
-		recommendedPath, err := s.certPaths[0].getPathByType(pathType)
-		if err != nil {
-			return nil, err
-		}
-
-		err = errors.Wrapf(os.ErrNotExist, "file '%s' is unavailable", recommendedPath)
-		return nil, err
-	}
-
+func (*CertStore) read(path string) ([]byte, error) {
 	content, err := os.ReadFile(path)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not read the file: %s", path)
@@ -160,48 +131,43 @@ func (s *CertStore) read(pathType pathType) ([]byte, error) {
 
 // Reads the agent token.
 func (s *CertStore) readAgentTokenFile() ([]byte, error) {
-	content, err := s.read(agentTokenPathType)
+	content, err := s.read(s.certPaths.tokenPath)
 	err = errors.WithMessage(err, "could not read the agent token")
 	return content, err
 }
 
 // Reads the cert file.
 func (s *CertStore) readCert() ([]byte, error) {
-	content, err := s.read(certPathType)
+	content, err := s.read(s.certPaths.certPath)
 	err = errors.WithMessage(err, "could not read the cert")
 	return content, err
 }
 
 // Reads the root CA file.
 func (s *CertStore) readRootCA() ([]byte, error) {
-	content, err := s.read(rootCAPathType)
+	content, err := s.read(s.certPaths.caPath)
 	err = errors.WithMessage(err, "could not read the root CA")
 	return content, err
 }
 
 // Reads the private key file.
 func (s *CertStore) readPrivateKey() ([]byte, error) {
-	content, err := s.read(privateKeyPathType)
+	content, err := s.read(s.certPaths.keyPath)
 	err = errors.WithMessage(err, "could not read the private key")
 	return content, err
 }
 
 // Reads the server cert fingerprint file.
 func (s *CertStore) readServerCertFingerprint() ([]byte, error) {
-	content, err := s.read(serverCertFingerprintPathType)
+	content, err := s.read(s.certPaths.fingerprintPath)
 	err = errors.WithMessage(err, "could not read the server cert fingerprint")
 	return content, err
 }
 
 // Writes the content to a file. If the file exists, it is overwritten.
 // The directory tree is created if needed.
-func (s *CertStore) write(pathType pathType, content []byte) error {
-	if err := s.removeIfExist(pathType); err != nil {
-		return err
-	}
-
-	path, err := s.certPaths[0].getPathByType(pathType)
-	if err != nil {
+func (s *CertStore) write(path string, content []byte) error {
+	if err := s.removeIfExist(path); err != nil {
 		return err
 	}
 
@@ -211,7 +177,7 @@ func (s *CertStore) write(pathType pathType, content []byte) error {
 
 	// This method is called only with a fixed set of paths that are hardcoded
 	// in the production code.
-	err = os.WriteFile(path, content, 0o600) // #nosec G703
+	err := os.WriteFile(path, content, 0o600) // #nosec G703
 	if err != nil {
 		return errors.Wrapf(err, "could not write the file: %s", path)
 	}
@@ -220,53 +186,32 @@ func (s *CertStore) write(pathType pathType, content []byte) error {
 
 // Writes the agent token.
 func (s *CertStore) writeAgentToken(content []byte) error {
-	err := s.write(agentTokenPathType, content)
+	err := s.write(s.certPaths.tokenPath, content)
 	return errors.WithMessage(err, "could not write the agent token")
 }
 
 // Writes the cert file.
 func (s *CertStore) writeCert(content []byte) error {
-	err := s.write(certPathType, content)
+	err := s.write(s.certPaths.certPath, content)
 	return errors.WithMessage(err, "could not write the cert")
 }
 
 // Writes the root CA.
 func (s *CertStore) writeRootCA(content []byte) error {
-	err := s.write(rootCAPathType, content)
+	err := s.write(s.certPaths.caPath, content)
 	return errors.WithMessage(err, "could not write the root CA")
 }
 
 // Writes the private key.
 func (s *CertStore) writePrivateKey(content []byte) error {
-	err := s.write(privateKeyPathType, content)
+	err := s.write(s.certPaths.keyPath, content)
 	return errors.WithMessage(err, "could not write the private key")
 }
 
 // Writes the server cert fingerprint token.
 func (s *CertStore) writeServerCertFingerprint(content []byte) error {
-	err := s.write(serverCertFingerprintPathType, content)
+	err := s.write(s.certPaths.fingerprintPath, content)
 	return errors.WithMessage(err, "could not write the server cert fingerprint")
-}
-
-// Finds a path of a given type exists on a filesystem. Returns the last
-// existing path or an empty string if none of the paths exist. Returns an
-// error if there is a problem with access to the path.
-func (s *CertStore) lookup(pathType pathType) (string, error) {
-	for _, paths := range slices.Backward(s.certPaths) {
-		path, err := paths.getPathByType(pathType)
-		if err != nil {
-			return "", err
-		}
-
-		ok, err := s.isExist(path)
-		if err != nil {
-			return "", err
-		}
-		if ok {
-			return path, nil
-		}
-	}
-	return "", nil
 }
 
 // Checks if a given path exists on a filesystem.
@@ -283,25 +228,18 @@ func (*CertStore) isExist(path string) (bool, error) {
 	}
 }
 
-// Removes a file if it exists from all locations specified by the path sets.
-func (s *CertStore) removeIfExist(pathType pathType) error {
-	for _, paths := range slices.Backward(s.certPaths) {
-		path, err := paths.getPathByType(pathType)
-		if err != nil {
-			return err
-		}
+// Removes a file if it exists.
+func (s *CertStore) removeIfExist(path string) error {
+	ok, err := s.isExist(path)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return nil
+	}
 
-		ok, err := s.isExist(path)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			continue
-		}
-
-		if err = os.Remove(path); err != nil {
-			return errors.Wrapf(err, "could not remove the file: %s", path)
-		}
+	if err = os.Remove(path); err != nil {
+		return errors.Wrapf(err, "could not remove the file: %s", path)
 	}
 
 	return nil
@@ -398,8 +336,8 @@ func (s *CertStore) CreateKey() error {
 	}
 
 	// Invalidate cert, root CA and token.
-	for _, pathType := range []pathType{certPathType, rootCAPathType, agentTokenPathType} {
-		if err = s.removeIfExist(pathType); err != nil {
+	for _, path := range []string{s.certPaths.certPath, s.certPaths.caPath, s.certPaths.tokenPath} {
+		if err = s.removeIfExist(path); err != nil {
 			return err
 		}
 	}
@@ -467,7 +405,7 @@ func (s *CertStore) WriteServerCertFingerprint(fingerprint [32]byte) error {
 // of the CertStore structure are not exported, so the cleanup cannot be done
 // directly by the tests.
 func (s *CertStore) RemoveServerCertFingerprint() error {
-	return s.removeIfExist(serverCertFingerprintPathType)
+	return s.removeIfExist(s.certPaths.fingerprintPath)
 }
 
 // Checks if all files managed by the cert store are valid (they exist and
@@ -515,15 +453,14 @@ func (s *CertStore) IsValid() error {
 
 // Check if the server cert fingerprint file exists.
 func (s *CertStore) IsServerCertFingerprintFileExist() (bool, error) {
-	path, err := s.lookup(serverCertFingerprintPathType)
-	return path != "", err
+	return s.isExist(s.certPaths.fingerprintPath)
 }
 
 // Check if all files managed by the cert store are missing.
 func (s *CertStore) IsEmpty() (bool, error) {
-	for _, pathType := range []pathType{certPathType, rootCAPathType, privateKeyPathType, agentTokenPathType, serverCertFingerprintPathType} {
-		path, err := s.lookup(pathType)
-		if err != nil || path != "" {
+	for _, path := range s.certPaths.getAll() {
+		ok, err := s.isExist(path)
+		if err != nil || ok {
 			return false, err
 		}
 	}
@@ -547,4 +484,49 @@ func (s *CertStore) ReadRootCAFingerprint() ([32]byte, error) {
 		)
 	}
 	return fingerprint, nil
+}
+
+// Moves the certificate files from improper locations accidentally introduced
+// in Stork 2.6.0 into the previous and expected paths known before.
+func MoveCertStoreFiles() error {
+	err := movePaths(
+		newCertPathsDefault(),
+		newCertPaths2_6_0(),
+	)
+	return errors.WithMessage(err, "cannot migrate the cert store files")
+}
+
+// Flattens the given list of path sets into a single list of paths. It selects
+// the last existing path for each type and saves it to the paths from the first
+// path set.
+func movePaths(primary certPaths, secondary ...certPaths) error {
+	primaryPaths := primary.getAll()
+
+PRIMARY_PATHS:
+	for i, targetPath := range primaryPaths {
+		for _, source := range slices.Backward(secondary) {
+			sourcePaths := source.getAll()
+			sourcePath := sourcePaths[i]
+
+			_, err := os.Stat(sourcePath)
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			} else if err != nil {
+				return errors.WithStack(err)
+			}
+
+			// Move the file to the primary path.
+			if err = os.Rename(sourcePath, targetPath); err != nil {
+				return errors.Wrapf(err, "could not move the file: %s -> %s", sourcePath, targetPath)
+			}
+			log.WithFields(log.Fields{
+				"from": sourcePath,
+				"to":   targetPath,
+			}).Info("Moved the agent certificate/token file")
+
+			// Movement is done for this path type.
+			continue PRIMARY_PATHS
+		}
+	}
+	return nil
 }

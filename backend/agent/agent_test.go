@@ -923,7 +923,7 @@ func TestGetRootCertificatesForMissingOrInvalidFiles(t *testing.T) {
 	getRootCertificates := createGetRootCertificatesHandler(certStore)
 	_, err := getRootCertificates(params)
 	require.ErrorContains(t, err, "could not read the root CA")
-	require.ErrorContains(t, err, fmt.Sprintf("file '%s' in unavailable: file does not exist", certPaths.caPath))
+	require.ErrorContains(t, err, fmt.Sprintf("open %s: no such file or directory", certPaths.caPath))
 
 	// store bad cert
 	err = os.MkdirAll(filepath.Join(sb.BasePath, "certs"), 0o700)
@@ -966,7 +966,7 @@ func TestGetIdentityCertificatesForServerForMissingOrInvalid(t *testing.T) {
 	getIdentityCertificatesForServer := createGetIdentityCertificatesForServerHandler(certStore)
 	_, err := getIdentityCertificatesForServer(info)
 	require.ErrorContains(t, err, "could not read the private key")
-	require.ErrorContains(t, err, fmt.Sprintf("file '%s' in unavailable: file does not exist", paths.keyPath))
+	require.ErrorContains(t, err, fmt.Sprintf("open %s: no such file or directory", paths.keyPath))
 
 	// Store bad content to files.
 	err = os.MkdirAll(filepath.Join(sb.BasePath, "certs"), 0o700)
