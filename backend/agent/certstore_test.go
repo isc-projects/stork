@@ -23,66 +23,52 @@ func newCertPaths(dir string) certPaths {
 	}
 }
 
-// Test that the cert paths are returned properly for each type of path.
-func TestCertPathsGetPathByType(t *testing.T) {
+// Test that the slice of paths of cert paths is returned properly.
+func TestCertPathsGetAll(t *testing.T) {
 	// Arrange
-	sb := testutil.NewSandbox()
-	defer sb.Close()
-	certPaths := newCertPaths(sb.BasePath)
+	paths := certPaths{
+		caPath:          "ca",
+		certPath:        "cert",
+		keyPath:         "key",
+		tokenPath:       "token",
+		fingerprintPath: "fingerprint",
+	}
 
-	t.Run("private key", func(t *testing.T) {
-		// Act
-		path, err := certPaths.getPathByType(privateKeyPathType)
+	// Act
+	pathSlice := paths.getAll()
 
-		// Assert
-		require.NoError(t, err)
-		require.Equal(t, certPaths.keyPath, path)
-	})
+	// Assert
+	require.Equal(t, []string{"ca", "cert", "key", "token", "fingerprint"}, pathSlice)
+}
 
-	t.Run("root CA", func(t *testing.T) {
-		// Act
-		path, err := certPaths.getPathByType(rootCAPathType)
+// Test that the default cert pats are correct.
+func TestNewCertPathsDefault(t *testing.T) {
+	// Arrange & Act
+	paths := newCertPathsDefault()
 
-		// Assert
-		require.NoError(t, err)
-		require.Equal(t, certPaths.caPath, path)
-	})
+	// Assert
+	// Warning: If you must change these paths, you probably do something wrong.
+	// The already existing deployments depend on these paths.
+	require.Equal(t, "/var/lib/stork-agent/certs/ca.pem", paths.caPath)
+	require.Equal(t, "/var/lib/stork-agent/certs/cert.pem", paths.certPath)
+	require.Equal(t, "/var/lib/stork-agent/certs/key.pem", paths.keyPath)
+	require.Equal(t, "/var/lib/stork-agent/tokens/agent-token.txt", paths.tokenPath)
+	require.Equal(t, "/var/lib/stork-agent/tokens/server-cert.sha256", paths.fingerprintPath)
+}
 
-	t.Run("server certificate", func(t *testing.T) {
-		// Act
-		path, err := certPaths.getPathByType(certPathType)
+// Test that the 2.6.0 cert paths are correct.
+func TestNewCertPaths2_6_0(t *testing.T) {
+	// Arrange & Act
+	paths := newCertPaths2_6_0()
 
-		// Assert
-		require.NoError(t, err)
-		require.Equal(t, certPaths.certPath, path)
-	})
-
-	t.Run("agent token", func(t *testing.T) {
-		// Act
-		path, err := certPaths.getPathByType(agentTokenPathType)
-
-		// Assert
-		require.NoError(t, err)
-		require.Equal(t, certPaths.tokenPath, path)
-	})
-
-	t.Run("server certificate fingerprint", func(t *testing.T) {
-		// Act
-		path, err := certPaths.getPathByType(serverCertFingerprintPathType)
-
-		// Assert
-		require.NoError(t, err)
-		require.Equal(t, certPaths.fingerprintPath, path)
-	})
-
-	t.Run("unknown type", func(t *testing.T) {
-		// Act
-		path, err := certPaths.getPathByType(pathType(42))
-
-		// Assert
-		require.ErrorContains(t, err, "unknown path type")
-		require.Empty(t, path)
-	})
+	// Assert
+	// Warning: If you must change these paths, you probably do something wrong.
+	// The already existing deployments depend on these paths.
+	require.Equal(t, "/var/lib/stork-agent/root-cert.pem", paths.caPath)
+	require.Equal(t, "/var/lib/stork-agent/server-cert.pem", paths.certPath)
+	require.Equal(t, "/var/lib/stork-agent/server-key.pem", paths.keyPath)
+	require.Equal(t, "/var/lib/stork-agent/token.txt", paths.tokenPath)
+	require.Equal(t, "/var/lib/stork-agent/server-cert.sha256", paths.fingerprintPath)
 }
 
 // Test that the default GRPC store is constructed properly.
@@ -92,21 +78,8 @@ func TestNewCertStoreDefault(t *testing.T) {
 
 	// Assert
 	require.NotNil(t, store)
-	require.Len(t, store.certPaths, 2)
-
-	// Warning: If you must change these paths, you probably do something wrong.
-	// The already existing deployments depend on these paths.
-	require.Equal(t, "/var/lib/stork-agent/certs/key.pem", store.certPaths[0].keyPath)
-	require.Equal(t, "/var/lib/stork-agent/certs/cert.pem", store.certPaths[0].certPath)
-	require.Equal(t, "/var/lib/stork-agent/certs/ca.pem", store.certPaths[0].caPath)
-	require.Equal(t, "/var/lib/stork-agent/tokens/agent-token.txt", store.certPaths[0].tokenPath)
-	require.Equal(t, "/var/lib/stork-agent/tokens/server-cert.sha256", store.certPaths[0].fingerprintPath)
-
-	require.Equal(t, "/var/lib/stork-agent/server-key.pem", store.certPaths[1].keyPath)
-	require.Equal(t, "/var/lib/stork-agent/server-cert.pem", store.certPaths[1].certPath)
-	require.Equal(t, "/var/lib/stork-agent/root-cert.pem", store.certPaths[1].caPath)
-	require.Equal(t, "/var/lib/stork-agent/token.txt", store.certPaths[1].tokenPath)
-	require.Equal(t, "/var/lib/stork-agent/server-cert.sha256", store.certPaths[1].fingerprintPath)
+	paths := newCertPathsDefault()
+	require.Equal(t, paths, store.certPaths)
 }
 
 // Test that the store reads and parses a proper root CA certificate.
@@ -174,110 +147,6 @@ func TestReadServerCertFingerprint(t *testing.T) {
 	require.Equal(t, [32]byte{42}, fingerprint)
 }
 
-// Test that the store reads the certificate files from the secondary paths
-// when the primary paths don't exist.
-func TestReadFromSecondaryPaths(t *testing.T) {
-	// Arrange
-	sb := testutil.NewSandbox()
-	defer sb.Close()
-	notExistingPath := path.Join(sb.BasePath, "not-existing")
-
-	actualCertPaths, teardown, _ := GenerateSelfSignedCerts()
-	defer teardown()
-	store := newCertStore(
-		certPaths{
-			caPath:          actualCertPaths.caPath,
-			certPath:        notExistingPath,
-			keyPath:         notExistingPath,
-			tokenPath:       notExistingPath,
-			fingerprintPath: notExistingPath,
-		},
-		certPaths{
-			caPath:          notExistingPath,
-			certPath:        actualCertPaths.certPath,
-			keyPath:         actualCertPaths.keyPath,
-			tokenPath:       notExistingPath,
-			fingerprintPath: notExistingPath,
-		},
-		certPaths{
-			caPath:          notExistingPath,
-			certPath:        notExistingPath,
-			keyPath:         notExistingPath,
-			tokenPath:       actualCertPaths.tokenPath,
-			fingerprintPath: actualCertPaths.fingerprintPath,
-		},
-	)
-
-	// Act
-	pool, errRootCA := store.ReadRootCA()
-	cert, errCert := store.ReadTLSCert()
-	token, errToken := store.ReadToken()
-	fingerprint, errFingerprint := store.ReadServerCertFingerprint()
-
-	// Assert
-	require.NoError(t, errRootCA)
-	require.NoError(t, errCert)
-	require.NoError(t, errToken)
-	require.NoError(t, errFingerprint)
-
-	require.NotNil(t, pool)
-	require.NotNil(t, cert)
-	require.NotNil(t, token)
-	require.Equal(t,
-		"1800000000000000000000000000000000000000000000000000000000000000",
-		token,
-	)
-	require.NotNil(t, fingerprint)
-	require.Equal(t, [32]byte{42}, fingerprint)
-}
-
-// Test that the store reads the last specified path when the same type of path
-// is specified multiple times.
-func TestReadDuplicatedPaths(t *testing.T) {
-	// Arrange
-	sb := testutil.NewSandbox()
-	defer sb.Close()
-
-	certPathsPrimary, teardown, _ := GenerateSelfSignedCerts()
-	defer teardown()
-
-	certPathsSecondary, teardown, _ := GenerateSelfSignedCerts()
-	defer teardown()
-
-	store := newCertStore(
-		certPaths{
-			caPath:          certPathsPrimary.caPath,
-			certPath:        certPathsPrimary.certPath,
-			keyPath:         certPathsPrimary.keyPath,
-			tokenPath:       certPathsPrimary.tokenPath,
-			fingerprintPath: certPathsPrimary.fingerprintPath,
-		},
-		certPaths{
-			caPath:          certPathsSecondary.caPath,
-			certPath:        certPathsSecondary.certPath,
-			keyPath:         certPathsSecondary.keyPath,
-			tokenPath:       certPathsSecondary.tokenPath,
-			fingerprintPath: certPathsSecondary.fingerprintPath,
-		},
-	)
-
-	storePrimary := newCertStore(certPathsPrimary)
-	storeSecondary := newCertStore(certPathsSecondary)
-
-	// Act
-	pool, err := store.ReadRootCA()
-
-	// Assert
-	require.NoError(t, err)
-	require.NotNil(t, pool)
-
-	primaryPool, _ := storePrimary.ReadRootCA()
-	secondaryPool, _ := storeSecondary.ReadRootCA()
-
-	require.False(t, primaryPool.Equal(pool))
-	require.True(t, secondaryPool.Equal(pool))
-}
-
 // Test that the performing the key regeneration changes the content of the
 // key file and removes other store files.
 func TestCreateKey(t *testing.T) {
@@ -334,7 +203,7 @@ func TestGenerateCSRForMissingPrivateKey(t *testing.T) {
 
 	// Assert
 	require.ErrorContains(t, err, "could not read the private key")
-	require.ErrorContains(t, err, "file does not exist")
+	require.ErrorContains(t, err, "no such file or directory")
 	require.Nil(t, csr)
 }
 
@@ -436,145 +305,6 @@ func TestWriteServerCertFingerprint(t *testing.T) {
 	require.Equal(t, fingerprint, savedFingerprint)
 }
 
-// Test that the files are written only into the primary paths. The files
-// from the secondary paths should be removed.
-func TestWriteToCertStoreWithSecondaryPaths(t *testing.T) {
-	// Arrange
-	sb := testutil.NewSandbox()
-	defer sb.Close()
-	notExistingPath := path.Join(sb.BasePath, "not-existing")
-	targetPaths := newCertPaths(path.Join(sb.BasePath, "target"))
-
-	actualCertPaths, teardown, _ := GenerateSelfSignedCerts()
-	defer teardown()
-	store := newCertStore(
-		targetPaths,
-		certPaths{
-			caPath:          actualCertPaths.caPath,
-			certPath:        notExistingPath,
-			keyPath:         notExistingPath,
-			tokenPath:       notExistingPath,
-			fingerprintPath: notExistingPath,
-		},
-		certPaths{
-			caPath:          notExistingPath,
-			certPath:        actualCertPaths.certPath,
-			keyPath:         actualCertPaths.keyPath,
-			tokenPath:       notExistingPath,
-			fingerprintPath: notExistingPath,
-		},
-		certPaths{
-			caPath:          notExistingPath,
-			certPath:        notExistingPath,
-			keyPath:         notExistingPath,
-			tokenPath:       actualCertPaths.tokenPath,
-			fingerprintPath: actualCertPaths.fingerprintPath,
-		},
-	)
-
-	caPEM, _ := os.ReadFile(actualCertPaths.caPath)
-	certPEM, _ := os.ReadFile(actualCertPaths.certPath)
-	keyPEM, _ := os.ReadFile(actualCertPaths.keyPath)
-	tokenPEM, _ := os.ReadFile(actualCertPaths.tokenPath)
-
-	// Act
-	caErr := store.WriteRootCAPEM(caPEM)
-	certErr := store.WriteCertPEM(certPEM)
-	keyErr := store.writePrivateKey(keyPEM)
-	tokenErr := store.writeAgentToken(tokenPEM)
-
-	// Assert
-	require.NoError(t, caErr)
-	require.NoError(t, certErr)
-	require.NoError(t, keyErr)
-	require.NoError(t, tokenErr)
-
-	require.FileExists(t, targetPaths.caPath)
-	require.FileExists(t, targetPaths.certPath)
-	require.FileExists(t, targetPaths.keyPath)
-	require.FileExists(t, targetPaths.tokenPath)
-	// The fingerprint file is not rewritten in this test.
-	require.NoFileExists(t, targetPaths.fingerprintPath)
-
-	require.NoFileExists(t, actualCertPaths.caPath)
-	require.NoFileExists(t, actualCertPaths.certPath)
-	require.NoFileExists(t, actualCertPaths.keyPath)
-	require.NoFileExists(t, actualCertPaths.tokenPath)
-	require.FileExists(t, actualCertPaths.fingerprintPath)
-}
-
-// Test that the store writes the files into the primary paths and removes
-// the files from the secondary paths even if the files exist for primary
-// and secondary paths both.
-func TestWriteDuplicatedPaths(t *testing.T) {
-	// Arrange
-	sb := testutil.NewSandbox()
-	defer sb.Close()
-
-	targetPaths := newCertPaths(filepath.Join(sb.BasePath, "target"))
-
-	certPathsFirst, teardown, _ := GenerateSelfSignedCerts()
-	defer teardown()
-
-	certPathsSecond, teardown, _ := GenerateSelfSignedCerts()
-	defer teardown()
-
-	store := newCertStore(
-		targetPaths,
-		certPaths{
-			caPath:          certPathsFirst.caPath,
-			certPath:        certPathsFirst.certPath,
-			keyPath:         certPathsFirst.keyPath,
-			tokenPath:       certPathsFirst.tokenPath,
-			fingerprintPath: certPathsFirst.fingerprintPath,
-		},
-		certPaths{
-			caPath:          certPathsSecond.caPath,
-			certPath:        certPathsSecond.certPath,
-			keyPath:         certPathsSecond.keyPath,
-			tokenPath:       certPathsSecond.tokenPath,
-			fingerprintPath: certPathsSecond.fingerprintPath,
-		},
-	)
-
-	caPEM, _ := os.ReadFile(certPathsFirst.caPath)
-	certPEM, _ := os.ReadFile(certPathsFirst.certPath)
-	keyPEM, _ := os.ReadFile(certPathsFirst.keyPath)
-	tokenBytes, _ := os.ReadFile(certPathsFirst.tokenPath)
-
-	// Act
-	errCA := store.WriteRootCAPEM(caPEM)
-	errCert := store.WriteCertPEM(certPEM)
-	errKey := store.writePrivateKey(keyPEM)
-	errToken := store.writeAgentToken(tokenBytes)
-	errFingerprint := store.WriteServerCertFingerprint([32]byte{42})
-
-	// Assert
-	require.NoError(t, errCA)
-	require.NoError(t, errCert)
-	require.NoError(t, errKey)
-	require.NoError(t, errToken)
-	require.NoError(t, errFingerprint)
-
-	require.FileExists(t, targetPaths.caPath)
-	require.FileExists(t, targetPaths.certPath)
-	require.FileExists(t, targetPaths.keyPath)
-	require.FileExists(t, targetPaths.tokenPath)
-	require.FileExists(t, targetPaths.fingerprintPath)
-
-	require.NoFileExists(t, certPathsFirst.caPath)
-	require.NoFileExists(t, certPathsFirst.certPath)
-	require.NoFileExists(t, certPathsFirst.keyPath)
-	require.NoFileExists(t, certPathsFirst.tokenPath)
-	require.NoFileExists(t, certPathsFirst.fingerprintPath)
-
-	require.NoFileExists(t, certPathsSecond.caPath)
-	require.NoFileExists(t, certPathsSecond.certPath)
-	require.NoFileExists(t, certPathsSecond.keyPath)
-	require.NoFileExists(t, certPathsSecond.tokenPath)
-	require.NoFileExists(t, certPathsSecond.fingerprintPath)
-}
-
 // Test that the cert store is recognized as valid if all certificate files
 // are valid.
 func TestCertStoreIsValid(t *testing.T) {
@@ -590,56 +320,15 @@ func TestCertStoreIsValid(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Test that the cert store is recognized as valid if all certificate files
-// are valid even if the secondary paths are used.
-func TestCertStoreIsValidWithSecondaryPaths(t *testing.T) {
-	// Arrange
-	sb := testutil.NewSandbox()
-	defer sb.Close()
-	notExistingPath := path.Join(sb.BasePath, "not-existing")
-
-	actualCertPaths, teardown, _ := GenerateSelfSignedCerts()
-	defer teardown()
-	store := newCertStore(
-		certPaths{
-			caPath:          actualCertPaths.caPath,
-			certPath:        notExistingPath,
-			keyPath:         notExistingPath,
-			tokenPath:       notExistingPath,
-			fingerprintPath: notExistingPath,
-		},
-		certPaths{
-			caPath:          notExistingPath,
-			certPath:        actualCertPaths.certPath,
-			keyPath:         actualCertPaths.keyPath,
-			tokenPath:       notExistingPath,
-			fingerprintPath: notExistingPath,
-		},
-		certPaths{
-			caPath:          notExistingPath,
-			certPath:        notExistingPath,
-			keyPath:         notExistingPath,
-			tokenPath:       actualCertPaths.tokenPath,
-			fingerprintPath: actualCertPaths.fingerprintPath,
-		},
-	)
-
-	// Act
-	err := store.IsValid()
-
-	// Assert
-	require.NoError(t, err)
-}
-
 // Test that the cert store is not recognized as valid if any cert file is missing.
 func TestCertStoreIsNotValidForMissingFiles(t *testing.T) {
 	// Arrange
 	pathGetters := map[string]func(s *CertStore) string{
-		"key":                func(s *CertStore) string { return s.certPaths[0].keyPath },
-		"cert":               func(s *CertStore) string { return s.certPaths[0].certPath },
-		"root CA":            func(s *CertStore) string { return s.certPaths[0].caPath },
-		"token":              func(s *CertStore) string { return s.certPaths[0].tokenPath },
-		"server fingerprint": func(s *CertStore) string { return s.certPaths[0].fingerprintPath },
+		"key":                func(s *CertStore) string { return s.certPaths.keyPath },
+		"cert":               func(s *CertStore) string { return s.certPaths.certPath },
+		"root CA":            func(s *CertStore) string { return s.certPaths.caPath },
+		"token":              func(s *CertStore) string { return s.certPaths.tokenPath },
+		"server fingerprint": func(s *CertStore) string { return s.certPaths.fingerprintPath },
 	}
 	for label, pathGetter := range pathGetters {
 		t.Run(label, func(t *testing.T) {
@@ -675,47 +364,6 @@ func TestCertStoreIsEmpty(t *testing.T) {
 	require.True(t, isEmpty)
 }
 
-// Test that the cert store is recognized as empty if all cert files don't
-// exist even if the secondary paths are used.
-func TestCertStoreIsEmptyWithSecondaryPaths(t *testing.T) {
-	// Arrange
-	sb := testutil.NewSandbox()
-	defer sb.Close()
-	notExistingPath := path.Join(sb.BasePath, "not-existing")
-
-	actualCertPaths := newCertPaths(sb.BasePath)
-	store := newCertStore(
-		certPaths{
-			caPath:          actualCertPaths.caPath,
-			certPath:        notExistingPath,
-			keyPath:         notExistingPath,
-			tokenPath:       notExistingPath,
-			fingerprintPath: notExistingPath,
-		},
-		certPaths{
-			caPath:          notExistingPath,
-			certPath:        actualCertPaths.certPath,
-			keyPath:         actualCertPaths.keyPath,
-			tokenPath:       notExistingPath,
-			fingerprintPath: notExistingPath,
-		},
-		certPaths{
-			caPath:          notExistingPath,
-			certPath:        notExistingPath,
-			keyPath:         notExistingPath,
-			tokenPath:       actualCertPaths.tokenPath,
-			fingerprintPath: actualCertPaths.fingerprintPath,
-		},
-	)
-
-	// Act
-	isEmpty, err := store.IsEmpty()
-
-	// Assert
-	require.NoError(t, err)
-	require.True(t, isEmpty)
-}
-
 // Test that the cert store is not recognized as empty is any cert file exists.
 func TestCertStoreIsNotEmpty(t *testing.T) {
 	// Arrange
@@ -740,65 +388,6 @@ func TestCertStoreIsNotEmpty(t *testing.T) {
 			*pathPointer = thisFilePath
 
 			store := newCertStore(certPaths)
-
-			// Act
-			isEmpty, err := store.IsEmpty()
-
-			// Assert
-			require.NoError(t, err)
-			require.False(t, isEmpty)
-		})
-	}
-}
-
-// Test that the cert store is not recognized as empty is any cert file exists
-// when the secondary paths are used.
-func TestCertStoreIsNotEmptyWithSecondaryPaths(t *testing.T) {
-	// Arrange
-	_, thisFilePath, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-
-	sb := testutil.NewSandbox()
-	defer sb.Close()
-	notExistingPath := path.Join(sb.BasePath, "not-existing")
-
-	actualCertPaths := newCertPaths(sb.BasePath)
-
-	pathPointers := map[string]*string{
-		"key":                &actualCertPaths.keyPath,
-		"root CA":            &actualCertPaths.caPath,
-		"cert":               &actualCertPaths.certPath,
-		"token":              &actualCertPaths.tokenPath,
-		"server fingerprint": &actualCertPaths.fingerprintPath,
-	}
-
-	for label, pathPointer := range pathPointers {
-		t.Run(label, func(t *testing.T) {
-			*pathPointer = thisFilePath
-
-			store := newCertStore(
-				certPaths{
-					caPath:          actualCertPaths.caPath,
-					certPath:        notExistingPath,
-					keyPath:         notExistingPath,
-					tokenPath:       notExistingPath,
-					fingerprintPath: notExistingPath,
-				},
-				certPaths{
-					caPath:          notExistingPath,
-					certPath:        actualCertPaths.certPath,
-					keyPath:         actualCertPaths.keyPath,
-					tokenPath:       notExistingPath,
-					fingerprintPath: notExistingPath,
-				},
-				certPaths{
-					caPath:          notExistingPath,
-					certPath:        notExistingPath,
-					keyPath:         notExistingPath,
-					tokenPath:       actualCertPaths.tokenPath,
-					fingerprintPath: actualCertPaths.fingerprintPath,
-				},
-			)
 
 			// Act
 			isEmpty, err := store.IsEmpty()
@@ -907,4 +496,71 @@ func TestIsServerCertFingerprintFileExist(t *testing.T) {
 		require.NoError(t, err)
 		require.False(t, exists)
 	})
+}
+
+// Test that the paths are moved properly.
+func TestMovePaths(t *testing.T) {
+	// Arrange
+	sb := testutil.NewSandbox()
+	defer sb.Close()
+
+	mustWrite := func(name, content string) string {
+		path, err := sb.Write(name, content)
+		require.NoError(t, err)
+		return path
+	}
+
+	firstPaths := certPaths{
+		caPath:          mustWrite(filepath.Join("first", "ca.pem"), "first-ca"),
+		certPath:        filepath.Join(sb.BasePath, "first", "cert.pem"),
+		keyPath:         filepath.Join(sb.BasePath, "first", "key.pem"),
+		tokenPath:       filepath.Join(sb.BasePath, "first", "token.sha256"),
+		fingerprintPath: filepath.Join(sb.BasePath, "first", "fingerprint.sha256"),
+	}
+
+	secondPaths := certPaths{
+		caPath:          filepath.Join(sb.BasePath, "second", "ca.pem"),
+		certPath:        mustWrite(filepath.Join("second", "cert.pem"), "second-cert"),
+		keyPath:         mustWrite(filepath.Join("second", "key.pem"), "second-key"),
+		tokenPath:       filepath.Join(sb.BasePath, "second", "token.sha256"),
+		fingerprintPath: filepath.Join(sb.BasePath, "second", "fingerprint.sha256"),
+	}
+
+	thirdPaths := certPaths{
+		caPath:          filepath.Join(sb.BasePath, "third", "ca.pem"),
+		certPath:        filepath.Join(sb.BasePath, "third", "cert.pem"),
+		keyPath:         filepath.Join(sb.BasePath, "third", "key.pem"),
+		tokenPath:       mustWrite(filepath.Join("third", "token.sha256"), "third-token"),
+		fingerprintPath: filepath.Join(sb.BasePath, "third", "fingerprint.sha256"),
+	}
+
+	// Act
+	err := movePaths(firstPaths, secondPaths, thirdPaths)
+
+	// Assert
+	require.NoError(t, err)
+
+	requireContent := func(path string, content string) {
+		bytes, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, string(bytes), content)
+	}
+
+	requireContent(firstPaths.caPath, "first-ca")
+	requireContent(firstPaths.certPath, "second-cert")
+	requireContent(firstPaths.keyPath, "second-key")
+	requireContent(firstPaths.tokenPath, "third-token")
+	require.NoFileExists(t, firstPaths.fingerprintPath)
+
+	require.NoFileExists(t, secondPaths.caPath)
+	require.NoFileExists(t, secondPaths.certPath)
+	require.NoFileExists(t, secondPaths.keyPath)
+	require.NoFileExists(t, secondPaths.tokenPath)
+	require.NoFileExists(t, secondPaths.fingerprintPath)
+
+	require.NoFileExists(t, thirdPaths.caPath)
+	require.NoFileExists(t, thirdPaths.certPath)
+	require.NoFileExists(t, thirdPaths.keyPath)
+	require.NoFileExists(t, thirdPaths.tokenPath)
+	require.NoFileExists(t, thirdPaths.fingerprintPath)
 }
