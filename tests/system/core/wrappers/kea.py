@@ -56,12 +56,6 @@ class Kea(Agent):
         stdout, _ = self._compose.logs(self._service_name)
         return "Machine registration is administratively disabled" in stdout
 
-    def get_version(self):
-        """Returns the Kea version as a tuple."""
-        stdout: str
-        _, stdout, _ = self._compose.exec(self._service_name, ["kea-ctrl-agent", "-v"])
-        return tuple(int(i) for i in stdout.strip().split("."))
-
     def wait_for_detect_kea_daemons(self, expected_daemons: int = 2):
         """
         Wait for the Stork Agent to detect the Kea daemons.

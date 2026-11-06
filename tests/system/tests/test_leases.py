@@ -60,7 +60,7 @@ def test_search_leases(kea_service: Kea, server_service: Server):
     state, *_ = server_service.wait_for_next_machine_states()
 
     daemons = state.daemons
-    assert len(daemons) == 3
+    assert len(daemons) == 2
     version_raw = daemons[0].version
     version = tuple(int(x) for x in version_raw.split("."))
 

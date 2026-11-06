@@ -171,26 +171,14 @@ def test_agent_kea_integer_overflow_in_statistics(kea_service: Kea):
     The big numbers support was added in Kea 2.5.3.
     """
     kea_service.wait_for_detect_kea_daemons()
-    kea_version = kea_service.get_version()
     metrics = kea_service.read_prometheus_metrics()
 
-    if kea_version < (2, 3):
-        assert len(metrics) > 0
-        assert "kea_dhcp6_na_total" in metrics
-        expected_nas = pow(2, 128 - 80) * 4 + (-1)
-        assert (
-            sum(s.value for s in metrics["kea_dhcp6_na_total"].samples) == expected_nas
-        )
-    elif kea_version < (2, 5, 3):
-        assert kea_service.has_number_overflow_log_entry()
-        assert "kea_dhcp6_na_total" not in metrics
-    else:
-        assert len(metrics) > 0
-        assert "kea_dhcp6_na_total" in metrics
-        expected_nas = pow(2, 128 - 80) * 4 + pow(2, 128 - 48) * 2
-        assert (
-            sum(s.value for s in metrics["kea_dhcp6_na_total"].samples) == expected_nas
-        )
+    assert len(metrics) > 0
+    assert "kea_dhcp6_na_total" in metrics
+    expected_nas = pow(2, 128 - 80) * 4 + pow(2, 128 - 48) * 2
+    assert (
+        sum(s.value for s in metrics["kea_dhcp6_na_total"].samples) == expected_nas
+    )
 
 
 @kea_parametrize(
