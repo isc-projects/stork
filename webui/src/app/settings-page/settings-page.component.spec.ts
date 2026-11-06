@@ -12,6 +12,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router'
 import { of, throwError } from 'rxjs'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { AuthService } from '../auth.service'
+import { SettingService } from '../setting.service'
 
 describe('SettingsPageComponent', () => {
     let component: SettingsPageComponent
@@ -118,6 +119,25 @@ describe('SettingsPageComponent', () => {
         expect(component.settingsForm.get('zoneTransferPruningMaxAge')?.value).toBe(70)
     }))
 
+    it('should display the warning only when the machine registration is enabled', () => {
+        const settings: any = {
+            enableMachineRegistration: true,
+        }
+        spyOn(settingsApi, 'getSettings').and.returnValue(of(settings))
+        component.ngOnInit()
+        fixture.detectChanges()
+
+        let warning = fixture.debugElement.query(By.css('#machine-registration-warning'))
+        expect(warning).not.toBeNull()
+        expect(warning.nativeElement.textContent).toContain('Machine registration is enabled.')
+
+        component.settingsForm.get('enableMachineRegistration')?.setValue(false)
+        fixture.detectChanges()
+
+        warning = fixture.debugElement.query(By.css('#machine-registration-warning'))
+        expect(warning).toBeNull()
+    })
+
     it('should display error message upon getting the settings', fakeAsync(() => {
         spyOn(settingsApi, 'getSettings').and.returnValue(throwError({ status: 404 }))
         spyOn(messageService, 'add').and.callThrough()
@@ -184,6 +204,38 @@ describe('SettingsPageComponent', () => {
         component.saveSettings()
         expect(settingsApi.updateSettings).toHaveBeenCalledWith(updatedSettings)
     }))
+
+    it('should update the cached settings after saving the settings', () => {
+        const settingService = TestBed.inject(SettingService)
+        spyOn(settingsApi, 'getSettings').and.returnValue(of({ enableMachineRegistration: true } as any))
+        spyOn(settingsApi, 'updateSettings').and.returnValue(of({} as any))
+        spyOn(settingService, 'updateSettings')
+        component.ngOnInit()
+        fixture.detectChanges()
+
+        component.settingsForm.get('enableMachineRegistration')?.setValue(false)
+        component.saveSettings()
+
+        expect(settingService.updateSettings).toHaveBeenCalledOnceWith(component.settingsForm.getRawValue())
+        expect(settingService.updateSettings).toHaveBeenCalledWith(
+            jasmine.objectContaining({ enableMachineRegistration: false })
+        )
+    })
+
+    it('should not update the cached settings when saving the settings fails', () => {
+        const settingService = TestBed.inject(SettingService)
+        spyOn(settingsApi, 'getSettings').and.returnValue(of({} as any))
+        spyOn(settingsApi, 'updateSettings').and.returnValue(throwError(() => ({ status: 500 })))
+        spyOn(settingService, 'updateSettings')
+        spyOn(messageService, 'add')
+        component.ngOnInit()
+        fixture.detectChanges()
+
+        component.saveSettings()
+
+        expect(settingService.updateSettings).not.toHaveBeenCalled()
+        expect(messageService.add).toHaveBeenCalledWith(jasmine.objectContaining({ severity: 'error' }))
+    })
 
     it('should validate the form', fakeAsync(() => {
         const settings: any = {

@@ -541,6 +541,97 @@ the full configuration.
 
    </VirtualHost>
 
+.. _restricting-agent-registration-endpoint:
+
+Restricting Access to the Agent Registration Endpoints
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The Stork agents register with the server using two REST API endpoints that do
+not require a user session: ``POST /api/machines`` (the registration request)
+and ``POST /api/machines/{id}/ping`` (sent after the registration using the
+server token). The web UI does not use these requests. A reverse proxy can
+limit them to the networks where the Stork agents run, so other hosts cannot
+send registration requests at all.
+
+The following snippet extends the ``server`` section of the NGINX configuration
+shown in ``etc/nginx-stork.conf``. Replace the example addresses with the
+networks of the Stork agents. Other requests to the ``/api/machines`` endpoint
+(e.g., listing the machines in the web UI) are not affected. The NGINX exact
+(``=``) and regular expression (``~``) locations take precedence over the
+``/api`` prefix location.
+
+.. code-block:: nginx
+
+   # Registration: only the agent networks may send POST requests.
+   location = /api/machines {
+       limit_except GET {
+           allow 192.0.2.0/24;
+           allow 2001:db8:1::/64;
+           deny  all;
+       }
+       proxy_pass http://ui_rest;
+       proxy_set_header Host $http_host;
+       proxy_set_header X-Real-IP $remote_addr;
+   }
+
+   # Ping sent by the agent after the registration using the server token.
+   location ~ ^/api/machines/[0-9]+/ping$ {
+       allow 192.0.2.0/24;
+       allow 2001:db8:1::/64;
+       deny  all;
+       proxy_pass http://ui_rest;
+       proxy_set_header Host $http_host;
+       proxy_set_header X-Real-IP $remote_addr;
+   }
+
+The equivalent configuration for Apache extends the ``<VirtualHost>`` section
+shown in ``etc/httpd-stork.conf``. The Apache ``<Location>`` and
+``<LocationMatch>`` sections are merged in the order in which they appear in the
+configuration, and the later sections override the access rules of the earlier
+ones. Therefore, the following sections must be placed after the
+``<Location />`` section, which grants access to all requests. The requests are
+passed to the Stork server by the existing ``/api`` section.
+
+.. code-block:: apache
+
+   # Registration: only the agent networks may send POST requests.
+   <LocationMatch "^/api/machines$">
+       <RequireAny>
+           Require method GET HEAD
+           Require ip 192.0.2.0/24 2001:db8:1::/64
+       </RequireAny>
+   </LocationMatch>
+
+   # Ping sent by the agent after the registration using the server token.
+   <LocationMatch "^/api/machines/[0-9]+/ping$">
+       Require ip 192.0.2.0/24 2001:db8:1::/64
+   </LocationMatch>
+
+Both example configuration files contain these sections commented out. They
+also set the ``X-Real-IP`` header for all requests sent to the ``/api``
+endpoints (for Apache, using ``RequestHeader set X-Real-IP
+"expr=%{REMOTE_ADDR}"``).
+
+The restriction is effective only if the Stork server cannot be reached
+directly, bypassing the reverse proxy. Bind the server to the loopback
+address by setting ``STORK_REST_HOST=127.0.0.1`` (or the ``--rest-host``
+flag) in ``/etc/stork/server.env``, or block access to the server port
+(``8080`` by default) with firewall rules. Configure the agents with the URL
+of the reverse proxy (e.g., ``STORK_AGENT_SERVER_URL``), not the address of
+the Stork server.
+
+
+.. note::
+
+   This configuration limits the networks from which the registration
+   requests can reach the Stork server. Any client within
+   the allowed networks can still send a registration request with the
+   address and port of another Stork agent. Therefore, it is recommended to
+   also uncheck the ``Enable machine registration`` option in the settings
+   when no new Stork agents are expected to register and no registered Stork
+   agent is expected to re-register with a different agent token (see
+   :ref:`usage-runtime-settings`).
+
 .. _securing-the-database-connection:
 
 Securing the Database Connection
@@ -2126,6 +2217,8 @@ The Stork server configuration is described in detail in the :ref:`server-setup`
   or crash and to manage the server's logs.
 - (Advanced) Run the Stork server behind a reverse proxy to protect the server from direct access from the Internet, to
   enable more extensive logging, or to restrict access to the server from specific IP addresses.
+- (Advanced) When the Stork server runs behind a reverse proxy, bind it to the loopback address and allow the agent
+  registration requests only from the agent networks; see :ref:`restricting-agent-registration-endpoint`.
 - Set up TLS/SSL certificates for the web UI and REST API.
 
 If the metrics endpoint is enabled:
@@ -2136,7 +2229,9 @@ If the metrics endpoint is enabled:
 During Stork server operation:
 
 - Verify the agent token fingerprints before authorizing an agent registration.
-- Disable agent registration in settings if new agents are not anticipated.
+- Disable machine registration in settings when no new machine registrations or re-registrations with a different agent
+  token are expected. This prevents re-registering existing machines with a different agent token unless the agent
+  provides the valid server token.
 - Force users to change their passwords if they may have been compromised.
 
 The Stork Agent

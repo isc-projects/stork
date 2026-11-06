@@ -444,8 +444,8 @@ func (r *RestAPI) GetUnauthorizedMachinesCount(ctx context.Context, params servi
 }
 
 // Check server token provided by user in agent registration
-// procedure. If it is empty and it is allowed to be empty then it is
-// accepted (true is returned). Otherwise provided token is compared
+// procedure. If it is empty and it is allowed to be empty then false
+// is returned without an error. Otherwise provided token is compared
 // with the one from server's database. If they do not match then
 // false is returned. The second returned thing is HTTP error code,
 // the last is error message.
@@ -582,9 +582,10 @@ func (r *RestAPI) CreateMachine(ctx context.Context, params services.CreateMachi
 	}
 
 	machineAuthorized := false
+	agentTokenMatches := dbMachine != nil && dbMachine.AgentToken == *params.Machine.AgentToken
 
 	// Check if a machine is already registered with a provided agent token
-	if dbMachine != nil && dbMachine.AgentToken == *params.Machine.AgentToken {
+	if agentTokenMatches {
 		// Check if the CA cert has been updated since the machine was last
 		// registered. If the CA was updated, the agent cert must be
 		// re-generated but we want to keep the authorization status.
@@ -631,16 +632,52 @@ func (r *RestAPI) CreateMachine(ctx context.Context, params services.CreateMachi
 		machineAuthorized = dbMachine.Authorized
 	}
 
+	serverTokenValid := false
 	if !machineAuthorized {
 		// check server token
 		var (
 			httpRspCode int
 			rspMsg      string
 		)
-		machineAuthorized, httpRspCode, rspMsg = r.checkServerToken(params.Machine.ServerToken, true)
+		serverTokenValid, httpRspCode, rspMsg = r.checkServerToken(params.Machine.ServerToken, true)
 		if httpRspCode != 0 {
 			rsp := services.NewCreateMachineDefault(httpRspCode).WithPayload(&models.APIError{
 				Message: &rspMsg,
+			})
+			return rsp
+		}
+		machineAuthorized = serverTokenValid
+	}
+
+	// Before signing agent cert, check if registration is allowed.
+	// We can't trust all requests at this point and we must not provide
+	// a signed cert unconditionally.
+	remoteAddrDesc := storkutil.FormatRemoteAddress(params.HTTPRequest)
+	switch {
+	case dbMachine == nil:
+		// This is new machine - apply EndpointControl protection.
+		if r.EndpointControl.IsDisabled(EndpointOpCreateNewMachine) {
+			log.WithField("remoteAddress", remoteAddrDesc).Info("Machine registration prevented because it is administratively disabled")
+			rsp := services.NewCreateMachineDefault(http.StatusForbidden).WithPayload(&models.APIError{
+				Message: storkutil.Ptr("Machine registration is administratively disabled"),
+			})
+			return rsp
+		}
+	case !agentTokenMatches && !serverTokenValid:
+		// This is existing machine but server token was not provided
+		// and agent token doesn't match known value - apply EndpointControl protection.
+		if r.EndpointControl.IsDisabled(EndpointOpCreateNewMachine) {
+			log.WithFields(log.Fields{
+				"machineAddress": dbMachine.Address,
+				"agentPort":      dbMachine.AgentPort,
+				"remoteAddress":  remoteAddrDesc,
+			}).Warn("Re-registration of a machine with a new agent token prevented because machine registration is administratively disabled")
+			r.EventCenter.AddWarningEvent(
+				fmt.Sprintf("rejected re-registration of {machine} with a new agent token from %s because machine registration is administratively disabled", remoteAddrDesc),
+				dbMachine,
+			)
+			rsp := services.NewCreateMachineDefault(http.StatusForbidden).WithPayload(&models.APIError{
+				Message: storkutil.Ptr("Machine re-registration is administratively disabled"),
 			})
 			return rsp
 		}
@@ -693,14 +730,6 @@ func (r *RestAPI) CreateMachine(ctx context.Context, params services.CreateMachi
 	}
 
 	if dbMachine == nil {
-		if r.EndpointControl.IsDisabled(EndpointOpCreateNewMachine) {
-			log.Info("Machine registration prevented because it is administratively disabled")
-			rsp := services.NewCreateMachineDefault(http.StatusForbidden).WithPayload(&models.APIError{
-				Message: storkutil.Ptr("Machine registration is administratively disabled"),
-			})
-			return rsp
-		}
-
 		dbMachine = &dbmodel.Machine{
 			Address:         machineAddress,
 			AgentPort:       params.Machine.AgentPort,
@@ -717,7 +746,7 @@ func (r *RestAPI) CreateMachine(ctx context.Context, params services.CreateMachi
 			})
 			return rsp
 		}
-		r.EventCenter.AddInfoEvent("added {machine}", dbmodel.SSERegistration, dbMachine)
+		r.EventCenter.AddInfoEvent(fmt.Sprintf("added {machine} from %s", remoteAddrDesc), dbmodel.SSERegistration, dbMachine)
 	} else {
 		dbMachine.AgentToken = *params.Machine.AgentToken
 		dbMachine.CertFingerprint = agentCertFingerprint
@@ -731,7 +760,7 @@ func (r *RestAPI) CreateMachine(ctx context.Context, params services.CreateMachi
 			})
 			return rsp
 		}
-		r.EventCenter.AddInfoEvent("re-registered {machine}", dbMachine)
+		r.EventCenter.AddInfoEvent(fmt.Sprintf("re-registered {machine} from %s", remoteAddrDesc), dbMachine)
 	}
 
 	m := &models.NewMachineResp{

@@ -378,7 +378,7 @@ export class AppComponent implements OnInit, OnDestroy {
             this.versionService.getVersionAlert().subscribe((data) => {
                 this.displaySwVersionBadge = data.detected
                 this.swVersionBadgeSeverity = data.severity
-                this.setMenuItemBadges()
+                this.setSwVersionsMenuItems()
             })
         )
 
@@ -439,23 +439,8 @@ export class AppComponent implements OnInit, OnDestroy {
                         this.menuItems = [...this.menuItems]
                     })
 
-                    // If Grafana url is not empty, we need to make
-                    // Services.Grafana menu choice visible and set it's url.
-                    // Otherwise we need to make sure it's not visible.
                     this.settingSvc.getSettings().subscribe((data: Settings) => {
-                        const grafanaUrl = data?.grafanaUrl
-
-                        const grafanaMenuItem = this.getMenuItem('Grafana')
-
-                        if (grafanaUrl && grafanaUrl !== '') {
-                            grafanaMenuItem['visible'] = true
-                            grafanaMenuItem['url'] = grafanaUrl
-                        } else {
-                            grafanaMenuItem['visible'] = false
-                        }
-
-                        // force refresh of top menu in UI
-                        this.menuItems = [...this.menuItems]
+                        this.setSettingsMenuItems(data)
                     })
                 }
             })
@@ -509,9 +494,9 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     /**
-     * Enables or disable badges for some top menubar menu items and styles them appropriately.
+     * Enables or disables badges for some top menubar menu items related to Software versions and styles them appropriately.
      */
-    setMenuItemBadges() {
+    setSwVersionsMenuItems() {
         if (this.displaySwVersionBadge) {
             let item = this.getMenuItem('Software versions')
             item.badge = ' '
@@ -526,6 +511,48 @@ export class AppComponent implements OnInit, OnDestroy {
             i = this.getMenuItem('Monitoring')
             i.badge = undefined
         }
+
+        this.menuItems = [...this.menuItems]
+    }
+
+    /**
+     * Modifies top menubar menu items related to Settings and styles them appropriately.
+     */
+    setSettingsMenuItems(settings: Settings) {
+        if (!settings) {
+            return
+        }
+
+        // If Grafana url is not empty, we need to make
+        // Services.Grafana menu choice visible and set its url.
+        // Otherwise, we need to make sure it's not visible.
+        const grafanaUrl = settings.grafanaUrl
+        const grafanaMenuItem = this.getMenuItem('Grafana')
+        if (grafanaUrl && grafanaUrl !== '') {
+            grafanaMenuItem['visible'] = true
+            grafanaMenuItem['url'] = grafanaUrl
+        } else {
+            grafanaMenuItem['visible'] = false
+        }
+
+        if (settings.enableMachineRegistration) {
+            // We want to encourage Stork users to have enableMachineRegistration setting disabled whenever possible.
+            let item = this.getMenuItem('Settings')
+            item.badge = ' '
+            item.badgeStyleClass = 'p-badge p-badge-dot ml-1 mb-2 p-badge-warn'
+
+            item = this.getMenuItem('Configuration')
+            item.badge = ' '
+            item.badgeStyleClass = 'p-badge p-badge-dot ml-1 mb-2 p-badge-warn'
+
+            this.menuItems = [...this.menuItems]
+            return
+        }
+
+        let item = this.getMenuItem('Settings')
+        item.badge = undefined
+        item = this.getMenuItem('Configuration')
+        item.badge = undefined
 
         this.menuItems = [...this.menuItems]
     }
