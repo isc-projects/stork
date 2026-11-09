@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -510,76 +511,110 @@ func TestMovePaths(t *testing.T) {
 		return path
 	}
 
-	firstPaths := certPaths{
-		caPath:          mustWrite(filepath.Join("first", "ca.pem"), "first-ca"),
-		certPath:        filepath.Join(sb.BasePath, "first", "certs", "cert.pem"),
-		keyPath:         filepath.Join(sb.BasePath, "first", "certs", "key.pem"),
-		tokenPath:       filepath.Join(sb.BasePath, "first", "tokens", "token.sha256"),
-		fingerprintPath: filepath.Join(sb.BasePath, "first", "tokens", "fingerprint.sha256"),
+	primaryPaths := certPaths{
+		caPath:          mustWrite(filepath.Join("primary", "ca.pem"), "first-ca"),
+		certPath:        filepath.Join(sb.BasePath, "primary", "certs", "cert.pem"),
+		keyPath:         filepath.Join(sb.BasePath, "primary", "certs", "key.pem"),
+		tokenPath:       filepath.Join(sb.BasePath, "primary", "tokens", "token.sha256"),
+		fingerprintPath: filepath.Join(sb.BasePath, "primary", "tokens", "fingerprint.sha256"),
 	}
 
-	secondPaths := certPaths{
-		caPath:          filepath.Join(sb.BasePath, "second", "ca.pem"),
-		certPath:        mustWrite(filepath.Join("second", "cert.pem"), "second-cert"),
-		keyPath:         mustWrite(filepath.Join("second", "key.pem"), "second-key"),
-		tokenPath:       filepath.Join(sb.BasePath, "second", "token.sha256"),
-		fingerprintPath: filepath.Join(sb.BasePath, "second", "fingerprint.sha256"),
+	validSecondaryPaths, teardown, _ := GenerateSelfSignedCerts()
+	defer teardown()
+
+	validCABytes, err := os.ReadFile(validSecondaryPaths.caPath)
+	require.NoError(t, err)
+	validCertBytes, err := os.ReadFile(validSecondaryPaths.certPath)
+	require.NoError(t, err)
+	validKeyBytes, err := os.ReadFile(validSecondaryPaths.keyPath)
+	require.NoError(t, err)
+	validTokenBytes, err := os.ReadFile(validSecondaryPaths.tokenPath)
+	require.NoError(t, err)
+	validFingerprintBytes, err := os.ReadFile(validSecondaryPaths.fingerprintPath)
+	require.NoError(t, err)
+
+	invalidSecondaryPaths := certPaths{
+		caPath:          filepath.Join(sb.BasePath, "invalid", "ca.pem"),
+		certPath:        filepath.Join(sb.BasePath, "invalid", "cert.pem"),
+		keyPath:         filepath.Join(sb.BasePath, "invalid", "key.pem"),
+		tokenPath:       mustWrite(filepath.Join("invalid", "token.sha256"), "invalid-token"),
+		fingerprintPath: filepath.Join(sb.BasePath, "invalid", "fingerprint.sha256"),
 	}
 
-	thirdPaths := certPaths{
-		caPath:          filepath.Join(sb.BasePath, "third", "ca.pem"),
-		certPath:        filepath.Join(sb.BasePath, "third", "cert.pem"),
-		keyPath:         filepath.Join(sb.BasePath, "third", "key.pem"),
-		tokenPath:       mustWrite(filepath.Join("third", "token.sha256"), "third-token"),
-		fingerprintPath: filepath.Join(sb.BasePath, "third", "fingerprint.sha256"),
+	emptySecondaryPaths := certPaths{
+		caPath:          filepath.Join(sb.BasePath, "empty", "ca.pem"),
+		certPath:        filepath.Join(sb.BasePath, "empty", "cert.pem"),
+		keyPath:         filepath.Join(sb.BasePath, "empty", "key.pem"),
+		tokenPath:       filepath.Join(sb.BasePath, "empty", "token.sha256"),
+		fingerprintPath: filepath.Join(sb.BasePath, "empty", "fingerprint.sha256"),
 	}
 
 	// Act
-	err := movePaths(firstPaths, secondPaths, thirdPaths)
+	err = movePaths(primaryPaths, validSecondaryPaths, invalidSecondaryPaths, emptySecondaryPaths)
 
 	// Assert
 	require.NoError(t, err)
 
-	requireContent := func(path string, content string) {
+	requireContent := func(path string, content []byte) {
 		bytes, err := os.ReadFile(path)
 		require.NoError(t, err)
-		require.Equal(t, string(bytes), content)
+		require.Equal(t, content, bytes)
 	}
 
-	requireContent(firstPaths.caPath, "first-ca")
-	requireContent(firstPaths.certPath, "second-cert")
-	requireContent(firstPaths.keyPath, "second-key")
-	requireContent(firstPaths.tokenPath, "third-token")
-	require.NoFileExists(t, firstPaths.fingerprintPath)
+	requireContent(primaryPaths.caPath, validCABytes)
+	requireContent(primaryPaths.certPath, validCertBytes)
+	requireContent(primaryPaths.keyPath, validKeyBytes)
+	requireContent(primaryPaths.tokenPath, validTokenBytes)
+	requireContent(primaryPaths.fingerprintPath, validFingerprintBytes)
 
-	require.NoFileExists(t, secondPaths.caPath)
-	require.NoFileExists(t, secondPaths.certPath)
-	require.NoFileExists(t, secondPaths.keyPath)
-	require.NoFileExists(t, secondPaths.tokenPath)
-	require.NoFileExists(t, secondPaths.fingerprintPath)
+	require.NoFileExists(t, validSecondaryPaths.caPath)
+	require.NoFileExists(t, validSecondaryPaths.certPath)
+	require.NoFileExists(t, validSecondaryPaths.keyPath)
+	require.NoFileExists(t, validSecondaryPaths.tokenPath)
+	require.NoFileExists(t, validSecondaryPaths.fingerprintPath)
 
-	require.NoFileExists(t, thirdPaths.caPath)
-	require.NoFileExists(t, thirdPaths.certPath)
-	require.NoFileExists(t, thirdPaths.keyPath)
-	require.NoFileExists(t, thirdPaths.tokenPath)
-	require.NoFileExists(t, thirdPaths.fingerprintPath)
+	require.NoFileExists(t, invalidSecondaryPaths.caPath)
+	require.NoFileExists(t, invalidSecondaryPaths.certPath)
+	require.NoFileExists(t, invalidSecondaryPaths.keyPath)
+	require.NoFileExists(t, invalidSecondaryPaths.tokenPath)
+	require.NoFileExists(t, invalidSecondaryPaths.fingerprintPath)
+
+	require.NoFileExists(t, emptySecondaryPaths.caPath)
+	require.NoFileExists(t, emptySecondaryPaths.certPath)
+	require.NoFileExists(t, emptySecondaryPaths.keyPath)
+	require.NoFileExists(t, emptySecondaryPaths.tokenPath)
+	require.NoFileExists(t, emptySecondaryPaths.fingerprintPath)
 }
 
 // Test the move paths algorithm for some real-world scenarios of updating
 // the agent.
 func TestMovePathsOnUpdate(t *testing.T) {
 	// Arrange
-	mustWrite := func(sb *testutil.Sandbox, name, content string) string {
-		path, err := sb.Write(name, content)
+	mustCopy := func(sb *testutil.Sandbox, sourcePath, targetName string) string {
+		targetPath, err := sb.Join(targetName)
 		require.NoError(t, err)
-		return path
+
+		sourceFile, err := os.Open(sourcePath)
+		require.NoError(t, err)
+		targetFile, err := os.OpenFile(targetPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+		require.NoError(t, err)
+
+		_, err = io.Copy(targetFile, sourceFile)
+		require.NoError(t, err)
+
+		return targetPath
 	}
 
-	requireContent := func(path string, content string) {
-		bytes, err := os.ReadFile(path)
+	requireContent := func(expectedPath, actualPath string) {
+		expectedBytes, err := os.ReadFile(expectedPath)
 		require.NoError(t, err)
-		require.Equal(t, string(bytes), content)
+		actualBytes, err := os.ReadFile(actualPath)
+		require.NoError(t, err)
+		require.Equal(t, expectedBytes, actualBytes)
 	}
+
+	validPaths, teardown, _ := GenerateSelfSignedCerts()
+	defer teardown()
 
 	// User upgrades 2.4.x -> 2.6.0 and renames certs and moves them to new
 	// location and deletes not needed paths certs/ and tokens/. After that
@@ -597,11 +632,11 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		}
 
 		paths2_6_0 := certPaths{
-			caPath:          mustWrite(sb, filepath.Join("2.6.0", "ca.pem", "ca"), "ca"),
-			certPath:        mustWrite(sb, filepath.Join("2.6.0", "cert.pem"), "cert"),
-			keyPath:         mustWrite(sb, filepath.Join("2.6.0", "key.pem"), "key"),
-			tokenPath:       mustWrite(sb, filepath.Join("2.6.0", "token.sha256"), "token"),
-			fingerprintPath: mustWrite(sb, filepath.Join("2.6.0", "fingerprint.sha256"), "fingerprint"),
+			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.6.0", "ca.pem", "ca")),
+			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.6.0", "cert.pem")),
+			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.6.0", "key.pem")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.6.0", "token.sha256")),
+			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.6.0", "fingerprint.sha256")),
 		}
 
 		// Act
@@ -610,11 +645,11 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		// Assert
 		require.NoError(t, err)
 
-		requireContent(paths2_4_0.caPath, "ca")
-		requireContent(paths2_4_0.certPath, "cert")
-		requireContent(paths2_4_0.keyPath, "key")
-		requireContent(paths2_4_0.tokenPath, "token")
-		requireContent(paths2_4_0.fingerprintPath, "fingerprint")
+		requireContent(validPaths.caPath, paths2_4_0.caPath)
+		requireContent(validPaths.certPath, paths2_4_0.certPath)
+		requireContent(validPaths.keyPath, paths2_4_0.keyPath)
+		requireContent(validPaths.tokenPath, paths2_4_0.tokenPath)
+		requireContent(validPaths.fingerprintPath, paths2_4_0.fingerprintPath)
 
 		require.NoFileExists(t, paths2_6_0.caPath)
 		require.NoFileExists(t, paths2_6_0.certPath)
@@ -625,23 +660,26 @@ func TestMovePathsOnUpdate(t *testing.T) {
 
 	// Same as A but user leaves the paths certs/ and tokens/ empty. After that upgrade to 2.7.0.
 	t.Run("update 2.4.0 -> 2.6.0; update to 2.7.0", func(t *testing.T) {
+		validPreviousPaths, teardown, _ := GenerateSelfSignedCerts()
+		defer teardown()
+
 		sb := testutil.NewSandbox()
 		defer sb.Close()
 
 		paths2_4_0 := certPaths{
-			caPath:          mustWrite(sb, filepath.Join("2.4.0", "ca.pem", "ca"), "old-ca"),
-			certPath:        mustWrite(sb, filepath.Join("2.4.0", "cert.pem"), "old-cert"),
-			keyPath:         mustWrite(sb, filepath.Join("2.4.0", "key.pem"), "old-key"),
-			tokenPath:       mustWrite(sb, filepath.Join("2.4.0", "token.sha256"), "old-token"),
-			fingerprintPath: mustWrite(sb, filepath.Join("2.4.0", "fingerprint.sha256"), "old-fingerprint"),
+			caPath:          mustCopy(sb, validPreviousPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem", "ca")),
+			certPath:        mustCopy(sb, validPreviousPaths.certPath, filepath.Join("2.4.0", "certs", "cert.pem")),
+			keyPath:         mustCopy(sb, validPreviousPaths.keyPath, filepath.Join("2.4.0", "certs", "key.pem")),
+			tokenPath:       mustCopy(sb, validPreviousPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.sha256")),
+			fingerprintPath: mustCopy(sb, validPreviousPaths.fingerprintPath, filepath.Join("2.4.0", "tokens", "fingerprint.sha256")),
 		}
 
 		paths2_6_0 := certPaths{
-			caPath:          mustWrite(sb, filepath.Join("2.6.0", "ca.pem", "ca"), "ca"),
-			certPath:        mustWrite(sb, filepath.Join("2.6.0", "cert.pem"), "cert"),
-			keyPath:         mustWrite(sb, filepath.Join("2.6.0", "key.pem"), "key"),
-			tokenPath:       mustWrite(sb, filepath.Join("2.6.0", "token.sha256"), "token"),
-			fingerprintPath: mustWrite(sb, filepath.Join("2.6.0", "fingerprint.sha256"), "fingerprint"),
+			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.6.0", "ca.pem", "ca")),
+			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.6.0", "cert.pem")),
+			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.6.0", "key.pem")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.6.0", "token.sha256")),
+			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.6.0", "fingerprint.sha256")),
 		}
 
 		// Act
@@ -650,11 +688,11 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		// Assert
 		require.NoError(t, err)
 
-		requireContent(paths2_4_0.caPath, "ca")
-		requireContent(paths2_4_0.certPath, "cert")
-		requireContent(paths2_4_0.keyPath, "key")
-		requireContent(paths2_4_0.tokenPath, "token")
-		requireContent(paths2_4_0.fingerprintPath, "fingerprint")
+		requireContent(validPaths.caPath, paths2_4_0.caPath)
+		requireContent(validPaths.certPath, paths2_4_0.certPath)
+		requireContent(validPaths.keyPath, paths2_4_0.keyPath)
+		requireContent(validPaths.tokenPath, paths2_4_0.tokenPath)
+		requireContent(validPaths.fingerprintPath, paths2_4_0.fingerprintPath)
 
 		require.NoFileExists(t, paths2_6_0.caPath)
 		require.NoFileExists(t, paths2_6_0.certPath)
@@ -709,11 +747,11 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		defer sb.Close()
 
 		paths2_4_0 := certPaths{
-			caPath:          mustWrite(sb, filepath.Join("2.4.0", "ca.pem", "ca"), "ca"),
-			certPath:        mustWrite(sb, filepath.Join("2.4.0", "cert.pem"), "cert"),
-			keyPath:         mustWrite(sb, filepath.Join("2.4.0", "key.pem"), "key"),
-			tokenPath:       mustWrite(sb, filepath.Join("2.4.0", "token.sha256"), "token"),
-			fingerprintPath: mustWrite(sb, filepath.Join("2.4.0", "fingerprint.sha256"), "fingerprint"),
+			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem")),
+			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.4.0", "certs", "cert.pem")),
+			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.4.0", "certs", "key.pem")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.sha256")),
+			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.4.0", "tokens", "fingerprint.sha256")),
 		}
 
 		paths2_6_0 := certPaths{
@@ -730,11 +768,61 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		// Assert
 		require.NoError(t, err)
 
-		requireContent(paths2_4_0.caPath, "ca")
-		requireContent(paths2_4_0.certPath, "cert")
-		requireContent(paths2_4_0.keyPath, "key")
-		requireContent(paths2_4_0.tokenPath, "token")
-		requireContent(paths2_4_0.fingerprintPath, "fingerprint")
+		requireContent(validPaths.caPath, paths2_4_0.caPath)
+		requireContent(validPaths.certPath, paths2_4_0.certPath)
+		requireContent(validPaths.keyPath, paths2_4_0.keyPath)
+		requireContent(validPaths.tokenPath, paths2_4_0.tokenPath)
+		requireContent(validPaths.fingerprintPath, paths2_4_0.fingerprintPath)
+
+		require.NoFileExists(t, paths2_6_0.caPath)
+		require.NoFileExists(t, paths2_6_0.certPath)
+		require.NoFileExists(t, paths2_6_0.keyPath)
+		require.NoFileExists(t, paths2_6_0.tokenPath)
+		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+	})
+
+	// Let's assume that after 2.4.x -> 2.6.0 upgrade the agent's first
+	// registration never completes, e.g., due to server being unreachable when
+	// agent started. The 2.6.0 agent has already written a new key file and
+	// token file before contacting the server, but never got server cert or
+	// root CA file. The complete 2.4 set is still in certs/ and tokens/, and
+	// the server still knows the 2.4 token. Then the user upgrades to 2.7.0.
+	t.Run("update 2.6.0 -> 2.7.0; valid old cert store and invalid new one", func(t *testing.T) {
+		validPreviousPaths, teardown, _ := GenerateSelfSignedCerts()
+		defer teardown()
+
+		sb := testutil.NewSandbox()
+		defer sb.Close()
+
+		paths2_4_0 := certPaths{
+			caPath:          mustCopy(sb, validPreviousPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem", "ca")),
+			certPath:        mustCopy(sb, validPreviousPaths.certPath, filepath.Join("2.4.0", "certs", "cert.pem")),
+			keyPath:         mustCopy(sb, validPreviousPaths.keyPath, filepath.Join("2.4.0", "certs", "key.pem")),
+			tokenPath:       mustCopy(sb, validPreviousPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.sha256")),
+			fingerprintPath: mustCopy(sb, validPreviousPaths.fingerprintPath, filepath.Join("2.4.0", "tokens", "fingerprint.sha256")),
+		}
+
+		// Three files are missing.
+		paths2_6_0 := certPaths{
+			caPath:          filepath.Join(sb.BasePath, "2.6.0", "ca.pem"),
+			certPath:        filepath.Join(sb.BasePath, "2.6.0", "cert.pem"),
+			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.6.0", "key.pem")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.6.0", "token.sha256")),
+			fingerprintPath: filepath.Join(sb.BasePath, "2.6.0", "fingerprint.sha256"),
+		}
+
+		// Act
+		err := movePaths(paths2_4_0, paths2_6_0)
+
+		// Assert
+		require.NoError(t, err)
+
+		// The certificate files are not moved.
+		requireContent(validPreviousPaths.caPath, paths2_4_0.caPath)
+		requireContent(validPreviousPaths.certPath, paths2_4_0.certPath)
+		requireContent(validPreviousPaths.keyPath, paths2_4_0.keyPath)
+		requireContent(validPreviousPaths.tokenPath, paths2_4_0.tokenPath)
+		requireContent(validPreviousPaths.fingerprintPath, paths2_4_0.fingerprintPath)
 
 		require.NoFileExists(t, paths2_6_0.caPath)
 		require.NoFileExists(t, paths2_6_0.certPath)

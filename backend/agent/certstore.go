@@ -498,44 +498,54 @@ func MoveCertStoreFiles() error {
 // the last existing path for each type and saves it to the paths from the first
 // path set.
 func movePaths(primary certPaths, secondary ...certPaths) error {
+	var sourcePaths []string
+
+	for _, source := range slices.Backward(secondary) {
+		// Process the paths only if they make up the valid cert store.
+		certStore := newCertStore(source)
+		if err := certStore.IsValid(); err != nil {
+			continue
+		}
+
+		sourcePaths = source.getAll()
+		break
+	}
+
 	primaryPaths := primary.getAll()
+	for i, sourcePath := range sourcePaths {
+		targetPath := primaryPaths[i]
 
-PRIMARY_PATHS:
-	for i, targetPath := range primaryPaths {
-		for _, source := range slices.Backward(secondary) {
-			sourcePaths := source.getAll()
-			sourcePath := sourcePaths[i]
-
-			_, err := os.Stat(sourcePath)
-			if errors.Is(err, os.ErrNotExist) {
-				continue
-			} else if err != nil {
-				return errors.WithStack(err)
+		// Ensure the target directory exists.
+		directory := filepath.Dir(targetPath)
+		_, err := os.Stat(directory)
+		if errors.Is(err, os.ErrNotExist) {
+			if err := os.MkdirAll(directory, 0o700); err != nil {
+				return errors.Wrapf(err, "could not create a directory tree: %s", directory)
 			}
+		} else if err != nil {
+			return errors.WithStack(err)
+		}
 
-			// Ensure the target directory exists.
-			directory := filepath.Dir(targetPath)
-			_, err = os.Stat(directory)
-			if errors.Is(err, os.ErrNotExist) {
-				if err := os.MkdirAll(directory, 0o700); err != nil {
-					return errors.Wrapf(err, "could not create a directory tree: %s", directory)
-				}
-			} else if err != nil {
-				return errors.WithStack(err)
+		// Move the file to the primary path.
+		if err = os.Rename(sourcePath, targetPath); err != nil {
+			return errors.Wrapf(err, "could not move the file: %s -> %s", sourcePath, targetPath)
+		}
+		log.WithFields(log.Fields{
+			"from": sourcePath,
+			"to":   targetPath,
+		}).Info("Moved the agent certificate/token file")
+	}
+
+	// Remove the secondary paths after successful moving.
+	for _, paths := range secondary {
+		for _, path := range paths.getAll() {
+			err := os.Remove(path)
+			if err != nil && !errors.Is(err, os.ErrNotExist) {
+				// It isn't a critical error.
+				log.WithError(err).Error("cannot remove the unused cert/token file")
 			}
-
-			// Move the file to the primary path.
-			if err = os.Rename(sourcePath, targetPath); err != nil {
-				return errors.Wrapf(err, "could not move the file: %s -> %s", sourcePath, targetPath)
-			}
-			log.WithFields(log.Fields{
-				"from": sourcePath,
-				"to":   targetPath,
-			}).Info("Moved the agent certificate/token file")
-
-			// Movement is done for this path type.
-			continue PRIMARY_PATHS
 		}
 	}
+
 	return nil
 }
