@@ -495,8 +495,9 @@ func MoveCertStoreFiles() error {
 }
 
 // Flattens the given list of path sets into a single list of paths. It selects
-// the last existing path for each type and saves it to the paths from the first
-// path set.
+// the last secondary path set that specify a valid cert store and saves it to
+// the paths from the primary path set. Removes all secondary files. The
+// primary and secondary files should not overlap.
 func movePaths(primary certPaths, secondary ...certPaths) error {
 	var sourcePaths []string
 
