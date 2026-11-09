@@ -185,8 +185,8 @@ namespace :push do
         DRY_RUN - do not push image to the registry, instead load it locally - optional, default: true'
     task :danger do
         Rake::Task["push:build_and_push"].invoke(
-            "docker/images/ci/danger.Dockerfile",
-            "registry.gitlab.isc.org/isc-projects/stork/danger",
+            "docker/images/ci/ci-danger.Dockerfile",
+            "registry.gitlab.isc.org/isc-projects/stork/ci-danger",
             false
         )
     end

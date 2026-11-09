@@ -47,11 +47,11 @@ Currently available images:
       ``pkgs-cloudsmith`` image.
     - ``pkgs-alpine.Dockerfile`` - Alpine-based image. Available for AMD64 and ARM64
       architectures. Stored in the registry as the ``pkgs-alpine`` image.
-    - ``danger.Dockerfile`` - Image for the Danger CI tool. It extends the
+    - ``ci-danger.Dockerfile`` - Image for the Danger CI tool. It extends the
       official Danger image (``ghcr.io/danger/danger``) with the
       ``danger-commit_lint`` plugin used by the ``Dangerfile``.
-      Available only for AMD64 architecture. Available from the ``1`` tag.
-      Stored in the registry as the ``danger`` image.
+      Available only for AMD64 architecture. Available from the ``23`` tag.
+      Stored in the registry as the ``ci-danger`` image.
 
 Removed images:
 
@@ -63,9 +63,10 @@ Deprecated images:
     The Dockerfiles for the images are missing but they are stored in the
     registry. Intended for removal.
 
-    - ``ci-danger`` - Image for the Danger CI tool. It was replaced with the
-      ``debian.Dockerfile`` (``ci-base``) image, and later with the
-      ``danger.Dockerfile`` (``danger``) image.
+    - ``ci-danger`` with the ``latest`` tag - Legacy image for the Danger CI
+      tool. It was replaced with the ``debian.Dockerfile`` (``ci-base``) image,
+      and later with the ``ci-danger.Dockerfile`` image, available from the
+      ``23`` tag.
     - ``ci-postgres`` - Image for PostgreSQL database. It was used to perform
       backend unit tests in the CI pipeline. It was replaced by the
       official Postgres image (based on Alpine).
@@ -179,6 +180,18 @@ Changelog
 =========
 
 Below is the list of changes of CI images for particular tags.
+
+**Tag: 23**
+
+    - ``ci-danger``:
+
+        Introduced in the #2797 ticket. Initial version of the image built
+        from the ``ci-danger.Dockerfile``.
+
+        - Base: ``ghcr.io/danger/danger:v9.6.1`` (Ruby 3.2, Alpine)
+        - Added the ``danger-commit_lint`` 0.0.7 plugin
+        - Reset the entrypoint, so the GitLab CI job can run its script
+        - Allowed Git to operate in any directory (``safe.directory``)
 
 **Tag: 22**
 
@@ -447,15 +460,6 @@ Below is the list of changes of CI images for particular tags.
     - ``pkgs-cloudsmith``:
 
         - No changes
-
-    - ``danger``:
-
-        Introduced later, in the #2797 ticket. Initial version of the image.
-
-        - Base: ``ghcr.io/danger/danger:v9.6.1`` (Ruby 3.2, Alpine)
-        - Added the ``danger-commit_lint`` 0.0.7 plugin
-        - Reset the entrypoint, so the GitLab CI job can run its script
-        - Allowed Git to operate in any directory (``safe.directory``)
 
 **Tag: latest**
 
