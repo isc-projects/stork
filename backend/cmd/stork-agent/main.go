@@ -41,6 +41,17 @@ func (e *ctrlcError) Error() string {
 	return "received Ctrl-C signal"
 }
 
+// Creates and prepares a cert store for the agent purposes.
+// Exit the application on failure.
+func mustSetupCertStore() *agent.CertStore {
+	certStore := agent.NewCertStoreDefault()
+	err := agent.MoveCertStoreFiles()
+	if err != nil {
+		log.WithError(err).Fatalf("Problem with migrating cert store")
+	}
+	return certStore
+}
+
 // Helper function that starts agent, daemons monitor and prometheus exporters
 // if they are enabled.
 func runAgent(ctx context.Context, settings *generalSettings, reload bool) error {
@@ -86,11 +97,8 @@ func runAgent(ctx context.Context, settings *generalSettings, reload bool) error
 	httpClient := agent.NewHTTPClient(agent.HTTPClientConfig{
 		SkipTLSVerification: settings.SkipTLSCertVerification,
 	})
-	certStore := agent.NewCertStoreDefault()
-	err = agent.MoveCertStoreFiles()
-	if err != nil {
-		log.WithError(err).Fatalf("Problem with migrating cert store")
-	}
+
+	certStore := mustSetupCertStore()
 
 	// Try registering the agent in the server using the agent token.
 	if settings.ServerURL != "" {
@@ -327,7 +335,7 @@ func runRegister(ctx context.Context, settings *registerSettings) {
 	httpClient := agent.NewHTTPClient(agent.HTTPClientConfig{
 		SkipTLSVerification: settings.SkipTLSCertVerification,
 	})
-	certStore := agent.NewCertStoreDefault()
+	certStore := mustSetupCertStore()
 
 	if err := agent.Register(ctx, settings.ServerURL, settings.ServerToken, host, port, true, false, httpClient, certStore); err != nil {
 		log.WithError(err).Fatalf("Registration failed")
