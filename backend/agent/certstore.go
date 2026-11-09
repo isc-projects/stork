@@ -515,6 +515,17 @@ PRIMARY_PATHS:
 				return errors.WithStack(err)
 			}
 
+			// Ensure the target directory exists.
+			directory := filepath.Dir(targetPath)
+			_, err = os.Stat(directory)
+			if errors.Is(err, os.ErrNotExist) {
+				if err := os.MkdirAll(directory, 0o700); err != nil {
+					return errors.Wrapf(err, "could not create a directory tree: %s", directory)
+				}
+			} else if err != nil {
+				return errors.WithStack(err)
+			}
+
 			// Move the file to the primary path.
 			if err = os.Rename(sourcePath, targetPath); err != nil {
 				return errors.Wrapf(err, "could not move the file: %s -> %s", sourcePath, targetPath)
