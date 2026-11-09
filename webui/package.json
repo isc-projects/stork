@@ -31,8 +31,6 @@
         "@openng/optimus-ui-themes": "^1.0.2",
         "chart.js": "^4.6.1",
         "ip-num": "^1.6.2",
-        "moment": "^2.31.0",
-        "moment-timezone": "^0.6.6",
         "path": "^0.12.7",
         "primeflex": "^4.0.0",
         "rxjs": "^7.8.2",
