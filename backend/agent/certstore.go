@@ -74,10 +74,8 @@ func NewCertStoreDefault() *CertStore {
 	return newCertStore(paths)
 }
 
-// Constructs a new cert store instance with paths pointed to the given
-// directory. It accepts multiple path sets. The cert store searches for the
-// first existing file in the given path sets. The new files are written to the
-// first path set.
+// Constructs a new cert store instance. Accepts paths to the cert and token
+// files.
 func newCertStore(paths certPaths) *CertStore {
 	return &CertStore{
 		certPaths: paths,
