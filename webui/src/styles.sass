@@ -206,6 +206,23 @@
     // There is a bug in calculating this gap in OptimusUI, so provide it here.
     gap: 0.25rem
 
+  // Always show the password-strength overlay above the input instead of below,
+  // so it never overlaps the validation error message rendered under the field (stork#2507).
+  // OptimusUI positions the strength panel (.p-password-overlay) inside its generic overlay
+  // wrapper (.p-overlay), which collapses to zero height because its only content is itself
+  // absolutely positioned. Both have to be re-anchored to the input's top edge, or the panel
+  // ends up flush with the wrapper's (unflipped) position below the input, covering it.
+  .p-password .p-overlay
+    top: auto !important
+    bottom: 100% !important
+    margin-top: 0 !important
+
+  .p-password-overlay
+    top: auto !important
+    bottom: 100% !important
+    margin-bottom: 2px
+    transform-origin: bottom !important
+
 // No css @layer - global styles, that have the highest priority.
 // These rules overwrite low, OptimusUI and high layers if necessary.
 
@@ -231,6 +248,13 @@
 // Allows breaking the lines of text at \n newline characters.
 .white-space-preline
   white-space: pre-line
+
+// Reserve empty space above a "new password" field so its floating password-strength overlay
+// (shown above the input, see the .p-password-overlay rule above) never overlaps whatever is
+// rendered above it in the form. Apply this class next to .max-w-form on any p-password that
+// has feedback enabled (stork#2507).
+.password-feedback-offset
+  margin-top: 4.5rem
 
 // Prevent the content from growing too wide on larger displays.
 // These classes mimic Primeflex utility classes (that end at 30rem max-width).
