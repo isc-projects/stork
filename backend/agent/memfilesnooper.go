@@ -702,7 +702,6 @@ func (ms *RealMemfileSnooper) getSnapshotLockless() []*keadata.Lease {
 			finalSnapshot = append(finalSnapshot, lease)
 		}
 	}
-	log.WithField("finalSnapshot", finalSnapshot).Warn("WILLIAM: final snapshot")
 	return finalSnapshot
 }
 
