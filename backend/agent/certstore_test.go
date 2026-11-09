@@ -512,10 +512,10 @@ func TestMovePaths(t *testing.T) {
 
 	firstPaths := certPaths{
 		caPath:          mustWrite(filepath.Join("first", "ca.pem"), "first-ca"),
-		certPath:        filepath.Join(sb.BasePath, "first", "cert.pem"),
-		keyPath:         filepath.Join(sb.BasePath, "first", "key.pem"),
-		tokenPath:       filepath.Join(sb.BasePath, "first", "token.sha256"),
-		fingerprintPath: filepath.Join(sb.BasePath, "first", "fingerprint.sha256"),
+		certPath:        filepath.Join(sb.BasePath, "first", "certs", "cert.pem"),
+		keyPath:         filepath.Join(sb.BasePath, "first", "certs", "key.pem"),
+		tokenPath:       filepath.Join(sb.BasePath, "first", "tokens", "token.sha256"),
+		fingerprintPath: filepath.Join(sb.BasePath, "first", "tokens", "fingerprint.sha256"),
 	}
 
 	secondPaths := certPaths{
@@ -563,4 +563,183 @@ func TestMovePaths(t *testing.T) {
 	require.NoFileExists(t, thirdPaths.keyPath)
 	require.NoFileExists(t, thirdPaths.tokenPath)
 	require.NoFileExists(t, thirdPaths.fingerprintPath)
+}
+
+// Test the move paths algorithm for some real-world scenarios of updating
+// the agent.
+func TestMovePathsOnUpdate(t *testing.T) {
+	// Arrange
+	mustWrite := func(sb *testutil.Sandbox, name, content string) string {
+		path, err := sb.Write(name, content)
+		require.NoError(t, err)
+		return path
+	}
+
+	requireContent := func(path string, content string) {
+		bytes, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Equal(t, string(bytes), content)
+	}
+
+	// User upgrades 2.4.x -> 2.6.0 and renames certs and moves them to new
+	// location and deletes not needed paths certs/ and tokens/. After that
+	// upgrade to 2.7.0.
+	t.Run("update 2.4.0 -> 2.6.0; cleanup 2.4.0 locations; update to 2.7.0", func(t *testing.T) {
+		sb := testutil.NewSandbox()
+		defer sb.Close()
+
+		paths2_4_0 := certPaths{
+			caPath:          filepath.Join(sb.BasePath, "2.4.0", "certs", "ca.pem"),
+			certPath:        filepath.Join(sb.BasePath, "2.4.0", "certs", "cert.pem"),
+			keyPath:         filepath.Join(sb.BasePath, "2.4.0", "certs", "key.pem"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.4.0", "tokens", "token.sha256"),
+			fingerprintPath: filepath.Join(sb.BasePath, "2.4.0", "tokens", "fingerprint.sha256"),
+		}
+
+		paths2_6_0 := certPaths{
+			caPath:          mustWrite(sb, filepath.Join("2.6.0", "ca.pem", "ca"), "ca"),
+			certPath:        mustWrite(sb, filepath.Join("2.6.0", "cert.pem"), "cert"),
+			keyPath:         mustWrite(sb, filepath.Join("2.6.0", "key.pem"), "key"),
+			tokenPath:       mustWrite(sb, filepath.Join("2.6.0", "token.sha256"), "token"),
+			fingerprintPath: mustWrite(sb, filepath.Join("2.6.0", "fingerprint.sha256"), "fingerprint"),
+		}
+
+		// Act
+		err := movePaths(paths2_4_0, paths2_6_0)
+
+		// Assert
+		require.NoError(t, err)
+
+		requireContent(paths2_4_0.caPath, "ca")
+		requireContent(paths2_4_0.certPath, "cert")
+		requireContent(paths2_4_0.keyPath, "key")
+		requireContent(paths2_4_0.tokenPath, "token")
+		requireContent(paths2_4_0.fingerprintPath, "fingerprint")
+
+		require.NoFileExists(t, paths2_6_0.caPath)
+		require.NoFileExists(t, paths2_6_0.certPath)
+		require.NoFileExists(t, paths2_6_0.keyPath)
+		require.NoFileExists(t, paths2_6_0.tokenPath)
+		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+	})
+
+	// Same as A but user leaves the paths certs/ and tokens/ empty. After that upgrade to 2.7.0.
+	t.Run("update 2.4.0 -> 2.6.0; update to 2.7.0", func(t *testing.T) {
+		sb := testutil.NewSandbox()
+		defer sb.Close()
+
+		paths2_4_0 := certPaths{
+			caPath:          mustWrite(sb, filepath.Join("2.4.0", "ca.pem", "ca"), "old-ca"),
+			certPath:        mustWrite(sb, filepath.Join("2.4.0", "cert.pem"), "old-cert"),
+			keyPath:         mustWrite(sb, filepath.Join("2.4.0", "key.pem"), "old-key"),
+			tokenPath:       mustWrite(sb, filepath.Join("2.4.0", "token.sha256"), "old-token"),
+			fingerprintPath: mustWrite(sb, filepath.Join("2.4.0", "fingerprint.sha256"), "old-fingerprint"),
+		}
+
+		paths2_6_0 := certPaths{
+			caPath:          mustWrite(sb, filepath.Join("2.6.0", "ca.pem", "ca"), "ca"),
+			certPath:        mustWrite(sb, filepath.Join("2.6.0", "cert.pem"), "cert"),
+			keyPath:         mustWrite(sb, filepath.Join("2.6.0", "key.pem"), "key"),
+			tokenPath:       mustWrite(sb, filepath.Join("2.6.0", "token.sha256"), "token"),
+			fingerprintPath: mustWrite(sb, filepath.Join("2.6.0", "fingerprint.sha256"), "fingerprint"),
+		}
+
+		// Act
+		err := movePaths(paths2_4_0, paths2_6_0)
+
+		// Assert
+		require.NoError(t, err)
+
+		requireContent(paths2_4_0.caPath, "ca")
+		requireContent(paths2_4_0.certPath, "cert")
+		requireContent(paths2_4_0.keyPath, "key")
+		requireContent(paths2_4_0.tokenPath, "token")
+		requireContent(paths2_4_0.fingerprintPath, "fingerprint")
+
+		require.NoFileExists(t, paths2_6_0.caPath)
+		require.NoFileExists(t, paths2_6_0.certPath)
+		require.NoFileExists(t, paths2_6_0.keyPath)
+		require.NoFileExists(t, paths2_6_0.tokenPath)
+		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+	})
+
+	// Fresh install of Stork 2.6.0. After that upgrade to this MR.
+	t.Run("update 2.6.0 -> 2.7.0; without certs", func(t *testing.T) {
+		sb := testutil.NewSandbox()
+		defer sb.Close()
+
+		paths2_4_0 := certPaths{
+			caPath:          filepath.Join(sb.BasePath, "2.4.0", "certs", "ca.pem"),
+			certPath:        filepath.Join(sb.BasePath, "2.4.0", "certs", "cert.pem"),
+			keyPath:         filepath.Join(sb.BasePath, "2.4.0", "certs", "key.pem"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.4.0", "tokens", "token.sha256"),
+			fingerprintPath: filepath.Join(sb.BasePath, "2.4.0", "tokens", "fingerprint.sha256"),
+		}
+
+		paths2_6_0 := certPaths{
+			caPath:          filepath.Join(sb.BasePath, "2.6.0", "ca.pem"),
+			certPath:        filepath.Join(sb.BasePath, "2.6.0", "cert.pem"),
+			keyPath:         filepath.Join(sb.BasePath, "2.6.0", "key.pem"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.6.0", "token.sha256"),
+			fingerprintPath: filepath.Join(sb.BasePath, "2.6.0", "fingerprint.sha256"),
+		}
+
+		// Act
+		err := movePaths(paths2_4_0, paths2_6_0)
+
+		// Assert
+		require.NoError(t, err)
+
+		require.NoFileExists(t, paths2_4_0.caPath)
+		require.NoFileExists(t, paths2_4_0.certPath)
+		require.NoFileExists(t, paths2_4_0.keyPath)
+		require.NoFileExists(t, paths2_4_0.tokenPath)
+		require.NoFileExists(t, paths2_4_0.fingerprintPath)
+
+		require.NoFileExists(t, paths2_6_0.caPath)
+		require.NoFileExists(t, paths2_6_0.certPath)
+		require.NoFileExists(t, paths2_6_0.keyPath)
+		require.NoFileExists(t, paths2_6_0.tokenPath)
+		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+	})
+
+	//  User upgrades 2.4.x -> 2.7.0 directly.
+	t.Run("update 2.4.0 -> 2.7.0", func(t *testing.T) {
+		sb := testutil.NewSandbox()
+		defer sb.Close()
+
+		paths2_4_0 := certPaths{
+			caPath:          mustWrite(sb, filepath.Join("2.4.0", "ca.pem", "ca"), "ca"),
+			certPath:        mustWrite(sb, filepath.Join("2.4.0", "cert.pem"), "cert"),
+			keyPath:         mustWrite(sb, filepath.Join("2.4.0", "key.pem"), "key"),
+			tokenPath:       mustWrite(sb, filepath.Join("2.4.0", "token.sha256"), "token"),
+			fingerprintPath: mustWrite(sb, filepath.Join("2.4.0", "fingerprint.sha256"), "fingerprint"),
+		}
+
+		paths2_6_0 := certPaths{
+			caPath:          filepath.Join(sb.BasePath, "2.6.0", "ca.pem"),
+			certPath:        filepath.Join(sb.BasePath, "2.6.0", "cert.pem"),
+			keyPath:         filepath.Join(sb.BasePath, "2.6.0", "key.pem"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.6.0", "token.sha256"),
+			fingerprintPath: filepath.Join(sb.BasePath, "2.6.0", "fingerprint.sha256"),
+		}
+
+		// Act
+		err := movePaths(paths2_4_0, paths2_6_0)
+
+		// Assert
+		require.NoError(t, err)
+
+		requireContent(paths2_4_0.caPath, "ca")
+		requireContent(paths2_4_0.certPath, "cert")
+		requireContent(paths2_4_0.keyPath, "key")
+		requireContent(paths2_4_0.tokenPath, "token")
+		requireContent(paths2_4_0.fingerprintPath, "fingerprint")
+
+		require.NoFileExists(t, paths2_6_0.caPath)
+		require.NoFileExists(t, paths2_6_0.certPath)
+		require.NoFileExists(t, paths2_6_0.keyPath)
+		require.NoFileExists(t, paths2_6_0.tokenPath)
+		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+	})
 }
