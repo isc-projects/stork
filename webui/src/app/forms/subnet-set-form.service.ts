@@ -700,6 +700,7 @@ export class SubnetSetFormService {
                     type: 'string',
                     invalidText: 'Please specify a valid resolution mode.',
                     versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                    values: ['check-with-dhcid', 'no-check-with-dhcid', 'check-exists-with-dhcid', 'no-check-without-dhcid']
                 },
                 parameters.map((params) => new FormControl<string>(params?.ddnsConflictResolutionMode ?? null))
             )
