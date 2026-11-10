@@ -441,6 +441,113 @@ func TestAddLeaseWithZeroValidLifetime(t *testing.T) {
 	require.EqualValues(t, newLease.ValidLifetime, addedLease.ValidLifetime)
 }
 
+// Verify that [AddLease] correctly inserts a lease with various fields set to
+// values above 2^31, which were rejected before fixing #2810.
+func TestAddLeaseWithUint32ValuesThatDontFitInInt32(t *testing.T) {
+	// This was previously INTEGER (int32), is now BIGINT (int64).
+	t.Run("valid_lifetime", func(t *testing.T) {
+		db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+		defer teardown()
+		daemons, subnets := addTestLeaseDaemons(t, db)
+		originalLeases := testHelperAddMockLeases(t, db, daemons, subnets)
+
+		// Copy the lease so I can change bits of it and insert it.
+		newLease := *originalLeases[0]
+		newLease.ValidLifetime = (1 << 31) + 1
+
+		err := AddLease(db, &newLease)
+		addedLease, err2 := GetLeaseByID(db, newLease.ID)
+
+		require.NoError(t, err)
+		require.NoError(t, err2)
+
+		require.EqualValues(t, newLease.ValidLifetime, addedLease.ValidLifetime)
+	})
+	// This was previously INTEGER (int32), is now BIGINT (int64).
+	t.Run("iaid", func(t *testing.T) {
+		db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+		defer teardown()
+		daemons, subnets := addTestLeaseDaemons(t, db)
+		originalLeases := testHelperAddMockLeases(t, db, daemons, subnets)
+
+		// Copy the lease so I can change bits of it and insert it.
+		newLease := *originalLeases[0]
+		newLease.IAID = (1 << 31) + 1
+
+		err := AddLease(db, &newLease)
+		addedLease, err2 := GetLeaseByID(db, newLease.ID)
+
+		require.NoError(t, err)
+		require.NoError(t, err2)
+
+		require.EqualValues(t, newLease.IAID, addedLease.IAID)
+	})
+	// This was previously INTEGER (int32), is now BIGINT (int64).
+	t.Run("preferred_lifetime", func(t *testing.T) {
+		db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+		defer teardown()
+		daemons, subnets := addTestLeaseDaemons(t, db)
+		originalLeases := testHelperAddMockLeases(t, db, daemons, subnets)
+
+		// Copy the lease so I can change bits of it and insert it.
+		newLease := *originalLeases[0]
+		newLease.PreferredLifetime = (1 << 31) + 1
+
+		err := AddLease(db, &newLease)
+		addedLease, err2 := GetLeaseByID(db, newLease.ID)
+
+		require.NoError(t, err)
+		require.NoError(t, err2)
+
+		require.EqualValues(t, newLease.PreferredLifetime, addedLease.PreferredLifetime)
+	})
+	// This was previously INTEGER (int32), is now BIGINT (int64). The Go
+	// structure uses uint64, so half of all uint64 values cannot be represented.
+	// However, CLTT represents a time in seconds since the Unix epoch, and (2 ^
+	// 63) seconds after 1 January 1970 (UTC) is so far into the future that
+	// date(1) on my system refuses to even calculate what date it would be.
+	// Back-of-a-napkin math indicates that it's hundreds of billions of years in
+	// the future, or tens of times longer than the universe has existed.
+	t.Run("cltt", func(t *testing.T) {
+		db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+		defer teardown()
+		daemons, subnets := addTestLeaseDaemons(t, db)
+		originalLeases := testHelperAddMockLeases(t, db, daemons, subnets)
+
+		// Copy the lease so I can change bits of it and insert it.
+		newLease := *originalLeases[0]
+		newLease.CLTT = (1 << 31) + 1
+
+		err := AddLease(db, &newLease)
+		addedLease, err2 := GetLeaseByID(db, newLease.ID)
+
+		require.NoError(t, err)
+		require.NoError(t, err2)
+
+		require.EqualValues(t, newLease.CLTT, addedLease.CLTT)
+	})
+	// This was previously INTEGER (int32), is now BIGINT (int64).
+	t.Run("hw_type", func(t *testing.T) {
+		db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+		defer teardown()
+		daemons, subnets := addTestLeaseDaemons(t, db)
+		originalLeases := testHelperAddMockLeases(t, db, daemons, subnets)
+
+		// Copy the lease so I can change bits of it and insert it.
+		newLease := *originalLeases[0]
+		newVal := uint32((1 << 31) + 1)
+		newLease.HWType = &newVal
+
+		err := AddLease(db, &newLease)
+		addedLease, err2 := GetLeaseByID(db, newLease.ID)
+
+		require.NoError(t, err)
+		require.NoError(t, err2)
+
+		require.EqualValues(t, newLease.HWType, addedLease.HWType)
+	})
+}
+
 // Confirm that [GetLeaseByID] returns an error when there is a database issue *other*
 // than "there is no lease with that ID".
 func TestGetLeaseByIDDatabaseError(t *testing.T) {
