@@ -1,5 +1,6 @@
 # SBOM generation
 # Generates SPDX JSON Software Bills of Materials for local builds and packages.
+# Requires Syft on PATH. If Syft is not detected, generation is skipped.
 
 SBOM_DIR = "dist/sbom"
 directory SBOM_DIR
@@ -10,6 +11,15 @@ SERVER_SBOM_LOCAL_FILE = File.join(SBOM_DIR, "stork-server.spdx.json")
 SERVER_SBOM_CATALOG_DIR = File.join(SBOM_DIR, "catalog", "server")
 
 CLEAN.append SBOM_DIR
+
+# Returns true when Syft is available; otherwise prints a skip note and returns false.
+def require_syft_or_skip
+    if SYFT.nil?
+        puts "NOTE: Syft was not found, so SBOM generation is skipped."
+        return false
+    end
+    true
+end
 
 # Runs Syft and writes an SPDX JSON document.
 # source - Syft source specifier (e.g. "file:path" or "dir:path")
@@ -65,7 +75,14 @@ def write_package_sbom_sidecars(component, sbom_path)
 end
 
 # Writes the embedded SPDX SBOM into the staged package tree before nfpm runs.
+# Sets STORK_NFPM_SBOM_SRC for the nfpm config (empty when Syft is missing so
+# the optional contents entry is skipped).
 def prepare_package_sbom(component)
+    unless require_syft_or_skip
+        ENV["STORK_NFPM_SBOM_SRC"] = ""
+        return
+    end
+
     version = "#{STORK_VERSION}.#{TIMESTAMP}"
     case component
     when "agent"
@@ -79,19 +96,21 @@ def prepare_package_sbom(component)
         fail "Unknown SBOM package component: #{component}"
     end
 
-    generate_embedded_package_sbom(component, source, name: name, version: version)
+    ENV["STORK_NFPM_SBOM_SRC"] = generate_embedded_package_sbom(component, source, name: name, version: version)
 end
 
 # Attaches SPDX sidecars next to produced package files in dist/pkgs/.
+# No-op when SBOM generation was skipped.
 def attach_package_sbom_sidecars(component)
     sbom_path = package_embedded_sbom_path(component)
     if !File.exist?(sbom_path)
-        fail "Missing embedded SBOM at #{sbom_path}"
+        puts "Syft not detected, SBOM sidecar attachment skipped"
+        return
     end
     write_package_sbom_sidecars(component, sbom_path)
 end
 
-file AGENT_SBOM_LOCAL_FILE => [SBOM_DIR, AGENT_BINARY_FILE, SYFT] do
+file AGENT_SBOM_LOCAL_FILE => [SBOM_DIR, AGENT_BINARY_FILE] do
     generate_spdx_sbom(
         "file:#{AGENT_BINARY_FILE}",
         AGENT_SBOM_LOCAL_FILE,
@@ -101,7 +120,7 @@ file AGENT_SBOM_LOCAL_FILE => [SBOM_DIR, AGENT_BINARY_FILE, SYFT] do
 end
 
 file SERVER_SBOM_LOCAL_FILE => [
-    SBOM_DIR, SERVER_BINARY_FILE, TOOL_BINARY_FILE, SYFT,
+    SBOM_DIR, SERVER_BINARY_FILE, TOOL_BINARY_FILE,
     "webui/package.json", "webui/package-lock.json"
 ] do
     catalog = stage_server_sbom_catalog(SERVER_BINARY_FILE, TOOL_BINARY_FILE)
@@ -115,19 +134,32 @@ end
 
 namespace :sbom do
     desc "Generate SPDX JSON SBOM for the stork-agent binary
+        Requires Syft on PATH; skipped with a note when Syft is missing.
         Output: dist/sbom/stork-agent.spdx.json"
-    task :agent => [AGENT_SBOM_LOCAL_FILE]
+    task :agent do
+        next unless require_syft_or_skip
+        Rake::Task[AGENT_SBOM_LOCAL_FILE].invoke
+    end
 
     desc "Generate SPDX JSON SBOM for stork-server + stork-tool + webui lockfile
         Inventories Go modules from the binaries and npm packages from
         webui/package-lock.json (application dependency graph, not the
         minified bundles under webui/dist).
+        Requires Syft on PATH; skipped with a note when Syft is missing.
         Output: dist/sbom/stork-server.spdx.json"
-    task :server => [SERVER_SBOM_LOCAL_FILE]
+    task :server do
+        next unless require_syft_or_skip
+        Rake::Task[SERVER_SBOM_LOCAL_FILE].invoke
+    end
 end
 
-desc "Generate SPDX JSON SBOMs for agent and server local builds"
-task :sbom => ["sbom:agent", "sbom:server"]
+desc "Generate SPDX JSON SBOMs for agent and server local builds
+    Requires Syft on PATH; skipped with a note when Syft is missing."
+task :sbom do
+    next unless require_syft_or_skip
+    Rake::Task["sbom:agent"].invoke
+    Rake::Task["sbom:server"].invoke
+end
 
 namespace :clean do
     desc "Remove generated SBOM files"
@@ -143,15 +175,23 @@ namespace :clean do
 end
 
 namespace :prepare do
-    desc "Install the external dependencies related to SBOM generation"
+    desc "Prepare SBOM generation (Syft must be installed on the system; nothing is downloaded)"
     task :sbom do
-        find_and_prepare_deps(__FILE__)
+        if SYFT.nil?
+            puts "Detected Syft version: not found, SBOM generation skipped"
+        else
+            puts "Syft is available at #{SYFT}"
+        end
     end
 end
 
 namespace :check do
     desc "Check the external dependencies related to SBOM generation"
     task :sbom do
-        check_deps(__FILE__)
+        if SYFT.nil?
+            puts "[MISS] syft (optional; SBOM generation will be skipped)"
+        else
+            puts "[ OK ] syft (#{SYFT})"
+        end
     end
 end

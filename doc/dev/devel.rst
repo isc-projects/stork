@@ -722,10 +722,12 @@ Use ``rake build:agent_pkg`` to build the agent package and
 ``rake build:server_pkg`` for server package. The package binaries are located
 in the ``dist/pkgs`` directory.
 
-Package builds also generate an SPDX JSON SBOM: it is embedded in each package
-under ``/usr/share/doc/isc-stork-{agent,server}/sbom.spdx.json`` and written as
-a sidecar next to the package file in ``dist/pkgs`` (for example
-``isc-stork-server_….deb.spdx.json``). For local binaries without packaging,
+Package builds optionally generate an SPDX JSON SBOM when
+`Syft <https://github.com/anchore/syft>`_ is available on ``PATH``. The SBOM is
+embedded in each package under ``/usr/share/doc/isc-stork-{agent,server}/sbom.spdx.json``
+and written as a sidecar next to the package file in ``dist/pkgs`` (for example
+``isc-stork-server_….deb.spdx.json``). If Syft is not detected, packaging
+continues and SBOM generation is skipped. For local binaries without packaging,
 use ``rake sbom`` (or ``sbom:agent`` / ``sbom:server``); outputs go to
 ``dist/sbom/``.
 

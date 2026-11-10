@@ -127,7 +127,6 @@ stages:
   paths:
     - tools/python
     - tools/shellchk
-    - tools/syft
   policy: $CACHE_POLICY
 
 .nodejs_cache_paths: &nodejs_cache_paths

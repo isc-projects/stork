@@ -36,7 +36,8 @@ contents:
   dst: /usr/bin/stork-agent
 - src: dist/agent/usr/share/man/man8/stork-agent.8
   dst: /usr/share/man/man8/stork-agent.8
-- src: dist/agent/usr/share/doc/isc-stork-agent/sbom.spdx.json
+# Empty STORK_NFPM_SBOM_SRC skips this entry when Syft is not available.
+- src: "${STORK_NFPM_SBOM_SRC}"
   dst: /usr/share/doc/isc-stork-agent/sbom.spdx.json
 - src: dist/agent/etc/stork/agent.env
   dst: /etc/stork/agent.env
