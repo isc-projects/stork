@@ -422,11 +422,26 @@ func TestGetSubnet4(t *testing.T) {
 	require.NotNil(t, ls.Pools[0].KeaConfigPoolParameters.Unknown)
 	require.IsType(t, map[string]any(nil), ls.Pools[0].KeaConfigPoolParameters.Unknown)
 	unknown := ls.Pools[0].KeaConfigPoolParameters.Unknown.(map[string]any)
-	require.Len(t, unknown, 5)
-	require.Contains(t, unknown, "hostname-char-replacement")
-	require.Equal(t, "x", unknown["hostname-char-replacement"])
-	require.Contains(t, unknown, "hostname-char-set")
-	require.Equal(t, "[^A-Za-z0-9.-]", unknown["hostname-char-set"])
+	require.Len(t, unknown, 13)
+	expectedUnknownParameters := map[string]any{
+		"ddns-generated-prefix":         "mypool",
+		"ddns-override-client-update":   false,
+		"ddns-override-no-update":       false,
+		"ddns-replace-client-name":      "always",
+		"ddns-send-updates":             true,
+		"ddns-update-on-renew":          false,
+		"ddns-conflict-resolution-mode": "check-with-dhcid",
+		"ddns-ttl-percent":              0.55,
+		"ddns-ttl":                      500,
+		"ddns-ttl-min":                  10000,
+		"ddns-ttl-max":                  20000,
+		"hostname-char-replacement":     "x",
+		"hostname-char-set":             "[^A-Za-z0-9.-]",
+	}
+	for unknownKey, expectedUnknownValue := range expectedUnknownParameters {
+		require.Contains(t, unknown, unknownKey)
+		require.Equal(t, expectedUnknownValue, unknown[unknownKey])
+	}
 
 	// Validate unknown option parameters.
 	unknownOptionParameters := ls.Pools[0].KeaConfigPoolParameters.Options[0].Unknown.(map[string]any)
