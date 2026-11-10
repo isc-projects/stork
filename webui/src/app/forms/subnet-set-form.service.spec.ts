@@ -1630,7 +1630,7 @@ describe('SubnetSetFormService', () => {
                 ddnsGeneratedPrefix: 'prefix1',
                 ddnsOverrideClientUpdate: true,
                 ddnsOverrideNoUpdate: true,
-                ddnsQualifyingSuffix: 'prefix1',
+                ddnsQualifyingSuffix: 'suffix1',
                 ddnsReplaceClientName: 'always',
                 ddnsSendUpdates: true,
                 ddnsUpdateOnRenew: true,
@@ -1682,7 +1682,7 @@ describe('SubnetSetFormService', () => {
                 ddnsGeneratedPrefix: 'prefix2',
                 ddnsOverrideClientUpdate: false,
                 ddnsOverrideNoUpdate: false,
-                ddnsQualifyingSuffix: 'prefix2',
+                ddnsQualifyingSuffix: 'suffix2',
                 ddnsReplaceClientName: 'never',
                 ddnsSendUpdates: false,
                 ddnsUpdateOnRenew: false,
@@ -1847,8 +1847,8 @@ describe('SubnetSetFormService', () => {
         expect(fg.data.invalidText).toBe('Please specify a valid suffix.')
         expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
         expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
-        expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBe('prefix1')
-        expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBe('prefix2')
+        expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBe('suffix1')
+        expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBe('suffix2')
 
         fg = form.get('ddnsReplaceClientName') as SharedParameterFormGroup<any>
         expect(fg).toBeTruthy()
