@@ -1,5 +1,5 @@
 [func] slawek
 
-    Added support for pool-scoped DDNS qualifying suffix in Kea
+    Added support for some pool-scoped DDNS parameters in Kea
     configuration.
     (Gitlab #1942)
