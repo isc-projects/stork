@@ -623,7 +623,8 @@ build_debs_amd64:
     - rake build:agent_pkg SUPPRESS_PREREQUISITES=true
     - rake build:server_pkg SUPPRESS_PREREQUISITES=true
     - cp dist/pkgs/*.deb ./
-    - cp dist/pkgs/*.spdx.json ./
+    # The SBOM files are optional.
+    - find dist/pkgs -maxdepth 1 -name '*.spdx.json' -exec cp {} ./ \;
   artifacts:
     paths:
       - isc-stork-*.deb
@@ -655,7 +656,8 @@ build_rpms_amd64:
     - rake build:agent_pkg SUPPRESS_PREREQUISITES=true
     - rake build:server_pkg SUPPRESS_PREREQUISITES=true
     - cp dist/pkgs/*.rpm ./
-    - cp dist/pkgs/*.spdx.json ./
+    # The SBOM files are optional.
+    - find dist/pkgs -maxdepth 1 -name '*.spdx.json' -exec cp {} ./ \;
   artifacts:
     paths:
       - isc-stork-*.rpm
@@ -684,7 +686,8 @@ build_apks_amd64:
     - rake build:agent_pkg
     - rake build:server_pkg
     - cp dist/pkgs/*.apk ./
-    - cp dist/pkgs/*.spdx.json ./
+    # The SBOM files are optional.
+    - find dist/pkgs -maxdepth 1 -name '*.spdx.json' -exec cp {} ./ \;
   artifacts:
     paths:
       - isc-stork-*.apk
