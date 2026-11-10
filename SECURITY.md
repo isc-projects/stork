@@ -10,6 +10,7 @@ file, you can obtain one at https://mozilla.org/MPL/2.0/.
 See the COPYRIGHT file distributed with this work for additional
 information regarding copyright ownership.
 -->
+
 # Security Policy
 
 ISC treats the security of its software products very seriously. ISC's Security Vulnerability Disclosure Policy
@@ -19,8 +20,9 @@ is documented in the relevant [ISC KnowledgeBase article](https://kb.isc.org/doc
 
 To report a possible software vulnerability, please follow the instructions on [this page](https://www.isc.org/reportbug/).
 
-We prefer that you [open a confidential issue in ISC's GitLab instance](https://gitlab.isc.org/isc-projects/stork/-/issues/new?issue[confidential]=true&issuable_template=Bug) (not GitHub). The GitLab issue creates a record,
-is visible to all ISC engineers, and provides a shared communication channel with the reporter.
+We prefer that you [open a confidential issue in ISC's GitLab instance](https://gitlab.isc.org/isc-projects/stork/-/issues/new?issue[confidential]=true&issuable_template=Bug)
+(not GitHub). The GitLab issue creates a record, which is visible to all ISC engineers, and provides
+a shared communication channel with the reporter.
 
 If it is not possible to create a GitLab issue, then send e-mail (encrypted if possible) to security-officer@isc.org.
 Do not report any serious issues on the Stork project on GitHub, that is a mirror site and is not regularly monitored.
@@ -60,5 +62,3 @@ sales at info@isc.org.
 
 **Past advisories** for Stork can be found in our [KnowledgeBase](https://kb.isc.org/).
 On the left-hand panel, navigate to the Stork section and look for the `Security Advisories` folder.
-
-
