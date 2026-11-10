@@ -75,11 +75,10 @@ def write_package_sbom_sidecars(component, sbom_path)
 end
 
 # Writes the embedded SPDX SBOM into the staged package tree before nfpm runs.
-# Sets STORK_NFPM_SBOM_SRC for the nfpm config (empty when Syft is missing so
-# the optional contents entry is skipped).
+# When Syft is missing, removes any stale embedded SBOM from a previous build.
 def prepare_package_sbom(component)
     unless require_syft_or_skip
-        ENV["STORK_NFPM_SBOM_SRC"] = ""
+        FileUtils.rm_f(package_embedded_sbom_path(component))
         return
     end
 
@@ -96,7 +95,22 @@ def prepare_package_sbom(component)
         fail "Unknown SBOM package component: #{component}"
     end
 
-    ENV["STORK_NFPM_SBOM_SRC"] = generate_embedded_package_sbom(component, source, name: name, version: version)
+    generate_embedded_package_sbom(component, source, name: name, version: version)
+end
+
+# Returns the nfpm config to use for packaging. nfpm does not expand env vars in
+# contents.src, so when the embedded SBOM is absent the SBOM content entries are
+# stripped into a temporary config under dist/pkgs/.
+def nfpm_config_for_package(base_config, component)
+    if File.exist?(package_embedded_sbom_path(component))
+        return base_config
+    end
+
+    out = File.join("dist/pkgs", "#{component}-nfpm-without-sbom.yaml")
+    FileUtils.mkdir_p(File.dirname(out))
+    filtered = File.readlines(base_config).reject { |line| line.include?("sbom.spdx.json") }
+    File.write(out, filtered.join)
+    out
 end
 
 # Attaches SPDX sidecars next to produced package files in dist/pkgs/.
@@ -104,7 +118,6 @@ end
 def attach_package_sbom_sidecars(component)
     sbom_path = package_embedded_sbom_path(component)
     if !File.exist?(sbom_path)
-        puts "Syft not detected, SBOM sidecar attachment skipped"
         return
     end
     write_package_sbom_sidecars(component, sbom_path)

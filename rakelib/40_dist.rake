@@ -175,7 +175,7 @@ file AGENT_PACKAGE_STUB_FILE => [NFPM, agent_nfpm_config_file, agent_dist_dir, p
     prepare_package_sbom("agent")
 
     sh NFPM, "package",
-        "--config", agent_nfpm_config_file,
+        "--config", nfpm_config_for_package(agent_nfpm_config_file, "agent"),
         "--packager", get_package_manager_type(),
         "--target", pkgs_dir
 
@@ -287,7 +287,7 @@ file SERVER_PACKAGE_STUB_FILE => [
     prepare_package_sbom("server")
 
     sh NFPM, "package",
-        "--config", server_nfpm_config_file,
+        "--config", nfpm_config_for_package(server_nfpm_config_file, "server"),
         "--packager", get_package_manager_type(),
         "--target", pkgs_dir
 
