@@ -82,7 +82,6 @@ export interface KeaPoolParametersForm {
     ddnsReplaceClientName?: SharedParameterFormGroup<string>
     ddnsSendUpdates?: SharedParameterFormGroup<boolean>
     ddnsUpdateOnRenew?: SharedParameterFormGroup<boolean>
-    ddnsUseConflictResolution?: SharedParameterFormGroup<boolean>
     ddnsConflictResolutionMode?: SharedParameterFormGroup<string>
     ddnsTTLPercent?: SharedParameterFormGroup<number>
     // Deprecated since Kea 2.7.4.
@@ -695,13 +694,6 @@ export class SubnetSetFormService {
                     versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
                 },
                 parameters.map((params) => new FormControl<boolean>(params?.ddnsUpdateOnRenew ?? null))
-            )
-            form.ddnsUseConflictResolution = new SharedParameterFormGroup<boolean>(
-                {
-                    type: 'boolean',
-                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
-                },
-                parameters.map((params) => new FormControl<boolean>(params?.ddnsUseConflictResolution ?? null))
             )
             form.ddnsConflictResolutionMode = new SharedParameterFormGroup<string>(
                 {

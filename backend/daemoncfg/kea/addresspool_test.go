@@ -175,7 +175,6 @@ func TestAddressPoolGetParameters(t *testing.T) {
 				DDNSReplaceClientName:      storkutil.Ptr("client-name"),
 				DDNSSendUpdates:            nil,
 				DDNSUpdateOnRenew:          storkutil.Ptr(true),
-				DDNSUseConflictResolution:  storkutil.Ptr(false),
 				DDNSConflictResolutionMode: storkutil.Ptr(""),
 				DDNSTTLPercent:             storkutil.Ptr(float32(0.22)),
 			},
@@ -202,7 +201,6 @@ func TestAddressPoolGetParameters(t *testing.T) {
 	require.EqualValues(t, "client-name", *params.DDNSReplaceClientName)
 	require.Nil(t, params.DDNSSendUpdates)
 	require.True(t, *params.DDNSUpdateOnRenew)
-	require.False(t, *params.DDNSUseConflictResolution)
 	require.Empty(t, *params.DDNSConflictResolutionMode)
 	require.InDelta(t, 0.22, *params.DDNSTTLPercent, 1e-7)
 	require.EqualValues(t, 1234, params.PoolID)

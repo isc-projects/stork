@@ -137,7 +137,6 @@ func (r *RestAPI) convertSubnetToRestAPI(sn *dbmodel.Subnet) *models.Subnet {
 					DdnsSendUpdates:            poolDetails.KeaParameters.DDNSSendUpdates,
 					DdnsTTLPercent:             poolDetails.KeaParameters.DDNSTTLPercent,
 					DdnsUpdateOnRenew:          poolDetails.KeaParameters.DDNSUpdateOnRenew,
-					DdnsUseConflictResolution:  poolDetails.KeaParameters.DDNSUseConflictResolution,
 				},
 				KeaConfigUnknownParameters: models.KeaConfigUnknownParameters{
 					Unknown: poolDetails.KeaParameters.UnknownParameters,
@@ -182,7 +181,6 @@ func (r *RestAPI) convertSubnetToRestAPI(sn *dbmodel.Subnet) *models.Subnet {
 					DdnsSendUpdates:            prefixPoolDetails.KeaParameters.DDNSSendUpdates,
 					DdnsTTLPercent:             prefixPoolDetails.KeaParameters.DDNSTTLPercent,
 					DdnsUpdateOnRenew:          prefixPoolDetails.KeaParameters.DDNSUpdateOnRenew,
-					DdnsUseConflictResolution:  prefixPoolDetails.KeaParameters.DDNSUseConflictResolution,
 				},
 				KeaConfigUnknownParameters: models.KeaConfigUnknownParameters{
 					Unknown: prefixPoolDetails.KeaParameters.UnknownParameters,
@@ -375,7 +373,6 @@ func (r *RestAPI) convertSubnetFromRestAPI(restSubnet *models.Subnet) (*dbmodel.
 						DDNSReplaceClientName:      storkutil.NullifyEmptyString(poolDetails.KeaConfigPoolParameters.DdnsReplaceClientName),
 						DDNSSendUpdates:            poolDetails.KeaConfigPoolParameters.DdnsSendUpdates,
 						DDNSUpdateOnRenew:          poolDetails.KeaConfigPoolParameters.DdnsUpdateOnRenew,
-						DDNSUseConflictResolution:  poolDetails.KeaConfigPoolParameters.DdnsUseConflictResolution,
 						DDNSConflictResolutionMode: poolDetails.KeaConfigPoolParameters.DdnsConflictResolutionMode,
 						DDNSTTLPercent:             poolDetails.KeaConfigPoolParameters.DdnsTTLPercent,
 					},
@@ -414,7 +411,6 @@ func (r *RestAPI) convertSubnetFromRestAPI(restSubnet *models.Subnet) (*dbmodel.
 						DDNSReplaceClientName:      storkutil.NullifyEmptyString(prefixPoolDetails.KeaConfigPoolParameters.DdnsReplaceClientName),
 						DDNSSendUpdates:            prefixPoolDetails.KeaConfigPoolParameters.DdnsSendUpdates,
 						DDNSUpdateOnRenew:          prefixPoolDetails.KeaConfigPoolParameters.DdnsUpdateOnRenew,
-						DDNSUseConflictResolution:  prefixPoolDetails.KeaConfigPoolParameters.DdnsUseConflictResolution,
 						DDNSConflictResolutionMode: prefixPoolDetails.KeaConfigPoolParameters.DdnsConflictResolutionMode,
 						DDNSTTLPercent:             prefixPoolDetails.KeaConfigPoolParameters.DdnsTTLPercent,
 					},

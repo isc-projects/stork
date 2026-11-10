@@ -412,7 +412,6 @@ func TestGetSubnet4(t *testing.T) {
 	require.EqualValues(t, "always", *ls.Pools[0].KeaConfigPoolParameters.DdnsReplaceClientName)
 	require.True(t, *ls.Pools[0].KeaConfigPoolParameters.DdnsSendUpdates)
 	require.False(t, *ls.Pools[0].KeaConfigPoolParameters.DdnsUpdateOnRenew)
-	require.Nil(t, ls.Pools[0].KeaConfigPoolParameters.DdnsUseConflictResolution)
 	require.Equal(t, "check-with-dhcid", *ls.Pools[0].KeaConfigPoolParameters.DdnsConflictResolutionMode)
 	require.InDelta(t, 0.55, *ls.Pools[0].KeaConfigPoolParameters.DdnsTTLPercent, 1e-7)
 
@@ -974,7 +973,6 @@ func TestGetSubnet6(t *testing.T) {
 	require.EqualValues(t, "always", *poolParams.DdnsReplaceClientName)
 	require.True(t, *poolParams.DdnsSendUpdates)
 	require.False(t, *poolParams.DdnsUpdateOnRenew)
-	require.Nil(t, poolParams.DdnsUseConflictResolution)
 	require.Equal(t, "check-with-dhcid", *poolParams.DdnsConflictResolutionMode)
 	require.InDelta(t, 0.55, *poolParams.DdnsTTLPercent, 1e-7)
 
@@ -1456,7 +1454,6 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
 									DdnsSendUpdates:            storkutil.Ptr(true),
 									DdnsUpdateOnRenew:          storkutil.Ptr(true),
-									DdnsUseConflictResolution:  storkutil.Ptr(false),
 									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								DHCPOptions: models.DHCPOptions{
@@ -1504,7 +1501,6 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
 									DdnsSendUpdates:            storkutil.Ptr(true),
 									DdnsUpdateOnRenew:          storkutil.Ptr(true),
-									DdnsUseConflictResolution:  storkutil.Ptr(false),
 									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								DHCPOptions: models.DHCPOptions{
@@ -1569,7 +1565,6 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 									"ddns-replace-client-name": "client-name",
 									"ddns-send-updates": true,
 									"ddns-update-on-renew": true,
-									"ddns-use-conflict-resolution": false,
 									"ddns-conflict-resolution-mode": "",
 									"option-data": [
 										{
@@ -2530,7 +2525,6 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
 									DdnsSendUpdates:            storkutil.Ptr(true),
 									DdnsUpdateOnRenew:          storkutil.Ptr(true),
-									DdnsUseConflictResolution:  storkutil.Ptr(false),
 									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
@@ -2591,7 +2585,6 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
 									DdnsSendUpdates:            storkutil.Ptr(true),
 									DdnsUpdateOnRenew:          storkutil.Ptr(true),
-									DdnsUseConflictResolution:  storkutil.Ptr(false),
 									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
@@ -2670,7 +2663,6 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 									"ddns-replace-client-name": "client-name",
 									"ddns-send-updates": true,
 									"ddns-update-on-renew": true,
-									"ddns-use-conflict-resolution": false,
 									"ddns-conflict-resolution-mode": "",
 									"hostname-char-replacement": "x",
 									"hostname-char-set":         "[^A-Za-z0-9.-]",
@@ -3658,7 +3650,6 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
 									DdnsSendUpdates:            storkutil.Ptr(true),
 									DdnsUpdateOnRenew:          storkutil.Ptr(true),
-									DdnsUseConflictResolution:  storkutil.Ptr(false),
 									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
@@ -3716,7 +3707,6 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
 									DdnsSendUpdates:            storkutil.Ptr(true),
 									DdnsUpdateOnRenew:          storkutil.Ptr(true),
-									DdnsUseConflictResolution:  storkutil.Ptr(false),
 									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
@@ -3799,7 +3789,6 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 									"ddns-replace-client-name": "client-name",
 									"ddns-send-updates": true,
 									"ddns-update-on-renew": true,
-									"ddns-use-conflict-resolution": false,
 									"ddns-conflict-resolution-mode": "",
 									"pool-id": 2345,
 									"option-data": [

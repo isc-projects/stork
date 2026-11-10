@@ -491,7 +491,6 @@ func TestCreateSubnet4(t *testing.T) {
 			DDNSReplaceClientName:      storkutil.Ptr("client-name"),
 			DDNSSendUpdates:            nil,
 			DDNSUpdateOnRenew:          storkutil.Ptr(true),
-			DDNSUseConflictResolution:  storkutil.Ptr(false),
 			DDNSConflictResolutionMode: storkutil.Ptr(""),
 			DDNSTTLPercent:             storkutil.Ptr(float32(0.22)),
 		},
@@ -651,7 +650,6 @@ func TestCreateSubnet4(t *testing.T) {
 	require.EqualValues(t, "client-name", *subnet4.GetPools()[0].DDNSReplaceClientName)
 	require.Nil(t, subnet4.GetPools()[0].DDNSSendUpdates)
 	require.True(t, *subnet4.GetPools()[0].DDNSUpdateOnRenew)
-	require.False(t, *subnet4.GetPools()[0].DDNSUseConflictResolution)
 	require.Empty(t, *subnet4.GetPools()[0].DDNSConflictResolutionMode)
 	require.InDelta(t, 0.22, *subnet4.GetPools()[0].DDNSTTLPercent, 1e-7)
 	require.Len(t, subnet4.GetPools()[0].OptionData, 1)
@@ -725,7 +723,6 @@ func TestCreateSubnet6(t *testing.T) {
 			DDNSReplaceClientName:      storkutil.Ptr("client-name"),
 			DDNSSendUpdates:            nil,
 			DDNSUpdateOnRenew:          storkutil.Ptr(true),
-			DDNSUseConflictResolution:  storkutil.Ptr(false),
 			DDNSConflictResolutionMode: storkutil.Ptr(""),
 			DDNSTTLPercent:             storkutil.Ptr(float32(0.22)),
 		},
@@ -904,7 +901,6 @@ func TestCreateSubnet6(t *testing.T) {
 	require.EqualValues(t, "client-name", *subnet6.GetPools()[0].DDNSReplaceClientName)
 	require.Nil(t, subnet6.GetPools()[0].DDNSSendUpdates)
 	require.True(t, *subnet6.GetPools()[0].DDNSUpdateOnRenew)
-	require.False(t, *subnet6.GetPools()[0].DDNSUseConflictResolution)
 	require.Empty(t, *subnet6.GetPools()[0].DDNSConflictResolutionMode)
 	require.InDelta(t, 0.22, *subnet6.GetPools()[0].DDNSTTLPercent, 1e-7)
 	require.Len(t, subnet6.GetPools()[0].OptionData, 1)

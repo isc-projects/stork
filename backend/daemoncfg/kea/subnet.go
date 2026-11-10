@@ -503,7 +503,6 @@ func CreateSubnet4(daemonID int64, lookup DHCPOptionDefinitionLookup, subnet Sub
 		keaPool.DDNSSendUpdates = params.DDNSSendUpdates
 		keaPool.DDNSTTLPercent = params.DDNSTTLPercent
 		keaPool.DDNSUpdateOnRenew = params.DDNSUpdateOnRenew
-		keaPool.DDNSUseConflictResolution = params.DDNSUseConflictResolution
 		keaPool.PoolID = params.PoolID
 		keaPool.UnknownParameters = params.UnknownParameters
 
@@ -596,7 +595,6 @@ func CreateSubnet6(daemonID int64, lookup DHCPOptionDefinitionLookup, subnet Sub
 		keaPool.DDNSSendUpdates = params.DDNSSendUpdates
 		keaPool.DDNSTTLPercent = params.DDNSTTLPercent
 		keaPool.DDNSUpdateOnRenew = params.DDNSUpdateOnRenew
-		keaPool.DDNSUseConflictResolution = params.DDNSUseConflictResolution
 		keaPool.PoolID = params.PoolID
 		keaPool.UnknownParameters = params.UnknownParameters
 
@@ -653,7 +651,6 @@ func CreateSubnet6(daemonID int64, lookup DHCPOptionDefinitionLookup, subnet Sub
 		keaPool.DDNSSendUpdates = params.DDNSSendUpdates
 		keaPool.DDNSTTLPercent = params.DDNSTTLPercent
 		keaPool.DDNSUpdateOnRenew = params.DDNSUpdateOnRenew
-		keaPool.DDNSUseConflictResolution = params.DDNSUseConflictResolution
 		keaPool.PoolID = params.PoolID
 		keaPool.UnknownParameters = params.UnknownParameters
 

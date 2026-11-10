@@ -100,7 +100,6 @@ describe('SubnetSetFormService', () => {
                 ddnsReplaceClientName: 'client1',
                 ddnsSendUpdates: true,
                 ddnsUpdateOnRenew: true,
-                ddnsUseConflictResolution: true,
                 ddnsConflictResolutionMode: 'resolution1',
                 ddnsTTLPercent: 0.1,
                 requireClientClasses: ['foo', 'bar'],
@@ -116,7 +115,6 @@ describe('SubnetSetFormService', () => {
                 ddnsReplaceClientName: 'client2',
                 ddnsSendUpdates: false,
                 ddnsUpdateOnRenew: false,
-                ddnsUseConflictResolution: false,
                 ddnsConflictResolutionMode: 'resolution2',
                 ddnsTTLPercent: 0.2,
                 requireClientClasses: ['foo', 'bar'],
@@ -158,7 +156,6 @@ describe('SubnetSetFormService', () => {
             'ddnsReplaceClientName',
             'ddnsSendUpdates',
             'ddnsUpdateOnRenew',
-            'ddnsUseConflictResolution',
             'ddnsConflictResolutionMode',
             'ddnsTTLPercent',
         ]) {
@@ -179,7 +176,6 @@ describe('SubnetSetFormService', () => {
                 ddnsReplaceClientName: 'client1',
                 ddnsSendUpdates: true,
                 ddnsUpdateOnRenew: true,
-                ddnsUseConflictResolution: true,
                 ddnsConflictResolutionMode: 'resolution1',
                 ddnsTTLPercent: 0.1,
                 requireClientClasses: ['foo', 'bar'],
@@ -195,7 +191,6 @@ describe('SubnetSetFormService', () => {
                 ddnsReplaceClientName: 'client2',
                 ddnsSendUpdates: false,
                 ddnsUpdateOnRenew: false,
-                ddnsUseConflictResolution: false,
                 ddnsConflictResolutionMode: 'resolution2',
                 ddnsTTLPercent: 0.2,
                 requireClientClasses: ['foo', 'bar'],
@@ -340,18 +335,6 @@ describe('SubnetSetFormService', () => {
                 expect(fg).toBeFalsy()
             }
 
-            fg = form.get('ddnsUseConflictResolution') as SharedParameterFormGroup<any>
-            if (testCase === null || testCase[1] >= '2.7.6') {
-                expect(fg).toBeTruthy()
-                expect(fg.data.type).toBe('boolean')
-                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
-                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
-                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBeTrue()
-                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBeFalse()
-            } else {
-                expect(fg).toBeFalsy()
-            }
-
             fg = form.get('ddnsConflictResolutionMode') as SharedParameterFormGroup<any>
             if (testCase === null || testCase[1] >= '2.7.6') {
                 expect(fg).toBeTruthy()
@@ -398,7 +381,6 @@ describe('SubnetSetFormService', () => {
                                 ddnsReplaceClientName: 'client',
                                 ddnsSendUpdates: true,
                                 ddnsUpdateOnRenew: false,
-                                ddnsUseConflictResolution: true,
                                 ddnsConflictResolutionMode: 'resolution',
                                 ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
@@ -441,7 +423,6 @@ describe('SubnetSetFormService', () => {
                                 ddnsReplaceClientName: 'client',
                                 ddnsSendUpdates: true,
                                 ddnsUpdateOnRenew: false,
-                                ddnsUseConflictResolution: true,
                                 ddnsConflictResolutionMode: 'resolution',
                                 ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
@@ -511,7 +492,6 @@ describe('SubnetSetFormService', () => {
                                 ddnsReplaceClientName: 'client',
                                 ddnsSendUpdates: true,
                                 ddnsUpdateOnRenew: false,
-                                ddnsUseConflictResolution: true,
                                 ddnsConflictResolutionMode: 'resolution',
                                 ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
@@ -595,9 +575,6 @@ describe('SubnetSetFormService', () => {
         expect(params.get('ddnsUpdateOnRenew.unlocked')?.value).toBeFalse()
         expect(params.get('ddnsUpdateOnRenew.values.0')?.value).toBeFalse()
         expect(params.get('ddnsUpdateOnRenew.values.1')?.value).toBeFalse()
-        expect(params.get('ddnsUseConflictResolution.unlocked')?.value).toBeFalse()
-        expect(params.get('ddnsUseConflictResolution.values.0')?.value).toBeTrue()
-        expect(params.get('ddnsUseConflictResolution.values.1')?.value).toBeTrue()
         expect(params.get('ddnsConflictResolutionMode.unlocked')?.value).toBeFalse()
         expect(params.get('ddnsConflictResolutionMode.values.0')?.value).toBe('resolution')
         expect(params.get('ddnsConflictResolutionMode.values.1')?.value).toBe('resolution')
@@ -668,9 +645,6 @@ describe('SubnetSetFormService', () => {
         expect(params.get('ddnsUpdateOnRenew.unlocked')?.value).toBeTrue()
         expect(params.get('ddnsUpdateOnRenew.values.0')?.value).toBeFalse()
         expect(params.get('ddnsUpdateOnRenew.values.1')?.value).toBeFalsy()
-        expect(params.get('ddnsUseConflictResolution.unlocked')?.value).toBeTrue()
-        expect(params.get('ddnsUseConflictResolution.values.0')?.value).toBeTrue()
-        expect(params.get('ddnsUseConflictResolution.values.1')?.value).toBeFalsy()
         expect(params.get('ddnsConflictResolutionMode.unlocked')?.value).toBeTrue()
         expect(params.get('ddnsConflictResolutionMode.values.0')?.value).toBe('resolution')
         expect(params.get('ddnsConflictResolutionMode.values.1')?.value).toBeFalsy()
@@ -730,7 +704,6 @@ describe('SubnetSetFormService', () => {
                                 ddnsReplaceClientName: 'client1',
                                 ddnsSendUpdates: true,
                                 ddnsUpdateOnRenew: true,
-                                ddnsUseConflictResolution: true,
                                 ddnsConflictResolutionMode: 'resolution1',
                                 ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
@@ -827,7 +800,6 @@ describe('SubnetSetFormService', () => {
                                 ddnsReplaceClientName: 'client2',
                                 ddnsSendUpdates: false,
                                 ddnsUpdateOnRenew: false,
-                                ddnsUseConflictResolution: false,
                                 ddnsConflictResolutionMode: 'resolution2',
                                 ddnsTTLPercent: 0.2,
                                 requireClientClasses: ['foo', 'bar'],
@@ -882,7 +854,6 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters.ddnsReplaceClientName).toBe('client1')
         expect(pools[0].keaConfigPoolParameters.ddnsSendUpdates).toBeTrue()
         expect(pools[0].keaConfigPoolParameters.ddnsUpdateOnRenew).toBeTrue()
-        expect(pools[0].keaConfigPoolParameters.ddnsUseConflictResolution).toBeTrue()
         expect(pools[0].keaConfigPoolParameters.ddnsConflictResolutionMode).toBe('resolution1')
         expect(pools[0].keaConfigPoolParameters.ddnsTTLPercent).toBe(0.1)
 
@@ -948,7 +919,6 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters.ddnsReplaceClientName).toBe('client2')
         expect(pools[0].keaConfigPoolParameters.ddnsSendUpdates).toBeFalse()
         expect(pools[0].keaConfigPoolParameters.ddnsUpdateOnRenew).toBeFalse()
-        expect(pools[0].keaConfigPoolParameters.ddnsUseConflictResolution).toBeFalse()
         expect(pools[0].keaConfigPoolParameters.ddnsConflictResolutionMode).toBe('resolution2')
         expect(pools[0].keaConfigPoolParameters.ddnsTTLPercent).toBe(0.2)
         expect(pools[0].keaConfigPoolParameters.poolID).toBe(80)
@@ -1011,7 +981,6 @@ describe('SubnetSetFormService', () => {
                                 ddnsReplaceClientName: 'client1',
                                 ddnsSendUpdates: true,
                                 ddnsUpdateOnRenew: true,
-                                ddnsUseConflictResolution: true,
                                 ddnsConflictResolutionMode: 'resolution1',
                                 ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
@@ -1114,7 +1083,6 @@ describe('SubnetSetFormService', () => {
                                 ddnsReplaceClientName: 'client2',
                                 ddnsSendUpdates: false,
                                 ddnsUpdateOnRenew: false,
-                                ddnsUseConflictResolution: false,
                                 ddnsConflictResolutionMode: 'resolution2',
                                 ddnsTTLPercent: 0.2,
                                 requireClientClasses: ['foo', 'bar'],
@@ -1203,9 +1171,6 @@ describe('SubnetSetFormService', () => {
         expect(params.get('ddnsUpdateOnRenew.unlocked')?.value).toBeUndefined()
         expect(params.get('ddnsUpdateOnRenew.values.0')?.value).toBeUndefined()
         expect(params.get('ddnsUpdateOnRenew.values.1')?.value).toBeUndefined()
-        expect(params.get('ddnsUseConflictResolution.unlocked')?.value).toBeUndefined()
-        expect(params.get('ddnsUseConflictResolution.values.0')?.value).toBeUndefined()
-        expect(params.get('ddnsUseConflictResolution.values.1')?.value).toBeUndefined()
         expect(params.get('ddnsConflictResolutionMode.unlocked')?.value).toBeUndefined()
         expect(params.get('ddnsConflictResolutionMode.values.0')?.value).toBeUndefined()
         expect(params.get('ddnsConflictResolutionMode.values.1')?.value).toBeUndefined()
@@ -1275,9 +1240,6 @@ describe('SubnetSetFormService', () => {
         expect(params.get('ddnsUpdateOnRenew.unlocked')?.value).toBeUndefined()
         expect(params.get('ddnsUpdateOnRenew.values.0')?.value).toBeUndefined()
         expect(params.get('ddnsUpdateOnRenew.values.1')?.value).toBeUndefined()
-        expect(params.get('ddnsUseConflictResolution.unlocked')?.value).toBeUndefined()
-        expect(params.get('ddnsUseConflictResolution.values.0')?.value).toBeUndefined()
-        expect(params.get('ddnsUseConflictResolution.values.1')?.value).toBeUndefined()
         expect(params.get('ddnsConflictResolutionMode.unlocked')?.value).toBeUndefined()
         expect(params.get('ddnsConflictResolutionMode.values.0')?.value).toBeUndefined()
         expect(params.get('ddnsConflictResolutionMode.values.1')?.value).toBeUndefined()
@@ -1353,7 +1315,6 @@ describe('SubnetSetFormService', () => {
                                 ddnsReplaceClientName: 'client1',
                                 ddnsSendUpdates: true,
                                 ddnsUpdateOnRenew: true,
-                                ddnsUseConflictResolution: true,
                                 ddnsConflictResolutionMode: 'resolution1',
                                 ddnsTTLPercent: 0.1,
                                 evaluateAdditionalClasses: ['foo', 'bar'],
@@ -1455,7 +1416,6 @@ describe('SubnetSetFormService', () => {
                                 ddnsReplaceClientName: 'client2',
                                 ddnsSendUpdates: false,
                                 ddnsUpdateOnRenew: false,
-                                ddnsUseConflictResolution: false,
                                 ddnsConflictResolutionMode: 'resolution2',
                                 ddnsTTLPercent: 0.2,
                                 requireClientClasses: ['foo', 'bar'],
@@ -1518,7 +1478,6 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters.ddnsReplaceClientName).toBe('client1')
         expect(pools[0].keaConfigPoolParameters.ddnsSendUpdates).toBeTrue()
         expect(pools[0].keaConfigPoolParameters.ddnsUpdateOnRenew).toBeTrue()
-        expect(pools[0].keaConfigPoolParameters.ddnsUseConflictResolution).toBeTrue()
         expect(pools[0].keaConfigPoolParameters.ddnsConflictResolutionMode).toBe('resolution1')
         expect(pools[0].keaConfigPoolParameters.ddnsTTLPercent).toBe(0.1)
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
@@ -1590,7 +1549,6 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters.ddnsReplaceClientName).toBe('client2')
         expect(pools[0].keaConfigPoolParameters.ddnsSendUpdates).toBeFalse()
         expect(pools[0].keaConfigPoolParameters.ddnsUpdateOnRenew).toBeFalse()
-        expect(pools[0].keaConfigPoolParameters.ddnsUseConflictResolution).toBeFalse()
         expect(pools[0].keaConfigPoolParameters.ddnsConflictResolutionMode).toBe('resolution2')
         expect(pools[0].keaConfigPoolParameters.ddnsTTLPercent).toBe(0.2)
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
@@ -1643,7 +1601,7 @@ describe('SubnetSetFormService', () => {
         expect(form.get('range.end')?.value).toBe('')
         const parameters = form.get('parameters') as FormGroup<KeaPoolParametersForm>
         expect(parameters).toBeTruthy()
-        expect(Object.keys(parameters.controls).length).toBe(16)
+        expect(Object.keys(parameters.controls).length).toBe(15)
         expect(form.get('options')).toBeTruthy()
         expect(parameters.get('unknown')).toBeTruthy()
     })
@@ -4203,7 +4161,6 @@ describe('SubnetSetFormService', () => {
                 ),
             })
         )
-        console.info(params)
         expect(params.length).toBe(2)
         expect(params[0].ddnsUseConflictResolution).toBe(true)
         expect(params[0].ddnsConflictResolutionMode).toBeFalsy()
