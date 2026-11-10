@@ -176,15 +176,16 @@ func convertSubnetFromKea(keaSubnet keaconfig.Subnet, daemon *Daemon, source Hos
 			return nil, err
 		}
 		prefixPool.KeaParameters = pool.GetPoolParameters()
+		var options []DHCPOption
 		// Options.
 		for _, d := range p.OptionData {
 			option, err := NewDHCPOptionFromKea(d, keaSubnet.GetUniverse(), lookup)
 			if err != nil {
 				return nil, err
 			}
-			prefixPool.DHCPOptionSet = append(prefixPool.DHCPOptionSet, *option)
-			prefixPool.DHCPOptionSetHash = hasher.Hash(prefixPool.DHCPOptionSet)
+			options = append(options, *option)
 		}
+		prefixPool.SetDHCPOptions(options, hasher)
 		convertedSubnet.LocalSubnets[0].PrefixPools = append(convertedSubnet.LocalSubnets[0].PrefixPools, *prefixPool)
 	}
 	for _, r := range keaSubnet.GetReservations() {

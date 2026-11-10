@@ -127,8 +127,17 @@ func (r *RestAPI) convertSubnetToRestAPI(sn *dbmodel.Subnet) *models.Subnet {
 					EvaluateAdditionalClasses: poolDetails.KeaParameters.EvaluateAdditionalClasses,
 					RequireClientClasses:      poolDetails.KeaParameters.RequireClientClasses,
 				},
-				KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
-					DdnsQualifyingSuffix: storkutil.NullifyEmptyString(poolDetails.KeaParameters.DDNSQualifyingSuffix),
+				KeaConfigDdnsParameters: models.KeaConfigDdnsParameters{
+					DdnsConflictResolutionMode: storkutil.NullifyEmptyString(poolDetails.KeaParameters.DDNSConflictResolutionMode),
+					DdnsQualifyingSuffix:       storkutil.NullifyEmptyString(poolDetails.KeaParameters.DDNSQualifyingSuffix),
+					DdnsGeneratedPrefix:        storkutil.NullifyEmptyString(poolDetails.KeaParameters.DDNSGeneratedPrefix),
+					DdnsOverrideClientUpdate:   poolDetails.KeaParameters.DDNSOverrideClientUpdate,
+					DdnsOverrideNoUpdate:       poolDetails.KeaParameters.DDNSOverrideNoUpdate,
+					DdnsReplaceClientName:      storkutil.NullifyEmptyString(poolDetails.KeaParameters.DDNSReplaceClientName),
+					DdnsSendUpdates:            poolDetails.KeaParameters.DDNSSendUpdates,
+					DdnsTTLPercent:             poolDetails.KeaParameters.DDNSTTLPercent,
+					DdnsUpdateOnRenew:          poolDetails.KeaParameters.DDNSUpdateOnRenew,
+					DdnsUseConflictResolution:  poolDetails.KeaParameters.DDNSUseConflictResolution,
 				},
 				KeaConfigUnknownParameters: models.KeaConfigUnknownParameters{
 					Unknown: poolDetails.KeaParameters.UnknownParameters,
@@ -163,16 +172,25 @@ func (r *RestAPI) convertSubnetToRestAPI(sn *dbmodel.Subnet) *models.Subnet {
 					EvaluateAdditionalClasses: prefixPoolDetails.KeaParameters.EvaluateAdditionalClasses,
 					RequireClientClasses:      prefixPoolDetails.KeaParameters.RequireClientClasses,
 				},
-				KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
-					DdnsQualifyingSuffix: storkutil.NullifyEmptyString(prefixPoolDetails.KeaParameters.DDNSQualifyingSuffix),
+				KeaConfigDdnsParameters: models.KeaConfigDdnsParameters{
+					DdnsConflictResolutionMode: storkutil.NullifyEmptyString(prefixPoolDetails.KeaParameters.DDNSConflictResolutionMode),
+					DdnsQualifyingSuffix:       storkutil.NullifyEmptyString(prefixPoolDetails.KeaParameters.DDNSQualifyingSuffix),
+					DdnsGeneratedPrefix:        storkutil.NullifyEmptyString(prefixPoolDetails.KeaParameters.DDNSGeneratedPrefix),
+					DdnsOverrideClientUpdate:   prefixPoolDetails.KeaParameters.DDNSOverrideClientUpdate,
+					DdnsOverrideNoUpdate:       prefixPoolDetails.KeaParameters.DDNSOverrideNoUpdate,
+					DdnsReplaceClientName:      storkutil.NullifyEmptyString(prefixPoolDetails.KeaParameters.DDNSReplaceClientName),
+					DdnsSendUpdates:            prefixPoolDetails.KeaParameters.DDNSSendUpdates,
+					DdnsTTLPercent:             prefixPoolDetails.KeaParameters.DDNSTTLPercent,
+					DdnsUpdateOnRenew:          prefixPoolDetails.KeaParameters.DDNSUpdateOnRenew,
+					DdnsUseConflictResolution:  prefixPoolDetails.KeaParameters.DDNSUseConflictResolution,
 				},
 				KeaConfigUnknownParameters: models.KeaConfigUnknownParameters{
 					Unknown: prefixPoolDetails.KeaParameters.UnknownParameters,
 				},
 			}
 			// DHCP options.
-			pool.KeaConfigPoolParameters.OptionsHash = prefixPoolDetails.DHCPOptionSetHash
-			pool.KeaConfigPoolParameters.Options = r.unflattenDHCPOptions(prefixPoolDetails.DHCPOptionSet, "", 0)
+			pool.KeaConfigPoolParameters.OptionsHash = prefixPoolDetails.Hash
+			pool.KeaConfigPoolParameters.Options = r.unflattenDHCPOptions(prefixPoolDetails.Options, "", 0)
 		}
 
 		// Subnet level Kea DHCP parameters.
@@ -350,7 +368,16 @@ func (r *RestAPI) convertSubnetFromRestAPI(restSubnet *models.Subnet) (*dbmodel.
 						RequireClientClasses:      poolDetails.KeaConfigPoolParameters.RequireClientClasses,
 					},
 					DDNSParameters: keaconfig.DDNSParameters{
-						DDNSQualifyingSuffix: storkutil.NullifyEmptyString(poolDetails.KeaConfigPoolParameters.DdnsQualifyingSuffix),
+						DDNSGeneratedPrefix:        storkutil.NullifyEmptyString(poolDetails.KeaConfigPoolParameters.DdnsGeneratedPrefix),
+						DDNSOverrideClientUpdate:   poolDetails.KeaConfigPoolParameters.DdnsOverrideClientUpdate,
+						DDNSOverrideNoUpdate:       poolDetails.KeaConfigPoolParameters.DdnsOverrideNoUpdate,
+						DDNSQualifyingSuffix:       storkutil.NullifyEmptyString(poolDetails.KeaConfigPoolParameters.DdnsQualifyingSuffix),
+						DDNSReplaceClientName:      storkutil.NullifyEmptyString(poolDetails.KeaConfigPoolParameters.DdnsReplaceClientName),
+						DDNSSendUpdates:            poolDetails.KeaConfigPoolParameters.DdnsSendUpdates,
+						DDNSUpdateOnRenew:          poolDetails.KeaConfigPoolParameters.DdnsUpdateOnRenew,
+						DDNSUseConflictResolution:  poolDetails.KeaConfigPoolParameters.DdnsUseConflictResolution,
+						DDNSConflictResolutionMode: poolDetails.KeaConfigPoolParameters.DdnsConflictResolutionMode,
+						DDNSTTLPercent:             poolDetails.KeaConfigPoolParameters.DdnsTTLPercent,
 					},
 					PoolID: poolDetails.KeaConfigPoolParameters.PoolID,
 				}
@@ -380,20 +407,27 @@ func (r *RestAPI) convertSubnetFromRestAPI(restSubnet *models.Subnet) (*dbmodel.
 						RequireClientClasses:      prefixPoolDetails.KeaConfigPoolParameters.RequireClientClasses,
 					},
 					DDNSParameters: keaconfig.DDNSParameters{
-						DDNSQualifyingSuffix: storkutil.NullifyEmptyString(prefixPoolDetails.KeaConfigPoolParameters.DdnsQualifyingSuffix),
+						DDNSGeneratedPrefix:        storkutil.NullifyEmptyString(prefixPoolDetails.KeaConfigPoolParameters.DdnsGeneratedPrefix),
+						DDNSOverrideClientUpdate:   prefixPoolDetails.KeaConfigPoolParameters.DdnsOverrideClientUpdate,
+						DDNSOverrideNoUpdate:       prefixPoolDetails.KeaConfigPoolParameters.DdnsOverrideNoUpdate,
+						DDNSQualifyingSuffix:       storkutil.NullifyEmptyString(prefixPoolDetails.KeaConfigPoolParameters.DdnsQualifyingSuffix),
+						DDNSReplaceClientName:      storkutil.NullifyEmptyString(prefixPoolDetails.KeaConfigPoolParameters.DdnsReplaceClientName),
+						DDNSSendUpdates:            prefixPoolDetails.KeaConfigPoolParameters.DdnsSendUpdates,
+						DDNSUpdateOnRenew:          prefixPoolDetails.KeaConfigPoolParameters.DdnsUpdateOnRenew,
+						DDNSUseConflictResolution:  prefixPoolDetails.KeaConfigPoolParameters.DdnsUseConflictResolution,
+						DDNSConflictResolutionMode: prefixPoolDetails.KeaConfigPoolParameters.DdnsConflictResolutionMode,
+						DDNSTTLPercent:             prefixPoolDetails.KeaConfigPoolParameters.DdnsTTLPercent,
 					},
 					PoolID: prefixPoolDetails.KeaConfigPoolParameters.PoolID,
 				}
 				// Unknown pool parameters.
 				pool.KeaParameters.UnknownParameters = convertUnknownParametersFromRestAPI(prefixPoolDetails.KeaConfigPoolParameters.Unknown)
 				// DHCP options.
-				pool.DHCPOptionSet, err = r.flattenDHCPOptions("", prefixPoolDetails.KeaConfigPoolParameters.Options, 0)
+				options, err := r.flattenDHCPOptions("", prefixPoolDetails.KeaConfigPoolParameters.Options, 0)
 				if err != nil {
 					return nil, err
 				}
-				if len(pool.DHCPOptionSet) > 0 {
-					pool.DHCPOptionSetHash = hasher.Hash(pool.DHCPOptionSet)
-				}
+				pool.SetDHCPOptions(options, hasher)
 			}
 			localSubnet.PrefixPools = append(localSubnet.PrefixPools, *pool)
 		}

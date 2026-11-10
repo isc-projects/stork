@@ -484,7 +484,16 @@ func TestCreateSubnet4(t *testing.T) {
 			RequireClientClasses:      []string{"foo"},
 		},
 		DDNSParameters: keaconfig.DDNSParameters{
-			DDNSQualifyingSuffix: ptr("pool.example.org"),
+			DDNSGeneratedPrefix:        storkutil.Ptr("generated-prefix"),
+			DDNSOverrideClientUpdate:   storkutil.Ptr(true),
+			DDNSQualifyingSuffix:       storkutil.Ptr("pool.example.org"),
+			DDNSOverrideNoUpdate:       storkutil.Ptr(false),
+			DDNSReplaceClientName:      storkutil.Ptr("client-name"),
+			DDNSSendUpdates:            nil,
+			DDNSUpdateOnRenew:          storkutil.Ptr(true),
+			DDNSUseConflictResolution:  storkutil.Ptr(false),
+			DDNSConflictResolutionMode: storkutil.Ptr(""),
+			DDNSTTLPercent:             storkutil.Ptr(float32(0.22)),
 		},
 		PoolID: 7,
 	})
@@ -635,6 +644,16 @@ func TestCreateSubnet4(t *testing.T) {
 	require.Len(t, subnet4.GetPools()[0].EvaluateAdditionalClasses, 1)
 	require.Equal(t, "bar", subnet4.GetPools()[0].EvaluateAdditionalClasses[0])
 	require.Equal(t, "pool.example.org", *subnet4.GetPools()[0].DDNSQualifyingSuffix)
+	require.EqualValues(t, "generated-prefix", *subnet4.GetPools()[0].DDNSGeneratedPrefix)
+	require.True(t, *subnet4.GetPools()[0].DDNSOverrideClientUpdate)
+	require.EqualValues(t, "pool.example.org", *subnet4.GetPools()[0].DDNSQualifyingSuffix)
+	require.False(t, *subnet4.GetPools()[0].DDNSOverrideNoUpdate)
+	require.EqualValues(t, "client-name", *subnet4.GetPools()[0].DDNSReplaceClientName)
+	require.Nil(t, subnet4.GetPools()[0].DDNSSendUpdates)
+	require.True(t, *subnet4.GetPools()[0].DDNSUpdateOnRenew)
+	require.False(t, *subnet4.GetPools()[0].DDNSUseConflictResolution)
+	require.Empty(t, *subnet4.GetPools()[0].DDNSConflictResolutionMode)
+	require.InDelta(t, 0.22, *subnet4.GetPools()[0].DDNSTTLPercent, 1e-7)
 	require.Len(t, subnet4.GetPools()[0].OptionData, 1)
 	require.EqualValues(t, 6, subnet4.GetPools()[0].OptionData[0].Code)
 	require.Equal(t, "dhcp4", subnet4.GetPools()[0].OptionData[0].Space)
@@ -699,7 +718,16 @@ func TestCreateSubnet6(t *testing.T) {
 			RequireClientClasses:      []string{"foo"},
 		},
 		DDNSParameters: keaconfig.DDNSParameters{
-			DDNSQualifyingSuffix: ptr("pool.example.org"),
+			DDNSGeneratedPrefix:        storkutil.Ptr("generated-prefix"),
+			DDNSOverrideClientUpdate:   storkutil.Ptr(true),
+			DDNSQualifyingSuffix:       storkutil.Ptr("pool.example.org"),
+			DDNSOverrideNoUpdate:       storkutil.Ptr(false),
+			DDNSReplaceClientName:      storkutil.Ptr("client-name"),
+			DDNSSendUpdates:            nil,
+			DDNSUpdateOnRenew:          storkutil.Ptr(true),
+			DDNSUseConflictResolution:  storkutil.Ptr(false),
+			DDNSConflictResolutionMode: storkutil.Ptr(""),
+			DDNSTTLPercent:             storkutil.Ptr(float32(0.22)),
 		},
 		PoolID: 7,
 	})
@@ -869,6 +897,16 @@ func TestCreateSubnet6(t *testing.T) {
 	require.Len(t, subnet6.GetPools()[0].EvaluateAdditionalClasses, 1)
 	require.Equal(t, "bar", subnet6.GetPools()[0].EvaluateAdditionalClasses[0])
 	require.Equal(t, "pool.example.org", *subnet6.GetPools()[0].DDNSQualifyingSuffix)
+	require.EqualValues(t, "generated-prefix", *subnet6.GetPools()[0].DDNSGeneratedPrefix)
+	require.True(t, *subnet6.GetPools()[0].DDNSOverrideClientUpdate)
+	require.EqualValues(t, "pool.example.org", *subnet6.GetPools()[0].DDNSQualifyingSuffix)
+	require.False(t, *subnet6.GetPools()[0].DDNSOverrideNoUpdate)
+	require.EqualValues(t, "client-name", *subnet6.GetPools()[0].DDNSReplaceClientName)
+	require.Nil(t, subnet6.GetPools()[0].DDNSSendUpdates)
+	require.True(t, *subnet6.GetPools()[0].DDNSUpdateOnRenew)
+	require.False(t, *subnet6.GetPools()[0].DDNSUseConflictResolution)
+	require.Empty(t, *subnet6.GetPools()[0].DDNSConflictResolutionMode)
+	require.InDelta(t, 0.22, *subnet6.GetPools()[0].DDNSTTLPercent, 1e-7)
 	require.Len(t, subnet6.GetPools()[0].OptionData, 1)
 	require.EqualValues(t, 6, subnet6.GetPools()[0].OptionData[0].Code)
 	require.Equal(t, "dhcp6", subnet6.GetPools()[0].OptionData[0].Space)

@@ -207,12 +207,12 @@ func TestPrefixPoolGetZeroKeaParameters(t *testing.T) {
 func TestPrefixPoolGetDHCPOptions(t *testing.T) {
 	pool := PrefixPool{
 		Prefix: "3001::/80",
-		DHCPOptionSet: []DHCPOption{
+		DHCPOptionSet: NewDHCPOptionSet([]DHCPOption{
 			{
 				Code:  7,
 				Space: dhcpmodel.DHCPv4OptionSpace,
 			},
-		},
+		}, keaconfig.NewHasher()),
 	}
 	options := pool.GetDHCPOptions()
 	require.Len(t, options, 1)

@@ -285,8 +285,36 @@
   KeaConfigPoolDdnsParameters:
     type: object
     properties:
+      ddnsGeneratedPrefix:
+        type: string
+        x-nullable: true
+      ddnsOverrideClientUpdate:
+        type: boolean
+        x-nullable: true
+      ddnsOverrideNoUpdate:
+        type: boolean
+        x-nullable: true
       ddnsQualifyingSuffix:
         type: string
+        x-nullable: true
+      ddnsReplaceClientName:
+        type: string
+        x-nullable: true
+      ddnsSendUpdates:
+        type: boolean
+        x-nullable: true
+      ddnsUpdateOnRenew:
+        type: boolean
+        x-nullable: true
+      ddnsUseConflictResolution:
+        type: boolean
+        x-nullable: true
+      ddnsConflictResolutionMode:
+        type: string
+        x-nullable: true
+      ddnsTTLPercent:
+        type: number
+        format: float
         x-nullable: true
 
   KeaConfigPoolParameters:
@@ -294,7 +322,7 @@
     allOf:
       - $ref: '#/definitions/KeaConfigClientClassParameters'
       - $ref: '#/definitions/KeaConfigAssortedPoolParameters'
-      - $ref: '#/definitions/KeaConfigPoolDdnsParameters'
+      - $ref: '#/definitions/KeaConfigDdnsParameters'
       - $ref: '#/definitions/DHCPOptions'
       - $ref: '#/definitions/KeaConfigUnknownParameters'
 

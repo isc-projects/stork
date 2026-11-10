@@ -69,13 +69,22 @@ export interface UserContextsForm {
  * the {@link SharedParametersForm} component.
  */
 export interface KeaPoolParametersForm {
+    poolID?: SharedParameterFormGroup<number>
     // Deprecated since Kea 2.7.4.
     clientClass?: SharedParameterFormGroup<string>
     // New since Kea 2.7.4.
     clientClasses?: SharedParameterFormGroup<string[]>
     // New since Kea 2.7.6.
     ddnsQualifyingSuffix?: SharedParameterFormGroup<string>
-    poolID?: SharedParameterFormGroup<number>
+    ddnsGeneratedPrefix?: SharedParameterFormGroup<string>
+    ddnsOverrideClientUpdate?: SharedParameterFormGroup<boolean>
+    ddnsOverrideNoUpdate?: SharedParameterFormGroup<boolean>
+    ddnsReplaceClientName?: SharedParameterFormGroup<string>
+    ddnsSendUpdates?: SharedParameterFormGroup<boolean>
+    ddnsUpdateOnRenew?: SharedParameterFormGroup<boolean>
+    ddnsUseConflictResolution?: SharedParameterFormGroup<boolean>
+    ddnsConflictResolutionMode?: SharedParameterFormGroup<string>
+    ddnsTTLPercent?: SharedParameterFormGroup<number>
     // Deprecated since Kea 2.7.4.
     requireClientClasses?: SharedParameterFormGroup<string[]>
     // New since Kea 2.7.4.
@@ -642,6 +651,76 @@ export class SubnetSetFormService {
                 parameters.map(
                     (params) => new FormControl<string>(params?.ddnsQualifyingSuffix ?? null, StorkValidators.fqdn)
                 )
+            )
+            form.ddnsGeneratedPrefix = new SharedParameterFormGroup<string>(
+                {
+                    type: 'string',
+                    invalidText: 'Please specify a valid generated prefix.',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map((params) => new FormControl<string>(params?.ddnsGeneratedPrefix ?? null))
+            )
+            form.ddnsOverrideClientUpdate = new SharedParameterFormGroup<boolean>(
+                {
+                    type: 'boolean',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map((params) => new FormControl<boolean>(params?.ddnsOverrideClientUpdate ?? null))
+            )
+            form.ddnsOverrideNoUpdate = new SharedParameterFormGroup<boolean>(
+                {
+                    type: 'boolean',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map((params) => new FormControl<boolean>(params?.ddnsOverrideNoUpdate ?? null))
+            )
+            form.ddnsReplaceClientName = new SharedParameterFormGroup<string>(
+                {
+                    type: 'string',
+                    invalidText: 'Please specify a valid client name.',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map((params) => new FormControl<string>(params?.ddnsReplaceClientName ?? null))
+            )
+            form.ddnsSendUpdates = new SharedParameterFormGroup<boolean>(
+                {
+                    type: 'boolean',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map((params) => new FormControl<boolean>(params?.ddnsSendUpdates ?? null))
+            )
+            form.ddnsUpdateOnRenew = new SharedParameterFormGroup<boolean>(
+                {
+                    type: 'boolean',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map((params) => new FormControl<boolean>(params?.ddnsUpdateOnRenew ?? null))
+            )
+            form.ddnsUseConflictResolution = new SharedParameterFormGroup<boolean>(
+                {
+                    type: 'boolean',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map((params) => new FormControl<boolean>(params?.ddnsUseConflictResolution ?? null))
+            )
+            form.ddnsConflictResolutionMode = new SharedParameterFormGroup<string>(
+                {
+                    type: 'string',
+                    invalidText: 'Please specify a valid resolution mode.',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map((params) => new FormControl<string>(params?.ddnsConflictResolutionMode ?? null))
+            )
+            form.ddnsTTLPercent = new SharedParameterFormGroup<number>(
+                {
+                    type: 'number',
+                    min: 0,
+                    max: 1,
+                    fractionDigits: 2,
+                    invalidText: 'Please specify a valid TTL percent.',
+                    versionLowerBound: !keaVersionRange || lt(keaVersionRange[0], '2.7.6') ? '2.7.6' : undefined,
+                },
+                parameters.map((params) => new FormControl<number>(params?.ddnsTTLPercent ?? null))
             )
         }
         form.unknown = new FormRecord<SharedParameterFormGroup<any>>({})

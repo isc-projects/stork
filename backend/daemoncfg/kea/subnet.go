@@ -495,6 +495,15 @@ func CreateSubnet4(daemonID int64, lookup DHCPOptionDefinitionLookup, subnet Sub
 		keaPool.RequireClientClasses = params.RequireClientClasses
 		keaPool.EvaluateAdditionalClasses = params.EvaluateAdditionalClasses
 		keaPool.DDNSQualifyingSuffix = params.DDNSQualifyingSuffix
+		keaPool.DDNSConflictResolutionMode = params.DDNSConflictResolutionMode
+		keaPool.DDNSGeneratedPrefix = params.DDNSGeneratedPrefix
+		keaPool.DDNSOverrideClientUpdate = params.DDNSOverrideClientUpdate
+		keaPool.DDNSOverrideNoUpdate = params.DDNSOverrideNoUpdate
+		keaPool.DDNSReplaceClientName = params.DDNSReplaceClientName
+		keaPool.DDNSSendUpdates = params.DDNSSendUpdates
+		keaPool.DDNSTTLPercent = params.DDNSTTLPercent
+		keaPool.DDNSUpdateOnRenew = params.DDNSUpdateOnRenew
+		keaPool.DDNSUseConflictResolution = params.DDNSUseConflictResolution
 		keaPool.PoolID = params.PoolID
 		keaPool.UnknownParameters = params.UnknownParameters
 
@@ -579,6 +588,15 @@ func CreateSubnet6(daemonID int64, lookup DHCPOptionDefinitionLookup, subnet Sub
 		keaPool.RequireClientClasses = params.RequireClientClasses
 		keaPool.EvaluateAdditionalClasses = params.EvaluateAdditionalClasses
 		keaPool.DDNSQualifyingSuffix = params.DDNSQualifyingSuffix
+		keaPool.DDNSConflictResolutionMode = params.DDNSConflictResolutionMode
+		keaPool.DDNSGeneratedPrefix = params.DDNSGeneratedPrefix
+		keaPool.DDNSOverrideClientUpdate = params.DDNSOverrideClientUpdate
+		keaPool.DDNSOverrideNoUpdate = params.DDNSOverrideNoUpdate
+		keaPool.DDNSReplaceClientName = params.DDNSReplaceClientName
+		keaPool.DDNSSendUpdates = params.DDNSSendUpdates
+		keaPool.DDNSTTLPercent = params.DDNSTTLPercent
+		keaPool.DDNSUpdateOnRenew = params.DDNSUpdateOnRenew
+		keaPool.DDNSUseConflictResolution = params.DDNSUseConflictResolution
 		keaPool.PoolID = params.PoolID
 		keaPool.UnknownParameters = params.UnknownParameters
 
@@ -627,6 +645,15 @@ func CreateSubnet6(daemonID int64, lookup DHCPOptionDefinitionLookup, subnet Sub
 		keaPool.RequireClientClasses = params.RequireClientClasses
 		keaPool.EvaluateAdditionalClasses = params.EvaluateAdditionalClasses
 		keaPool.DDNSQualifyingSuffix = params.DDNSQualifyingSuffix
+		keaPool.DDNSConflictResolutionMode = params.DDNSConflictResolutionMode
+		keaPool.DDNSGeneratedPrefix = params.DDNSGeneratedPrefix
+		keaPool.DDNSOverrideClientUpdate = params.DDNSOverrideClientUpdate
+		keaPool.DDNSOverrideNoUpdate = params.DDNSOverrideNoUpdate
+		keaPool.DDNSReplaceClientName = params.DDNSReplaceClientName
+		keaPool.DDNSSendUpdates = params.DDNSSendUpdates
+		keaPool.DDNSTTLPercent = params.DDNSTTLPercent
+		keaPool.DDNSUpdateOnRenew = params.DDNSUpdateOnRenew
+		keaPool.DDNSUseConflictResolution = params.DDNSUseConflictResolution
 		keaPool.PoolID = params.PoolID
 		keaPool.UnknownParameters = params.UnknownParameters
 

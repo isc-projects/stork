@@ -94,6 +94,15 @@ describe('SubnetSetFormService', () => {
                 clientClass: 'foo',
                 clientClasses: ['foo', 'bar'],
                 ddnsQualifyingSuffix: 'pool1.example.org',
+                ddnsGeneratedPrefix: 'prefix1',
+                ddnsOverrideClientUpdate: true,
+                ddnsOverrideNoUpdate: true,
+                ddnsReplaceClientName: 'client1',
+                ddnsSendUpdates: true,
+                ddnsUpdateOnRenew: true,
+                ddnsUseConflictResolution: true,
+                ddnsConflictResolutionMode: 'resolution1',
+                ddnsTTLPercent: 0.1,
                 requireClientClasses: ['foo', 'bar'],
                 evaluateAdditionalClasses: ['baz'],
             },
@@ -101,6 +110,15 @@ describe('SubnetSetFormService', () => {
                 clientClass: 'bar',
                 clientClasses: ['foo', 'bar'],
                 ddnsQualifyingSuffix: 'pool2.example.org',
+                ddnsGeneratedPrefix: 'prefix2',
+                ddnsOverrideClientUpdate: false,
+                ddnsOverrideNoUpdate: false,
+                ddnsReplaceClientName: 'client2',
+                ddnsSendUpdates: false,
+                ddnsUpdateOnRenew: false,
+                ddnsUseConflictResolution: false,
+                ddnsConflictResolutionMode: 'resolution2',
+                ddnsTTLPercent: 0.2,
                 requireClientClasses: ['foo', 'bar'],
                 evaluateAdditionalClasses: ['baz'],
             },
@@ -130,14 +148,23 @@ describe('SubnetSetFormService', () => {
         expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toEqual(['foo', 'bar'])
         expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toEqual(['foo', 'bar'])
 
-        fg = form.get('clientClasses') as SharedParameterFormGroup<any>
-        expect(fg).toBeFalsy()
-
-        fg = form.get('evaluateAdditionalClasses') as SharedParameterFormGroup<any>
-        expect(fg).toBeFalsy()
-
-        fg = form.get('ddnsQualifyingSuffix') as SharedParameterFormGroup<any>
-        expect(fg).toBeFalsy()
+        for (let unsupportedParameter of [
+            'clientClasses',
+            'evaluateAdditionalClasses',
+            'ddnsQualifyingSuffix',
+            'ddnsGeneratedPrefix',
+            'ddnsOverrideClientUpdate',
+            'ddnsOverrideNoUpdate',
+            'ddnsReplaceClientName',
+            'ddnsSendUpdates',
+            'ddnsUpdateOnRenew',
+            'ddnsUseConflictResolution',
+            'ddnsConflictResolutionMode',
+            'ddnsTTLPercent',
+        ]) {
+            fg = form.get(unsupportedParameter) as SharedParameterFormGroup<any>
+            expect(fg).toBeFalsy()
+        }
     })
 
     it('should convert Kea pool parameters to a form group with client-classes and evaluate-additional-classes', () => {
@@ -146,6 +173,15 @@ describe('SubnetSetFormService', () => {
                 clientClass: 'foo',
                 clientClasses: ['foo', 'bar'],
                 ddnsQualifyingSuffix: 'pool1.example.org',
+                ddnsGeneratedPrefix: 'prefix1',
+                ddnsOverrideClientUpdate: true,
+                ddnsOverrideNoUpdate: true,
+                ddnsReplaceClientName: 'client1',
+                ddnsSendUpdates: true,
+                ddnsUpdateOnRenew: true,
+                ddnsUseConflictResolution: true,
+                ddnsConflictResolutionMode: 'resolution1',
+                ddnsTTLPercent: 0.1,
                 requireClientClasses: ['foo', 'bar'],
                 evaluateAdditionalClasses: ['baz'],
             },
@@ -153,6 +189,15 @@ describe('SubnetSetFormService', () => {
                 clientClass: 'bar',
                 clientClasses: ['foo', 'bar'],
                 ddnsQualifyingSuffix: 'pool2.example.org',
+                ddnsGeneratedPrefix: 'prefix2',
+                ddnsOverrideClientUpdate: false,
+                ddnsOverrideNoUpdate: false,
+                ddnsReplaceClientName: 'client2',
+                ddnsSendUpdates: false,
+                ddnsUpdateOnRenew: false,
+                ddnsUseConflictResolution: false,
+                ddnsConflictResolutionMode: 'resolution2',
+                ddnsTTLPercent: 0.2,
                 requireClientClasses: ['foo', 'bar'],
                 evaluateAdditionalClasses: ['baz'],
             },
@@ -222,6 +267,114 @@ describe('SubnetSetFormService', () => {
             } else {
                 expect(fg).toBeFalsy()
             }
+
+            fg = form.get('ddnsGeneratedPrefix') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('string')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBe('prefix1')
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBe('prefix2')
+            } else {
+                expect(fg).toBeFalsy()
+            }
+
+            fg = form.get('ddnsOverrideClientUpdate') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('boolean')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBeFalse()
+            } else {
+                expect(fg).toBeFalsy()
+            }
+
+            fg = form.get('ddnsOverrideNoUpdate') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('boolean')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBeFalse()
+            } else {
+                expect(fg).toBeFalsy()
+            }
+
+            fg = form.get('ddnsReplaceClientName') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('string')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBe('client1')
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBe('client2')
+            } else {
+                expect(fg).toBeFalsy()
+            }
+
+            fg = form.get('ddnsSendUpdates') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('boolean')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBeFalse()
+            } else {
+                expect(fg).toBeFalsy()
+            }
+
+            fg = form.get('ddnsUpdateOnRenew') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('boolean')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBeFalse()
+            } else {
+                expect(fg).toBeFalsy()
+            }
+
+            fg = form.get('ddnsUseConflictResolution') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('boolean')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBeFalse()
+            } else {
+                expect(fg).toBeFalsy()
+            }
+
+            fg = form.get('ddnsConflictResolutionMode') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('string')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBe('resolution1')
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBe('resolution2')
+            } else {
+                expect(fg).toBeFalsy()
+            }
+
+            fg = form.get('ddnsTTLPercent') as SharedParameterFormGroup<any>
+            if (testCase === null || testCase[1] >= '2.7.6') {
+                expect(fg).toBeTruthy()
+                expect(fg.data.type).toBe('number')
+                expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
+                expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
+                expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBe(0.1)
+                expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBe(0.2)
+            } else {
+                expect(fg).toBeFalsy()
+            }
         }
     })
 
@@ -239,6 +392,15 @@ describe('SubnetSetFormService', () => {
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
                                 ddnsQualifyingSuffix: 'pool.example.org',
+                                ddnsGeneratedPrefix: 'prefix',
+                                ddnsOverrideClientUpdate: true,
+                                ddnsOverrideNoUpdate: false,
+                                ddnsReplaceClientName: 'client',
+                                ddnsSendUpdates: true,
+                                ddnsUpdateOnRenew: false,
+                                ddnsUseConflictResolution: true,
+                                ddnsConflictResolutionMode: 'resolution',
+                                ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
@@ -273,6 +435,15 @@ describe('SubnetSetFormService', () => {
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
                                 ddnsQualifyingSuffix: 'pool.example.org',
+                                ddnsGeneratedPrefix: 'prefix',
+                                ddnsOverrideClientUpdate: true,
+                                ddnsOverrideNoUpdate: false,
+                                ddnsReplaceClientName: 'client',
+                                ddnsSendUpdates: true,
+                                ddnsUpdateOnRenew: false,
+                                ddnsUseConflictResolution: true,
+                                ddnsConflictResolutionMode: 'resolution',
+                                ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
@@ -334,6 +505,15 @@ describe('SubnetSetFormService', () => {
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
                                 ddnsQualifyingSuffix: 'pool.example.org',
+                                ddnsGeneratedPrefix: 'prefix',
+                                ddnsOverrideClientUpdate: true,
+                                ddnsOverrideNoUpdate: false,
+                                ddnsReplaceClientName: 'client',
+                                ddnsSendUpdates: true,
+                                ddnsUpdateOnRenew: false,
+                                ddnsUseConflictResolution: true,
+                                ddnsConflictResolutionMode: 'resolution',
+                                ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 unknown: {
@@ -397,6 +577,33 @@ describe('SubnetSetFormService', () => {
         expect(params.get('ddnsQualifyingSuffix.unlocked')?.value).toBeFalse()
         expect(params.get('ddnsQualifyingSuffix.values.0')?.value).toBe('pool.example.org')
         expect(params.get('ddnsQualifyingSuffix.values.1')?.value).toBe('pool.example.org')
+        expect(params.get('ddnsGeneratedPrefix.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsGeneratedPrefix.values.0')?.value).toBe('prefix')
+        expect(params.get('ddnsGeneratedPrefix.values.1')?.value).toBe('prefix')
+        expect(params.get('ddnsOverrideClientUpdate.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsOverrideClientUpdate.values.0')?.value).toBeTrue()
+        expect(params.get('ddnsOverrideClientUpdate.values.1')?.value).toBeTrue()
+        expect(params.get('ddnsOverrideNoUpdate.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsOverrideNoUpdate.values.0')?.value).toBeFalse()
+        expect(params.get('ddnsOverrideNoUpdate.values.1')?.value).toBeFalse()
+        expect(params.get('ddnsReplaceClientName.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsReplaceClientName.values.0')?.value).toBe('client')
+        expect(params.get('ddnsReplaceClientName.values.1')?.value).toBe('client')
+        expect(params.get('ddnsSendUpdates.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsSendUpdates.values.0')?.value).toBeTrue()
+        expect(params.get('ddnsSendUpdates.values.1')?.value).toBeTrue()
+        expect(params.get('ddnsUpdateOnRenew.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsUpdateOnRenew.values.0')?.value).toBeFalse()
+        expect(params.get('ddnsUpdateOnRenew.values.1')?.value).toBeFalse()
+        expect(params.get('ddnsUseConflictResolution.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsUseConflictResolution.values.0')?.value).toBeTrue()
+        expect(params.get('ddnsUseConflictResolution.values.1')?.value).toBeTrue()
+        expect(params.get('ddnsConflictResolutionMode.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsConflictResolutionMode.values.0')?.value).toBe('resolution')
+        expect(params.get('ddnsConflictResolutionMode.values.1')?.value).toBe('resolution')
+        expect(params.get('ddnsTTLPercent.unlocked')?.value).toBeFalse()
+        expect(params.get('ddnsTTLPercent.values.0')?.value).toBe(0.1)
+        expect(params.get('ddnsTTLPercent.values.1')?.value).toBe(0.1)
 
         // Unknown pool parameters.
         const fr = params.get('unknown') as FormRecord<SharedParameterFormGroup<any>>
@@ -443,6 +650,30 @@ describe('SubnetSetFormService', () => {
         expect(params.get('ddnsQualifyingSuffix.unlocked')?.value).toBeTrue()
         expect(params.get('ddnsQualifyingSuffix.values.0')?.value).toBe('pool.example.org')
         expect(params.get('ddnsQualifyingSuffix.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsGeneratedPrefix.unlocked')?.value).toBeTrue()
+        expect(params.get('ddnsGeneratedPrefix.values.0')?.value).toBe('prefix')
+        expect(params.get('ddnsGeneratedPrefix.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsOverrideClientUpdate.unlocked')?.value).toBeTrue()
+        expect(params.get('ddnsOverrideClientUpdate.values.0')?.value).toBeTrue()
+        expect(params.get('ddnsOverrideClientUpdate.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsOverrideNoUpdate.unlocked')?.value).toBeTrue()
+        expect(params.get('ddnsOverrideNoUpdate.values.0')?.value).toBeFalse()
+        expect(params.get('ddnsOverrideNoUpdate.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsReplaceClientName.unlocked')?.value).toBeTrue()
+        expect(params.get('ddnsReplaceClientName.values.0')?.value).toBe('client')
+        expect(params.get('ddnsReplaceClientName.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsSendUpdates.unlocked')?.value).toBeTrue()
+        expect(params.get('ddnsSendUpdates.values.0')?.value).toBeTrue()
+        expect(params.get('ddnsSendUpdates.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsUpdateOnRenew.unlocked')?.value).toBeTrue()
+        expect(params.get('ddnsUpdateOnRenew.values.0')?.value).toBeFalse()
+        expect(params.get('ddnsUpdateOnRenew.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsUseConflictResolution.unlocked')?.value).toBeTrue()
+        expect(params.get('ddnsUseConflictResolution.values.0')?.value).toBeTrue()
+        expect(params.get('ddnsUseConflictResolution.values.1')?.value).toBeFalsy()
+        expect(params.get('ddnsConflictResolutionMode.unlocked')?.value).toBeTrue()
+        expect(params.get('ddnsConflictResolutionMode.values.0')?.value).toBe('resolution')
+        expect(params.get('ddnsConflictResolutionMode.values.1')?.value).toBeFalsy()
 
         options = formArray.get('1.options.data') as UntypedFormArray
         expect(options.length).toBe(2)
@@ -493,6 +724,15 @@ describe('SubnetSetFormService', () => {
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
                                 ddnsQualifyingSuffix: 'pool1.example.org',
+                                ddnsGeneratedPrefix: 'prefix1',
+                                ddnsOverrideClientUpdate: true,
+                                ddnsOverrideNoUpdate: true,
+                                ddnsReplaceClientName: 'client1',
+                                ddnsSendUpdates: true,
+                                ddnsUpdateOnRenew: true,
+                                ddnsUseConflictResolution: true,
+                                ddnsConflictResolutionMode: 'resolution1',
+                                ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
@@ -581,6 +821,15 @@ describe('SubnetSetFormService', () => {
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 80,
                                 ddnsQualifyingSuffix: 'pool2.example.org',
+                                ddnsGeneratedPrefix: 'prefix2',
+                                ddnsOverrideClientUpdate: false,
+                                ddnsOverrideNoUpdate: false,
+                                ddnsReplaceClientName: 'client2',
+                                ddnsSendUpdates: false,
+                                ddnsUpdateOnRenew: false,
+                                ddnsUseConflictResolution: false,
+                                ddnsConflictResolutionMode: 'resolution2',
+                                ddnsTTLPercent: 0.2,
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 unknown: {
@@ -627,6 +876,16 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters.clientClass).toBe('foo')
         expect(pools[0].keaConfigPoolParameters.clientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.ddnsQualifyingSuffix).toBe('pool1.example.org')
+        expect(pools[0].keaConfigPoolParameters.ddnsGeneratedPrefix).toBe('prefix1')
+        expect(pools[0].keaConfigPoolParameters.ddnsOverrideClientUpdate).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsOverrideNoUpdate).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsReplaceClientName).toBe('client1')
+        expect(pools[0].keaConfigPoolParameters.ddnsSendUpdates).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsUpdateOnRenew).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsUseConflictResolution).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsConflictResolutionMode).toBe('resolution1')
+        expect(pools[0].keaConfigPoolParameters.ddnsTTLPercent).toBe(0.1)
+
         expect(pools[0].keaConfigPoolParameters.poolID).toBe(50)
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.evaluateAdditionalClasses).toEqual(['foo', 'bar'])
@@ -683,6 +942,15 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters.clientClass).toBe('foo')
         expect(pools[0].keaConfigPoolParameters.clientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.ddnsQualifyingSuffix).toBe('pool2.example.org')
+        expect(pools[0].keaConfigPoolParameters.ddnsGeneratedPrefix).toBe('prefix2')
+        expect(pools[0].keaConfigPoolParameters.ddnsOverrideClientUpdate).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsOverrideNoUpdate).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsReplaceClientName).toBe('client2')
+        expect(pools[0].keaConfigPoolParameters.ddnsSendUpdates).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsUpdateOnRenew).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsUseConflictResolution).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsConflictResolutionMode).toBe('resolution2')
+        expect(pools[0].keaConfigPoolParameters.ddnsTTLPercent).toBe(0.2)
         expect(pools[0].keaConfigPoolParameters.poolID).toBe(80)
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.evaluateAdditionalClasses).toEqual(['foo', 'bar'])
@@ -737,6 +1005,15 @@ describe('SubnetSetFormService', () => {
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
                                 ddnsQualifyingSuffix: 'pool1.example.org',
+                                ddnsGeneratedPrefix: 'prefix1',
+                                ddnsOverrideClientUpdate: true,
+                                ddnsOverrideNoUpdate: true,
+                                ddnsReplaceClientName: 'client1',
+                                ddnsSendUpdates: true,
+                                ddnsUpdateOnRenew: true,
+                                ddnsUseConflictResolution: true,
+                                ddnsConflictResolutionMode: 'resolution1',
+                                ddnsTTLPercent: 0.1,
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
@@ -831,6 +1108,15 @@ describe('SubnetSetFormService', () => {
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
                                 ddnsQualifyingSuffix: 'pool2.example.org',
+                                ddnsGeneratedPrefix: 'prefix2',
+                                ddnsOverrideClientUpdate: false,
+                                ddnsOverrideNoUpdate: false,
+                                ddnsReplaceClientName: 'client2',
+                                ddnsSendUpdates: false,
+                                ddnsUpdateOnRenew: false,
+                                ddnsUseConflictResolution: false,
+                                ddnsConflictResolutionMode: 'resolution2',
+                                ddnsTTLPercent: 0.2,
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 unknown: {
@@ -899,6 +1185,33 @@ describe('SubnetSetFormService', () => {
         expect(params.get('ddnsQualifyingSuffix.unlocked')?.value).toBeUndefined()
         expect(params.get('ddnsQualifyingSuffix.values.0')?.value).toBeUndefined()
         expect(params.get('ddnsQualifyingSuffix.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsGeneratedPrefix.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsGeneratedPrefix.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsGeneratedPrefix.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideClientUpdate.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideClientUpdate.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideClientUpdate.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideNoUpdate.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideNoUpdate.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideNoUpdate.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsReplaceClientName.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsReplaceClientName.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsReplaceClientName.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsSendUpdates.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsSendUpdates.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsSendUpdates.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsUpdateOnRenew.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsUpdateOnRenew.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsUpdateOnRenew.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsUseConflictResolution.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsUseConflictResolution.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsUseConflictResolution.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsConflictResolutionMode.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsConflictResolutionMode.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsConflictResolutionMode.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsTTLPercent.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsTTLPercent.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsTTLPercent.values.1')?.value).toBeUndefined()
 
         // Unknown pool parameters.
         const fr = params.get('unknown') as FormRecord<SharedParameterFormGroup<any>>
@@ -944,6 +1257,33 @@ describe('SubnetSetFormService', () => {
         expect(params.get('ddnsQualifyingSuffix.unlocked')?.value).toBeUndefined()
         expect(params.get('ddnsQualifyingSuffix.values.0')?.value).toBeUndefined()
         expect(params.get('ddnsQualifyingSuffix.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsGeneratedPrefix.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsGeneratedPrefix.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsGeneratedPrefix.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideClientUpdate.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideClientUpdate.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideClientUpdate.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideNoUpdate.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideNoUpdate.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsOverrideNoUpdate.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsReplaceClientName.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsReplaceClientName.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsReplaceClientName.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsSendUpdates.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsSendUpdates.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsSendUpdates.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsUpdateOnRenew.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsUpdateOnRenew.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsUpdateOnRenew.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsUseConflictResolution.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsUseConflictResolution.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsUseConflictResolution.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsConflictResolutionMode.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsConflictResolutionMode.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsConflictResolutionMode.values.1')?.value).toBeUndefined()
+        expect(params.get('ddnsTTLPercent.unlocked')?.value).toBeUndefined()
+        expect(params.get('ddnsTTLPercent.values.0')?.value).toBeUndefined()
+        expect(params.get('ddnsTTLPercent.values.1')?.value).toBeUndefined()
 
         options = formArray.get('1.options.data') as UntypedFormArray
         expect(options.length).toBe(2)
@@ -1007,6 +1347,15 @@ describe('SubnetSetFormService', () => {
                                 poolID: 50,
                                 requireClientClasses: ['foo', 'bar'],
                                 ddnsQualifyingSuffix: 'pool1.example.org',
+                                ddnsGeneratedPrefix: 'prefix1',
+                                ddnsOverrideClientUpdate: true,
+                                ddnsOverrideNoUpdate: true,
+                                ddnsReplaceClientName: 'client1',
+                                ddnsSendUpdates: true,
+                                ddnsUpdateOnRenew: true,
+                                ddnsUseConflictResolution: true,
+                                ddnsConflictResolutionMode: 'resolution1',
+                                ddnsTTLPercent: 0.1,
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 options: [
                                     {
@@ -1100,6 +1449,15 @@ describe('SubnetSetFormService', () => {
                                 clientClasses: ['foo', 'bar'],
                                 poolID: 50,
                                 ddnsQualifyingSuffix: 'pool2.example.org',
+                                ddnsGeneratedPrefix: 'prefix2',
+                                ddnsOverrideClientUpdate: false,
+                                ddnsOverrideNoUpdate: false,
+                                ddnsReplaceClientName: 'client2',
+                                ddnsSendUpdates: false,
+                                ddnsUpdateOnRenew: false,
+                                ddnsUseConflictResolution: false,
+                                ddnsConflictResolutionMode: 'resolution2',
+                                ddnsTTLPercent: 0.2,
                                 requireClientClasses: ['foo', 'bar'],
                                 evaluateAdditionalClasses: ['foo', 'bar'],
                                 unknown: {
@@ -1154,6 +1512,15 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters.clientClass).toBe('foo')
         expect(pools[0].keaConfigPoolParameters.clientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.ddnsQualifyingSuffix).toBe('pool1.example.org')
+        expect(pools[0].keaConfigPoolParameters.ddnsGeneratedPrefix).toBe('prefix1')
+        expect(pools[0].keaConfigPoolParameters.ddnsOverrideClientUpdate).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsOverrideNoUpdate).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsReplaceClientName).toBe('client1')
+        expect(pools[0].keaConfigPoolParameters.ddnsSendUpdates).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsUpdateOnRenew).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsUseConflictResolution).toBeTrue()
+        expect(pools[0].keaConfigPoolParameters.ddnsConflictResolutionMode).toBe('resolution1')
+        expect(pools[0].keaConfigPoolParameters.ddnsTTLPercent).toBe(0.1)
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.evaluateAdditionalClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.options?.length).toBe(1)
@@ -1217,6 +1584,15 @@ describe('SubnetSetFormService', () => {
         expect(pools[0].keaConfigPoolParameters.clientClass).toBe('foo')
         expect(pools[0].keaConfigPoolParameters.clientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.ddnsQualifyingSuffix).toBe('pool2.example.org')
+        expect(pools[0].keaConfigPoolParameters.ddnsGeneratedPrefix).toBe('prefix2')
+        expect(pools[0].keaConfigPoolParameters.ddnsOverrideClientUpdate).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsOverrideNoUpdate).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsReplaceClientName).toBe('client2')
+        expect(pools[0].keaConfigPoolParameters.ddnsSendUpdates).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsUpdateOnRenew).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsUseConflictResolution).toBeFalse()
+        expect(pools[0].keaConfigPoolParameters.ddnsConflictResolutionMode).toBe('resolution2')
+        expect(pools[0].keaConfigPoolParameters.ddnsTTLPercent).toBe(0.2)
         expect(pools[0].keaConfigPoolParameters.requireClientClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.evaluateAdditionalClasses).toEqual(['foo', 'bar'])
         expect(pools[0].keaConfigPoolParameters.options).toEqual([])
@@ -1267,7 +1643,7 @@ describe('SubnetSetFormService', () => {
         expect(form.get('range.end')?.value).toBe('')
         const parameters = form.get('parameters') as FormGroup<KeaPoolParametersForm>
         expect(parameters).toBeTruthy()
-        expect(Object.keys(parameters.controls).length).toBe(7)
+        expect(Object.keys(parameters.controls).length).toBe(16)
         expect(form.get('options')).toBeTruthy()
         expect(parameters.get('unknown')).toBeTruthy()
     })
@@ -1296,7 +1672,7 @@ describe('SubnetSetFormService', () => {
                 ddnsGeneratedPrefix: 'prefix1',
                 ddnsOverrideClientUpdate: true,
                 ddnsOverrideNoUpdate: true,
-                ddnsQualifyingSuffix: 'suffix1',
+                ddnsQualifyingSuffix: 'prefix1',
                 ddnsReplaceClientName: 'always',
                 ddnsSendUpdates: true,
                 ddnsUpdateOnRenew: true,
@@ -1348,7 +1724,7 @@ describe('SubnetSetFormService', () => {
                 ddnsGeneratedPrefix: 'prefix2',
                 ddnsOverrideClientUpdate: false,
                 ddnsOverrideNoUpdate: false,
-                ddnsQualifyingSuffix: 'suffix2',
+                ddnsQualifyingSuffix: 'prefix2',
                 ddnsReplaceClientName: 'never',
                 ddnsSendUpdates: false,
                 ddnsUpdateOnRenew: false,
@@ -1513,8 +1889,8 @@ describe('SubnetSetFormService', () => {
         expect(fg.data.invalidText).toBe('Please specify a valid suffix.')
         expect((fg.get('unlocked') as UntypedFormControl)?.value).toBeTrue()
         expect((fg.get('values') as UntypedFormArray)?.controls.length).toBe(2)
-        expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBe('suffix1')
-        expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBe('suffix2')
+        expect((fg.get('values') as UntypedFormArray)?.controls[0].value).toBe('prefix1')
+        expect((fg.get('values') as UntypedFormArray)?.controls[1].value).toBe('prefix2')
 
         fg = form.get('ddnsReplaceClientName') as SharedParameterFormGroup<any>
         expect(fg).toBeTruthy()

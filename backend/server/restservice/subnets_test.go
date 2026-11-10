@@ -404,8 +404,18 @@ func TestGetSubnet4(t *testing.T) {
 	require.Len(t, ls.Pools[0].KeaConfigPoolParameters.RequireClientClasses, 1)
 	require.Len(t, ls.Pools[0].KeaConfigPoolParameters.EvaluateAdditionalClasses, 1)
 	require.EqualValues(t, "early", ls.Pools[0].KeaConfigPoolParameters.EvaluateAdditionalClasses[0])
-	require.NotNil(t, ls.Pools[0].KeaConfigPoolParameters.DdnsQualifyingSuffix)
-	require.Equal(t, "pool.example.com.", *ls.Pools[0].KeaConfigPoolParameters.DdnsQualifyingSuffix)
+
+	require.EqualValues(t, "mypool", *ls.Pools[0].KeaConfigPoolParameters.DdnsGeneratedPrefix)
+	require.False(t, *ls.Pools[0].KeaConfigPoolParameters.DdnsOverrideClientUpdate)
+	require.EqualValues(t, "pool.example.com.", *ls.Pools[0].KeaConfigPoolParameters.DdnsQualifyingSuffix)
+	require.False(t, *ls.Pools[0].KeaConfigPoolParameters.DdnsOverrideNoUpdate)
+	require.EqualValues(t, "always", *ls.Pools[0].KeaConfigPoolParameters.DdnsReplaceClientName)
+	require.True(t, *ls.Pools[0].KeaConfigPoolParameters.DdnsSendUpdates)
+	require.False(t, *ls.Pools[0].KeaConfigPoolParameters.DdnsUpdateOnRenew)
+	require.Nil(t, ls.Pools[0].KeaConfigPoolParameters.DdnsUseConflictResolution)
+	require.Equal(t, "check-with-dhcid", *ls.Pools[0].KeaConfigPoolParameters.DdnsConflictResolutionMode)
+	require.InDelta(t, 0.55, *ls.Pools[0].KeaConfigPoolParameters.DdnsTTLPercent, 1e-7)
+
 	require.Len(t, ls.Pools[0].KeaConfigPoolParameters.Options, 1)
 	require.False(t, ls.Pools[0].KeaConfigPoolParameters.Options[0].AlwaysSend)
 	require.EqualValues(t, 3, ls.Pools[0].KeaConfigPoolParameters.Options[0].Code)
@@ -422,25 +432,17 @@ func TestGetSubnet4(t *testing.T) {
 	require.NotNil(t, ls.Pools[0].KeaConfigPoolParameters.Unknown)
 	require.IsType(t, map[string]any(nil), ls.Pools[0].KeaConfigPoolParameters.Unknown)
 	unknown := ls.Pools[0].KeaConfigPoolParameters.Unknown.(map[string]any)
-	require.Len(t, unknown, 13)
+	require.Len(t, unknown, 5)
 	expectedUnknownParameters := map[string]any{
-		"ddns-generated-prefix":         "mypool",
-		"ddns-override-client-update":   false,
-		"ddns-override-no-update":       false,
-		"ddns-replace-client-name":      "always",
-		"ddns-send-updates":             true,
-		"ddns-update-on-renew":          false,
-		"ddns-conflict-resolution-mode": "check-with-dhcid",
-		"ddns-ttl-percent":              0.55,
-		"ddns-ttl":                      500,
-		"ddns-ttl-min":                  10000,
-		"ddns-ttl-max":                  20000,
-		"hostname-char-replacement":     "x",
-		"hostname-char-set":             "[^A-Za-z0-9.-]",
+		"ddns-ttl":                  500,
+		"ddns-ttl-min":              10000,
+		"ddns-ttl-max":              20000,
+		"hostname-char-replacement": "x",
+		"hostname-char-set":         "[^A-Za-z0-9.-]",
 	}
 	for unknownKey, expectedUnknownValue := range expectedUnknownParameters {
 		require.Contains(t, unknown, unknownKey)
-		require.Equal(t, expectedUnknownValue, unknown[unknownKey])
+		require.EqualValues(t, expectedUnknownValue, unknown[unknownKey])
 	}
 
 	// Validate unknown option parameters.
@@ -964,6 +966,18 @@ func TestGetSubnet6(t *testing.T) {
 	require.Len(t, poolParams.RequireClientClasses, 1)
 	require.NotNil(t, poolParams.DdnsQualifyingSuffix)
 	require.Equal(t, "pool.example.com.", *poolParams.DdnsQualifyingSuffix)
+
+	require.EqualValues(t, "mypool", *poolParams.DdnsGeneratedPrefix)
+	require.False(t, *poolParams.DdnsOverrideClientUpdate)
+	require.EqualValues(t, "pool.example.com.", *poolParams.DdnsQualifyingSuffix)
+	require.False(t, *poolParams.DdnsOverrideNoUpdate)
+	require.EqualValues(t, "always", *poolParams.DdnsReplaceClientName)
+	require.True(t, *poolParams.DdnsSendUpdates)
+	require.False(t, *poolParams.DdnsUpdateOnRenew)
+	require.Nil(t, poolParams.DdnsUseConflictResolution)
+	require.Equal(t, "check-with-dhcid", *poolParams.DdnsConflictResolutionMode)
+	require.InDelta(t, 0.55, *poolParams.DdnsTTLPercent, 1e-7)
+
 	require.EqualValues(t, 7, poolParams.PoolID)
 	// Ensure that unknown parameters are returned.
 	require.NotNil(t, poolParams.Unknown)
@@ -1434,8 +1448,16 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 									ClientClass:          storkutil.Ptr("foo"),
 									RequireClientClasses: []string{"foo", "bar"},
 								},
-								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
-									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+								KeaConfigDdnsParameters: models.KeaConfigDdnsParameters{
+									DdnsGeneratedPrefix:        storkutil.Ptr("generated-prefix"),
+									DdnsOverrideClientUpdate:   storkutil.Ptr(true),
+									DdnsQualifyingSuffix:       storkutil.Ptr("pool.example.org"),
+									DdnsOverrideNoUpdate:       storkutil.Ptr(false),
+									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
+									DdnsSendUpdates:            storkutil.Ptr(true),
+									DdnsUpdateOnRenew:          storkutil.Ptr(true),
+									DdnsUseConflictResolution:  storkutil.Ptr(false),
+									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								DHCPOptions: models.DHCPOptions{
 									Options: []*models.DHCPOption{
@@ -1474,8 +1496,16 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 									ClientClass:          storkutil.Ptr("foo"),
 									RequireClientClasses: []string{"foo", "bar"},
 								},
-								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
-									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+								KeaConfigDdnsParameters: models.KeaConfigDdnsParameters{
+									DdnsGeneratedPrefix:        storkutil.Ptr("generated-prefix"),
+									DdnsOverrideClientUpdate:   storkutil.Ptr(true),
+									DdnsQualifyingSuffix:       storkutil.Ptr("pool.example.org"),
+									DdnsOverrideNoUpdate:       storkutil.Ptr(false),
+									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
+									DdnsSendUpdates:            storkutil.Ptr(true),
+									DdnsUpdateOnRenew:          storkutil.Ptr(true),
+									DdnsUseConflictResolution:  storkutil.Ptr(false),
+									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								DHCPOptions: models.DHCPOptions{
 									Options: []*models.DHCPOption{
@@ -1532,7 +1562,15 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 									"pool": "192.0.2.10-192.0.2.20",
 									"client-class": "foo",
 									"require-client-classes": [ "foo", "bar" ],
+									"ddns-generated-prefix": "generated-prefix",
+									"ddns-override-client-update": true,
 									"ddns-qualifying-suffix": "pool.example.org",
+									"ddns-override-no-update": false,
+									"ddns-replace-client-name": "client-name",
+									"ddns-send-updates": true,
+									"ddns-update-on-renew": true,
+									"ddns-use-conflict-resolution": false,
+									"ddns-conflict-resolution-mode": "",
 									"option-data": [
 										{
 											"code": 3,
@@ -2484,8 +2522,16 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 								KeaConfigAssortedPoolParameters: models.KeaConfigAssortedPoolParameters{
 									PoolID: 1234,
 								},
-								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
-									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+								KeaConfigDdnsParameters: models.KeaConfigDdnsParameters{
+									DdnsGeneratedPrefix:        storkutil.Ptr("generated-prefix"),
+									DdnsOverrideClientUpdate:   storkutil.Ptr(true),
+									DdnsQualifyingSuffix:       storkutil.Ptr("pool.example.org"),
+									DdnsOverrideNoUpdate:       storkutil.Ptr(false),
+									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
+									DdnsSendUpdates:            storkutil.Ptr(true),
+									DdnsUpdateOnRenew:          storkutil.Ptr(true),
+									DdnsUseConflictResolution:  storkutil.Ptr(false),
+									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
 									ClientClass:               storkutil.Ptr("foo"),
@@ -2537,8 +2583,16 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 								KeaConfigAssortedPoolParameters: models.KeaConfigAssortedPoolParameters{
 									PoolID: 1234,
 								},
-								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
-									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+								KeaConfigDdnsParameters: models.KeaConfigDdnsParameters{
+									DdnsGeneratedPrefix:        storkutil.Ptr("generated-prefix"),
+									DdnsOverrideClientUpdate:   storkutil.Ptr(true),
+									DdnsQualifyingSuffix:       storkutil.Ptr("pool.example.org"),
+									DdnsOverrideNoUpdate:       storkutil.Ptr(false),
+									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
+									DdnsSendUpdates:            storkutil.Ptr(true),
+									DdnsUpdateOnRenew:          storkutil.Ptr(true),
+									DdnsUseConflictResolution:  storkutil.Ptr(false),
+									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
 									ClientClass:               storkutil.Ptr("foo"),
@@ -2609,7 +2663,15 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 									"client-classes": [ "foo", "bar" ],
 									"evaluate-additional-classes": [ "foo", "bar" ],
 									"require-client-classes": [ "foo", "bar" ],
+									"ddns-generated-prefix": "generated-prefix",
+									"ddns-override-client-update": true,
 									"ddns-qualifying-suffix": "pool.example.org",
+									"ddns-override-no-update": false,
+									"ddns-replace-client-name": "client-name",
+									"ddns-send-updates": true,
+									"ddns-update-on-renew": true,
+									"ddns-use-conflict-resolution": false,
+									"ddns-conflict-resolution-mode": "",
 									"hostname-char-replacement": "x",
 									"hostname-char-set":         "[^A-Za-z0-9.-]",
 									"option-data": [
@@ -3588,8 +3650,16 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 								KeaConfigAssortedPoolParameters: models.KeaConfigAssortedPoolParameters{
 									PoolID: 2345,
 								},
-								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
-									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+								KeaConfigDdnsParameters: models.KeaConfigDdnsParameters{
+									DdnsGeneratedPrefix:        storkutil.Ptr("generated-prefix"),
+									DdnsOverrideClientUpdate:   storkutil.Ptr(true),
+									DdnsQualifyingSuffix:       storkutil.Ptr("pool.example.org"),
+									DdnsOverrideNoUpdate:       storkutil.Ptr(false),
+									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
+									DdnsSendUpdates:            storkutil.Ptr(true),
+									DdnsUpdateOnRenew:          storkutil.Ptr(true),
+									DdnsUseConflictResolution:  storkutil.Ptr(false),
+									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
 									ClientClass:               storkutil.Ptr("foo"),
@@ -3638,8 +3708,16 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 								KeaConfigAssortedPoolParameters: models.KeaConfigAssortedPoolParameters{
 									PoolID: 2345,
 								},
-								KeaConfigPoolDdnsParameters: models.KeaConfigPoolDdnsParameters{
-									DdnsQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+								KeaConfigDdnsParameters: models.KeaConfigDdnsParameters{
+									DdnsGeneratedPrefix:        storkutil.Ptr("generated-prefix"),
+									DdnsOverrideClientUpdate:   storkutil.Ptr(true),
+									DdnsQualifyingSuffix:       storkutil.Ptr("pool.example.org"),
+									DdnsOverrideNoUpdate:       storkutil.Ptr(false),
+									DdnsReplaceClientName:      storkutil.Ptr("client-name"),
+									DdnsSendUpdates:            storkutil.Ptr(true),
+									DdnsUpdateOnRenew:          storkutil.Ptr(true),
+									DdnsUseConflictResolution:  storkutil.Ptr(false),
+									DdnsConflictResolutionMode: storkutil.Ptr(""),
 								},
 								KeaConfigClientClassParameters: models.KeaConfigClientClassParameters{
 									ClientClass:               storkutil.Ptr("foo"),
@@ -3714,7 +3792,15 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 									"client-classes": [ "foo", "bar" ],
 									"evaluate-additional-classes": [ "foo", "bar" ],
 									"require-client-classes": [ "foo", "bar" ],
+									"ddns-generated-prefix": "generated-prefix",
+									"ddns-override-client-update": true,
 									"ddns-qualifying-suffix": "pool.example.org",
+									"ddns-override-no-update": false,
+									"ddns-replace-client-name": "client-name",
+									"ddns-send-updates": true,
+									"ddns-update-on-renew": true,
+									"ddns-use-conflict-resolution": false,
+									"ddns-conflict-resolution-mode": "",
 									"pool-id": 2345,
 									"option-data": [
 										{
@@ -4895,4 +4981,178 @@ func TestDeleteSubnetError(t *testing.T) {
 		require.Equal(t, fmt.Sprintf("Problem with deleting a subnet: network4-subnet-del command to %s failed: non-success response result from Kea: 1, text: unable to communicate with the daemon", daemon.GetName()),
 			*defaultRsp.Payload.Message)
 	})
+}
+
+// Test that the all DHCPv4 parameters are preserved during the conversion to RestAPI
+// structure and back.
+func TestConvertSubnetToRestAPIAndBackDHCPv4(t *testing.T) {
+	// Arrange
+	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	settings := RestAPISettings{}
+	fa := agentcommtest.NewFakeAgents(nil, nil)
+	fec := &storktest.FakeEventCenter{}
+	fd := &storktest.FakeDispatcher{}
+	rapi, err := NewRestAPI(&settings, dbSettings, db, fa, fec, nil, fd, dbmodel.NewDHCPOptionDefinitionLookup())
+	require.NoError(t, err)
+
+	// Create DHCPv4 server in the database.
+	dhcp4, err := dbmodeltest.NewKeaDHCPv4Server(db)
+	require.NoError(t, err)
+
+	// Apply the configuration including all configuration keys.
+	err = dhcp4.Configure(string(testutil.AllKeysDHCPv4JSON))
+	require.NoError(t, err)
+
+	daemon, err := dhcp4.GetDaemon()
+	require.NoError(t, err)
+
+	err = kea.CommitDaemonsIntoDB(db,
+		[]*dbmodel.Daemon{daemon},
+		&storktest.FakeEventCenter{},
+		[]kea.DaemonStateMeta{{IsConfigChanged: true}},
+		dbmodel.NewDHCPOptionDefinitionLookup(),
+	)
+	require.NoError(t, err)
+
+	allDaemons, err := dbmodel.GetAllDaemons(db)
+	require.NoError(t, err)
+	require.Len(t, allDaemons, 1)
+
+	subnets, err := dbmodel.GetSubnetsByPrefix(db, "192.0.0.0/8")
+	require.NoError(t, err)
+	require.Len(t, subnets, 1)
+
+	originalSubnet := subnets[0]
+
+	// Act
+	apiSubnet := rapi.convertSubnetToRestAPI(&originalSubnet)
+	dbSubnet, err := rapi.convertSubnetFromRestAPI(apiSubnet)
+
+	// Assert
+	// These properties are lost during conversion.
+	originalSubnet.CreatedAt = time.Time{}
+	originalSubnet.SharedNetwork = nil
+	originalSubnet.LocalSubnets[0].ID = 0
+	originalSubnet.LocalSubnets[0].SubnetID = 0
+	originalSubnet.LocalSubnets[0].Subnet = nil
+	originalSubnet.LocalSubnets[0].Daemon = nil
+	originalSubnet.LocalSubnets[0].DHCPOptionSet.Options[0].Name = ""
+	originalSubnet.LocalSubnets[0].DHCPOptionSet.Options[0].UnknownParameters = map[string]any{}
+	originalSubnet.LocalSubnets[0].AddressPools[0].CreatedAt = time.Time{}
+	originalSubnet.LocalSubnets[0].AddressPools[0].ID = 0
+	originalSubnet.LocalSubnets[0].AddressPools[0].LocalSubnetID = 0
+	originalSubnet.LocalSubnets[0].AddressPools[0].DHCPOptionSet.Options[0].UnknownParameters = map[string]any{}
+	originalSubnet.LocalSubnets[0].AddressPools[0].DHCPOptionSet.Options[0].Name = ""
+	originalSubnet.LocalSubnets[0].AddressPools[1].CreatedAt = time.Time{}
+	originalSubnet.LocalSubnets[0].AddressPools[1].ID = 0
+	originalSubnet.LocalSubnets[0].AddressPools[1].LocalSubnetID = 0
+	// These properties are nil-ed if it was originally empty.
+	setNilIfEmpty := func(value **string) {
+		if *value == nil {
+			return
+		}
+		if **value == "" {
+			*value = nil
+		}
+	}
+	setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.ClientClass)
+	setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.DDNSQualifyingSuffix)
+	setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.FourOverSixInterface)
+	setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.FourOverSixInterfaceID)
+	setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.BootFileName)
+	setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.ServerHostname)
+
+	require.NoError(t, err)
+	require.Equal(t, originalSubnet, *dbSubnet)
+}
+
+// Test that the all DHCPv6 parameters are preserved during the conversion to RestAPI
+// structure and back.
+func TestConvertSubnetToRestAPIAndBackDHCPv6(t *testing.T) {
+	// Arrange
+	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	settings := RestAPISettings{}
+	fa := agentcommtest.NewFakeAgents(nil, nil)
+	fec := &storktest.FakeEventCenter{}
+	fd := &storktest.FakeDispatcher{}
+	rapi, err := NewRestAPI(&settings, dbSettings, db, fa, fec, nil, fd, dbmodel.NewDHCPOptionDefinitionLookup())
+	require.NoError(t, err)
+
+	// Create DHCPv4 server in the database.
+	dhcp6, err := dbmodeltest.NewKeaDHCPv6Server(db)
+	require.NoError(t, err)
+
+	// Apply the configuration including all configuration keys.
+	err = dhcp6.Configure(string(testutil.AllKeysDHCPv6JSON))
+	require.NoError(t, err)
+
+	daemon, err := dhcp6.GetDaemon()
+	require.NoError(t, err)
+
+	err = kea.CommitDaemonsIntoDB(db,
+		[]*dbmodel.Daemon{daemon},
+		&storktest.FakeEventCenter{},
+		[]kea.DaemonStateMeta{{IsConfigChanged: true}},
+		dbmodel.NewDHCPOptionDefinitionLookup(),
+	)
+	require.NoError(t, err)
+
+	allDaemons, err := dbmodel.GetAllDaemons(db)
+	require.NoError(t, err)
+	require.Len(t, allDaemons, 1)
+
+	subnets, err := dbmodel.GetSubnetsByPrefix(db, "2001:db8::/32")
+	require.NoError(t, err)
+	require.Len(t, subnets, 1)
+
+	originalSubnet := subnets[0]
+
+	// Act
+	apiSubnet := rapi.convertSubnetToRestAPI(&originalSubnet)
+	dbSubnet, err := rapi.convertSubnetFromRestAPI(apiSubnet)
+
+	// Assert
+	// These properties are lost during conversion.
+	originalSubnet.CreatedAt = time.Time{}
+	originalSubnet.SharedNetwork = nil
+	originalSubnet.LocalSubnets[0].ID = 0
+	originalSubnet.LocalSubnets[0].SubnetID = 0
+	originalSubnet.LocalSubnets[0].Subnet = nil
+	originalSubnet.LocalSubnets[0].Daemon = nil
+	originalSubnet.LocalSubnets[0].DHCPOptionSet.Options[0].Name = ""
+	originalSubnet.LocalSubnets[0].DHCPOptionSet.Options[0].UnknownParameters = map[string]any{}
+	originalSubnet.LocalSubnets[0].AddressPools[0].CreatedAt = time.Time{}
+	originalSubnet.LocalSubnets[0].AddressPools[0].ID = 0
+	originalSubnet.LocalSubnets[0].AddressPools[0].LocalSubnetID = 0
+	originalSubnet.LocalSubnets[0].AddressPools[1].CreatedAt = time.Time{}
+	originalSubnet.LocalSubnets[0].AddressPools[1].ID = 0
+	originalSubnet.LocalSubnets[0].AddressPools[1].LocalSubnetID = 0
+	originalSubnet.LocalSubnets[0].PrefixPools[0].CreatedAt = time.Time{}
+	originalSubnet.LocalSubnets[0].PrefixPools[0].ID = 0
+	originalSubnet.LocalSubnets[0].PrefixPools[0].LocalSubnetID = 0
+	originalSubnet.LocalSubnets[0].PrefixPools[0].DHCPOptionSet.Options[0].UnknownParameters = map[string]any{}
+	originalSubnet.LocalSubnets[0].PrefixPools[0].DHCPOptionSet.Options[0].Name = ""
+	// These properties are nil-ed if it was originally empty.
+	setNilIfEmpty := func(value **string) {
+		if *value == nil {
+			return
+		}
+		if **value == "" {
+			*value = nil
+		}
+	}
+	setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.ClientClass)
+	setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.DDNSQualifyingSuffix)
+	setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.InterfaceID)
+	// setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.FourOverSixInterface)
+	// setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.FourOverSixInterfaceID)
+	// setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.BootFileName)
+	// setNilIfEmpty(&originalSubnet.LocalSubnets[0].KeaParameters.ServerHostname)
+
+	require.NoError(t, err)
+	require.Equal(t, originalSubnet, *dbSubnet)
 }

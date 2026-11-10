@@ -105,7 +105,16 @@ func TestPrefixPoolGetParameters(t *testing.T) {
 				EvaluateAdditionalClasses: []string{"baz"},
 			},
 			DDNSParameters: DDNSParameters{
-				DDNSQualifyingSuffix: storkutil.Ptr("pool.example.org"),
+				DDNSGeneratedPrefix:        storkutil.Ptr("generated-prefix"),
+				DDNSOverrideClientUpdate:   storkutil.Ptr(true),
+				DDNSQualifyingSuffix:       storkutil.Ptr("pool.example.org"),
+				DDNSOverrideNoUpdate:       storkutil.Ptr(false),
+				DDNSReplaceClientName:      storkutil.Ptr("client-name"),
+				DDNSSendUpdates:            nil,
+				DDNSUpdateOnRenew:          storkutil.Ptr(true),
+				DDNSUseConflictResolution:  storkutil.Ptr(false),
+				DDNSConflictResolutionMode: storkutil.Ptr(""),
+				DDNSTTLPercent:             storkutil.Ptr(float32(0.22)),
 			},
 		},
 		UnknownParameters: map[string]any{
@@ -123,8 +132,16 @@ func TestPrefixPoolGetParameters(t *testing.T) {
 	require.Equal(t, "bar", params.RequireClientClasses[1])
 	require.Len(t, params.EvaluateAdditionalClasses, 1)
 	require.Equal(t, "baz", params.EvaluateAdditionalClasses[0])
-	require.NotNil(t, params.DDNSQualifyingSuffix)
-	require.Equal(t, "pool.example.org", *params.DDNSQualifyingSuffix)
+	require.EqualValues(t, "generated-prefix", *params.DDNSGeneratedPrefix)
+	require.True(t, *params.DDNSOverrideClientUpdate)
+	require.EqualValues(t, "pool.example.org", *params.DDNSQualifyingSuffix)
+	require.False(t, *params.DDNSOverrideNoUpdate)
+	require.EqualValues(t, "client-name", *params.DDNSReplaceClientName)
+	require.Nil(t, params.DDNSSendUpdates)
+	require.True(t, *params.DDNSUpdateOnRenew)
+	require.False(t, *params.DDNSUseConflictResolution)
+	require.Empty(t, *params.DDNSConflictResolutionMode)
+	require.InDelta(t, 0.22, *params.DDNSTTLPercent, 1e-7)
 	require.EqualValues(t, 2345, params.PoolID)
 	require.NotNil(t, params.UnknownParameters)
 	require.Len(t, params.UnknownParameters, 1)

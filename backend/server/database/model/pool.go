@@ -66,16 +66,16 @@ func (ap *AddressPool) IsIPv6() bool {
 
 // Reflects IPv6 address pool.
 type PrefixPool struct {
-	ID                int64
-	CreatedAt         time.Time
-	Prefix            string
-	DelegatedLen      int
-	ExcludedPrefix    string
-	DHCPOptionSet     []DHCPOption
-	DHCPOptionSetHash string
-	LocalSubnetID     int64
-	LocalSubnet       *LocalSubnet `pg:"rel:has-one"`
-	Utilization       Utilization  `pg:",use_zero"`
+	DHCPOptionSet
+
+	ID             int64
+	CreatedAt      time.Time
+	Prefix         string
+	DelegatedLen   int
+	ExcludedPrefix string
+	LocalSubnetID  int64
+	LocalSubnet    *LocalSubnet `pg:"rel:has-one"`
+	Utilization    Utilization  `pg:",use_zero"`
 
 	Stats            Stats
 	StatsCollectedAt time.Time
@@ -99,8 +99,8 @@ func (pp *PrefixPool) GetKeaParameters() keaconfig.PoolParameters {
 
 // Returns a slice of interfaces describing the DHCP options for a pool.
 func (pp *PrefixPool) GetDHCPOptions() (accessors []dhcpmodel.DHCPOptionAccessor) {
-	for i := range pp.DHCPOptionSet {
-		accessors = append(accessors, pp.DHCPOptionSet[i])
+	for i := range pp.Options {
+		accessors = append(accessors, pp.Options[i])
 	}
 	return
 }
