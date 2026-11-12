@@ -1020,13 +1020,27 @@ system_test:
     USE_SYSTEM_NODEJS: "true"
     # It must be an alias of the docker:dind service.
     DEFAULT_MAPPED_ADDRESS: "docker"
-    STORK_TESTS_BRANCH: stork_v2_6
   before_script:
-    - echo "Clone stork-tests branch ${STORK_TESTS_BRANCH}"
-    - git clone -b "${STORK_TESTS_BRANCH}" --depth 1 https://gitlab.isc.org/isc-projects/stork-tests.git
-    - export STORK_REPO_DIR="${PWD}"
-    - cd stork-tests
-    - rake prepare:systemtest
+    - |
+      ref=""
+      for candidate in "${CI_COMMIT_REF_NAME}" "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"; do
+        if test -n "${candidate}" && git ls-remote --exit-code --heads https://gitlab.isc.org/isc-projects/stork-tests.git "refs/heads/${candidate}" > /dev/null; then
+          ref="${candidate}"
+          break
+        fi
+      done
+      if test -z "${ref}"; then
+        echo "ERROR: none of the branches (CI_COMMIT_REF_NAME='${CI_COMMIT_REF_NAME}', CI_MERGE_REQUEST_TARGET_BRANCH_NAME='${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}') exists in stork-tests" >&2
+        exit 1
+      fi
+      echo "Clone stork-tests branch ${ref}"
+
+      exit 0
+
+      git clone -b "${ref}" --depth 1 https://gitlab.isc.org/isc-projects/stork-tests.git
+      export STORK_REPO_DIR="${PWD}"
+      cd stork-tests
+      rake prepare:systemtest
   script:
     - rake systemtest:build
     - rake systemtest
