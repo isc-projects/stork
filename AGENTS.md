@@ -14,6 +14,19 @@ Stork is an ISC monitoring platform for Kea DHCP and BIND 9. The backend (server
 Go, the UI is Angular/TypeScript, storage is PostgreSQL, and the whole build is orchestrated by
 `rake` (`Rakefile` + `rakelib/`). See `README.md` for the full picture.
 
+## Issue and MR shorthand
+
+In commit messages, comments, and chat, Stork developers refer to GitLab issues and merge
+requests with these short forms:
+
+- `S#1234`, `stork#1234`, or just `#1234` — Stork issue (work item) 1234:
+  `https://gitlab.isc.org/isc-projects/stork/-/work_items/1234`
+- `MR!1234` or `!1234` — Stork merge request 1234:
+  `https://gitlab.isc.org/isc-projects/stork/-/merge_requests/1234`
+
+Both are on the `isc-projects/stork` project at `gitlab.isc.org`. Use the `glab` CLI or the
+GitLab API against that project to fetch details.
+
 ## Build & test quick reference
 
 Run `rake -T` for the full task list. The ones you'll need most often:
