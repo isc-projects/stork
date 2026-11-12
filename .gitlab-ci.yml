@@ -1020,13 +1020,33 @@ system_test:
     USE_SYSTEM_NODEJS: "true"
     # It must be an alias of the docker:dind service.
     DEFAULT_MAPPED_ADDRESS: "docker"
-    STORK_TESTS_BRANCH: main
   before_script:
-    - echo "Clone stork-tests branch ${STORK_TESTS_BRANCH}"
-    - git clone -b "${STORK_TESTS_BRANCH}" --depth 1 https://gitlab.isc.org/isc-projects/stork-tests.git
-    - export STORK_REPO_DIR="${PWD}"
-    - cd stork-tests
-    - rake prepare:systemtest
+    # 1.First check if CI_COMMIT_REF_NAME exists in stork-tests repository:
+    # - for push pipeline it should be equal to "master" or "stork_vX_Y"
+    # - for MR pipeline it's name of the source branch, check if sibling branch exists in stork-tests
+    # 2.For MR pipelines fallback to CI_MERGE_REQUEST_TARGET_BRANCH_NAME which should be equal to 
+    #   "master" or "stork_vX_Y"
+    - |
+      repo="https://gitlab.isc.org/isc-projects/stork-tests.git"
+      ref=""
+      for candidate in "${CI_COMMIT_REF_NAME}" "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"; do
+        if test -n "${candidate}" &&
+            git ls-remote --exit-code --heads "${repo}" "refs/heads/${candidate}" > /dev/null; then
+          ref="${candidate}"
+          break
+        fi
+      done
+      if test -z "${ref}"; then
+        echo "ERROR: none of the following branches exists in stork-tests:" >&2
+        echo "  CI_COMMIT_REF_NAME='${CI_COMMIT_REF_NAME}'" >&2
+        echo "  CI_MERGE_REQUEST_TARGET_BRANCH_NAME='${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}'" >&2
+        exit 1
+      fi
+      echo "Clone stork-tests branch ${ref}"
+      git clone -b "${ref}" --depth 1 "${repo}"
+      export STORK_REPO_DIR="${PWD}"
+      cd stork-tests
+      rake prepare:systemtest
   script:
     - rake systemtest:build
     - rake systemtest
