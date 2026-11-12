@@ -1021,6 +1021,11 @@ system_test:
     # It must be an alias of the docker:dind service.
     DEFAULT_MAPPED_ADDRESS: "docker"
   before_script:
+    # 1.First check if CI_COMMIT_REF_NAME exists in stork-tests repository:
+    # - for push pipeline it should be equal to "master" or "stork_vX_Y"
+    # - for MR pipeline it's name of the source branch, check if sibling branch exists in stork-tests
+    # 2.For MR pipelines fallback to CI_MERGE_REQUEST_TARGET_BRANCH_NAME which should be equal to 
+    #   "master" or "stork_vX_Y"
     - |
       ref=""
       for candidate in "${CI_COMMIT_REF_NAME}" "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"; do
@@ -1034,9 +1039,6 @@ system_test:
         exit 1
       fi
       echo "Clone stork-tests branch ${ref}"
-
-      exit 0
-
       git clone -b "${ref}" --depth 1 https://gitlab.isc.org/isc-projects/stork-tests.git
       export STORK_REPO_DIR="${PWD}"
       cd stork-tests
