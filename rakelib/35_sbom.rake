@@ -98,6 +98,23 @@ def prepare_package_sbom(component)
     generate_embedded_package_sbom(component, source, name: name, version: version)
 end
 
+# File tasks for the SBOMs embedded in the staged package trees. Modeling
+# these as Rake file tasks (rather than only calling prepare_package_sbom
+# from inside the package stub's action) lets Rake notice when the embedded
+# SBOM is missing - e.g. a stale package stub left over from before this file
+# existed - and rebuild the package instead of silently skipping it.
+AGENT_EMBEDDED_SBOM_FILE = package_embedded_sbom_path("agent")
+file AGENT_EMBEDDED_SBOM_FILE => [AGENT_BINARY_FILE] do
+    prepare_package_sbom("agent")
+end
+
+SERVER_EMBEDDED_SBOM_FILE = package_embedded_sbom_path("server")
+file SERVER_EMBEDDED_SBOM_FILE => [
+    SERVER_BINARY_FILE, TOOL_BINARY_FILE, "webui/package.json", "webui/package-lock.json"
+] do
+    prepare_package_sbom("server")
+end
+
 # Returns the nfpm config to use for packaging. nfpm does not expand env vars in
 # contents.src, so when the embedded SBOM is absent the SBOM content entries are
 # stripped into a temporary config under dist/pkgs/.
