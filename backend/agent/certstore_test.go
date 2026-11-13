@@ -632,7 +632,7 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		}
 
 		paths2_6_0 := certPaths{
-			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.6.0", "ca.pem", "ca")),
+			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.6.0", "ca.pem")),
 			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.6.0", "cert.pem")),
 			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.6.0", "key.pem")),
 			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.6.0", "token.sha256")),
@@ -667,7 +667,7 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		defer sb.Close()
 
 		paths2_4_0 := certPaths{
-			caPath:          mustCopy(sb, validPreviousPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem", "ca")),
+			caPath:          mustCopy(sb, validPreviousPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem")),
 			certPath:        mustCopy(sb, validPreviousPaths.certPath, filepath.Join("2.4.0", "certs", "cert.pem")),
 			keyPath:         mustCopy(sb, validPreviousPaths.keyPath, filepath.Join("2.4.0", "certs", "key.pem")),
 			tokenPath:       mustCopy(sb, validPreviousPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.sha256")),
@@ -675,7 +675,7 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		}
 
 		paths2_6_0 := certPaths{
-			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.6.0", "ca.pem", "ca")),
+			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.6.0", "ca.pem")),
 			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.6.0", "cert.pem")),
 			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.6.0", "key.pem")),
 			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.6.0", "token.sha256")),
@@ -795,7 +795,7 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		defer sb.Close()
 
 		paths2_4_0 := certPaths{
-			caPath:          mustCopy(sb, validPreviousPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem", "ca")),
+			caPath:          mustCopy(sb, validPreviousPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem")),
 			certPath:        mustCopy(sb, validPreviousPaths.certPath, filepath.Join("2.4.0", "certs", "cert.pem")),
 			keyPath:         mustCopy(sb, validPreviousPaths.keyPath, filepath.Join("2.4.0", "certs", "key.pem")),
 			tokenPath:       mustCopy(sb, validPreviousPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.sha256")),
