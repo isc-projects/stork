@@ -108,7 +108,7 @@ html_context = {
         ),
         (
             '<i class="fa fa-bug fa-fw"></i> Issue tracker',
-            "https://gitlab.isc.org/isc-projects/stork/-/issues/",
+            "https://gitlab.isc.org/isc-projects/stork/-/work_items/",
         ),
         (
             '<i class="fa fa-wikipedia-w fa-fw"></i> Wiki',
