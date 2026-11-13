@@ -2,6 +2,16 @@
 # Generates SPDX JSON Software Bills of Materials for local builds and packages.
 # Requires Syft on PATH. If Syft is not detected, generation is skipped.
 
+require 'json'
+
+# Recorded as the supplier of every component in generated SBOMs. The EO
+# (NTIA minimum elements) conformance spec treats a missing or NOASSERTION
+# supplier as non-conformant; Syft defaults to NOASSERTION for Go modules and
+# npm packages since it cannot independently attribute them, so we declare
+# ISC - the distributor/repackager of this dependency bundle - instead. Kept
+# in sync with the vendor string in etc/dist/{agent,server}.yaml.
+SBOM_SUPPLIER = "Internet Systems Consortium, Inc."
+
 SBOM_DIR = "dist/sbom"
 directory SBOM_DIR
 
@@ -32,7 +42,34 @@ def generate_spdx_sbom(source, output, name:, version:)
     sh SYFT, "scan", source,
         "--source-name", name,
         "--source-version", version,
+        "--source-supplier", SBOM_SUPPLIER,
         "-o", "spdx-json=#{output}"
+    add_root_package_external_ref(output, name, version)
+end
+
+# Syft never assigns a package URL to the synthetic package that represents
+# the scanned file/directory itself (only to the dependencies it discovers
+# inside it), since there is no registry it could point to. That leaves it
+# without any PackageExternalReferences, which the EO conformance spec
+# flags. Add a generic purl identifying the artifact being built instead.
+def add_root_package_external_ref(output, name, version)
+    doc = JSON.parse(File.read(output))
+
+    describes = doc["relationships"]&.find do |r|
+        r["spdxElementId"] == "SPDXRef-DOCUMENT" && r["relationshipType"] == "DESCRIBES"
+    end
+    return if describes.nil?
+
+    root = doc["packages"]&.find { |p| p["SPDXID"] == describes["relatedSpdxElement"] }
+    return if root.nil? || !root["externalRefs"].nil?
+
+    root["externalRefs"] = [{
+        "referenceCategory" => "PACKAGE-MANAGER",
+        "referenceType" => "purl",
+        "referenceLocator" => "pkg:generic/#{name}@#{version}"
+    }]
+
+    File.write(output, JSON.generate(doc))
 end
 
 # Stages Go binaries and the webui lockfile for a single Syft scan covering
