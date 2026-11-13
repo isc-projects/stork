@@ -8,8 +8,8 @@ Here's a quick list of how to contribute a patch:
 1. **Create an account** on [GitLab](https://gitlab.isc.org).
 2. **Open an issue** in the [Stork project](https://gitlab.isc.org/isc-projects/stork/issues/new); make sure
    it describes what you want to change and **why**.
-3. **Ask someone from the ISC team to give you access/permission to fork Stork** (@tomek, @vicky, @ondrej,
-   or anyone else on the Stork dev team).
+3. **Ask someone from the ISC team to give you access/permission to fork Stork** (@tomek, @vicky,
+   @wlodek, @ondrej, or anyone else on the Stork dev team).
 4. **Fork the Stork code**: go to the Stork project page and click the [Fork button](https://gitlab.isc.org/isc-projects/stork/-/forks/new).
    If you can't, you didn't complete step 3.
 5. **Implement your fix or feature, and push the code** to your repo. Make sure it compiles, has unit-tests,
@@ -28,15 +28,24 @@ For a much more detailed description with details, see the text below.
 ## Writing a Patch
 
 Before you start working on a patch or a new feature, it is a good idea to discuss it first with
-the Stork developers. The [stork-dev](https://lists.isc.org/mailman/listinfo/stork-dev) mailing list
-is a great place to ask your questions.
+the Stork developers. Opening an issue and explaining what you want to change and why is a great
+discussion starter. Devs looks at the new tickets daily. This is a great environment for having
+discussions, with threads, easy to use pointers to code, issues, MRs, etc. It's also natural
+environment for the devs' interactions. The [stork-dev](https://lists.isc.org/mailman/listinfo/stork-dev) mailing list
+is a second best place to ask your questions, if you can't use GitLab.
+
+The patch should be reasonably small, focused and well described well. A brief description that explains
+the goal well is better than a wall of text. Large, generic patches that just improve things are unlikely
+to get any traction.
 
 OK, so you have written a patch? Great! Before you submit it, make sure that your code
 compiles. This may seem obvious, but there's more to it. You have surely checked that it compiles on
 your system, but Stork is portable software. It is compiled on several operating systems besides
-popular Linux flavors (see [Compatible Systems](https://stork.readthedocs.io/en/latest/install.html#compatible-systems)). Will your code compile and work on them? What about endianness?
-It is likely that you used a regular x86 architecture machine to write your patch, but the
-software is expected to run on many other architectures.
+popular Linux flavors (see [Compatible Systems](https://stork.readthedocs.io/en/latest/install.html#compatible-systems))
+and BSD systems. Will your code compile on bleeding edge, latest Arch Linux with the latest versions
+released yesterday? What about legacy Ubuntu LTS that's four years old? It is likely that you used a
+regular x86 architecture machine to write your patch, but the software is expected to run on other
+architectures, in particular arm64.
 
 Does your patch conform to the
 [Stork coding guidelines](https://gitlab.isc.org/isc-projects/stork/wikis/processes/coding-guidelines)?
@@ -44,6 +53,13 @@ You can submit a patch that does not adhere to them, but that will reduce its ch
 accepted. If the deviations are minor, one of the Stork engineers who does the review will likely fix
 the issues. However, if there are lots of issues, the reviewer may simply reject the patch and ask
 you to fix it before re-submitting.
+
+## A note about dependencies
+
+Modern open source community is plagued with bloated dependencies list. Stork already has a depressingly
+long list of external libraries and tools we rely on. We are actively trying to shrink that list. Please
+think really hard if your patch adds new dependencies. Are there any alternatives? Do you really need
+those new libraries?
 
 ## Running Unit-Tests
 
@@ -101,9 +117,9 @@ ISC's GitLab has been a target for spammers in the past, so it is now set up def
 particular, new users cannot fork the code on their own; someone from ISC has to manually
 grant the ability to fork projects. Fortunately, this is easy to do and we gladly do this for anyone
 who asks and provides a good reason. "I'd like to fix bug X or develop feature Y" is an excellent
-reason. The best place to ask is either via the stork-dev mailing list, requesting access to the Stork project,
-or by asking in a comment on your issue. Please make sure you tag one of our administrators (@tomek, @slawek,
-@marcin, or @vicky) by name to automatically notify them.
+reason. The best place to ask is to open an issue, explaining what you want to fix or improve and ask
+there in a comment. Please make sure you tag one of our administrators (@tomek, @vicky, @wlodek, @ondrej)
+by name to automatically notify them.
 
 Once you fork the Stork code in GitLab, you have your own copy; you can commit your changes there
 and push them to your copy of the Stork repo. Once you feel that your patch is ready, go to the Stork project
@@ -111,40 +127,12 @@ and [submit a merge request](https://gitlab.isc.org/isc-projects/stork/-/merge_r
 
 ## Send a Pull Request on GitHub
 
-If you can't send the patch on GitLab, the next best way is to send a pull request (PR) on
-[GitHub](https://github.com/isc-projects/stork).
+We no longer accept PRs on github.
 
-This is almost as good as sending an MR on GitLab, but the downside is that the Stork devs don't look at GitHub
-very frequently, so it may be a while before we notice it. And when we do, the chances are we will be
-busy with other things. With GitLab, your MR will stare at us the whole time, so we'll get around to
-it much quicker. But we understand that there are some cases where people may prefer GitHub over
-GitLab.
-
-See the excellent documentation on GitHub: https://help.github.com/articles/creating-a-pull-request/
-for details. In essence, you need a GitHub account (spam/hassle free, takes one minute to set
-up). Then you can fork the Stork repository, commit changes to your repo, and ask us to pull your
-changes into the official Stork repository. This has a number of advantages. First, it is made against a
-specific code version, which can be easily checked with the `git log` command. Second, this request pops
-up instantly on our list of open pull requests and will stay there. The third benefit is that the
-pull request mechanism is very flexible. Stork engineers (and other users) can comment on it,
-attach links, mention other users, etc. As a submitter, you can augment the patch by committing extra
-changes to your repository. Those extra commits will appear instantly in the pull request, which is
-really useful during the review. Finally, Stork developers can better assess all open pull requests
-and add labels to them, such as "enhancement", "bug", or "unit-tests missing". This makes our lives
-easier. Oh, and your commits will later be shown as yours in the GitHub history. If you care about that
-kind of thing, once the patch is merged, you'll be automatically listed as a contributor and Stork
-will be listed as a project you have contributed to.
-
-## If You Really Can't Do an MR on GitLab or a PR on GitHub...
+## If You Can't Do an MR on GitLab
 
 Well, you are out of luck. There are other ways, but they're really awkward and the chances of
 your patch being ignored are really high. Anyway, here they are:
-
-- Send a patch to the stork-dev list. This is the third-best method, if you can't or don't want
-  to use GitLab or GitHub. If you send a patch to the mailing list at an inconvenient time, e.g. shortly
-  before a release, the Stork developers may miss it, or they may see it but not have time to
-  look at it. Nevertheless, it is still doable and we have successfully accepted patches that way in other
-  projects. It just takes more time from everyone involved, so it's a slower process in general.
 
 - [Create an issue in the Stork GitLab](https://gitlab.isc.org/isc-projects/stork/issues/new) and
   attach your patch to it. However, if you don't
@@ -161,18 +149,27 @@ your patch being ignored are really high. Anyway, here they are:
   you send a short note to the stork-dev mailing list explaining what you did with the code and
   announce the issue number.
 
-- Send a tarball with your modified code. This is really the worst way one can contribute a
-  patch, because someone will need to find out which
-  version the code was based on and generate the patch. It's not rocket science, but it
-  is time-consuming if the Stork developer does not know the version in advance. The mailing
-  list has a limit on message sizes (for good reason), so you'll likely need to upload it
-  somewhere else first. Stork developers often don't pick up new issues instantly, so it may have to wait
-  weeks before the tarball is looked at. The tarball does not benefit from most of the advantages
-  mentioned for GitLab or GitHub, like the ability to easily update the code, have a meaningful
-  discussion, or see what the exact scope of changes are. Nevertheless, if we are given the choice of
-  getting a tarball or not getting a patch at all, we prefer tarballs. Just keep in mind that
-  processing a tarball is really cumbersome for the Stork developers, so it may take significantly longer
-  than other ways.
+- Send a patch to the stork-dev list. This is the third-best method, if you can't or don't want
+  to use GitLab or GitHub. If you send a patch to the mailing list at an inconvenient time, e.g. shortly
+  before a release, the Stork developers may miss it, or they may see it but not have time to
+  look at it. Nevertheless, it is still doable and we have successfully accepted patches that way in other
+  projects. It just takes more time from everyone involved, so it's a slower process in general.
+
+## AI-assisted patches
+
+Usage of Large Language Models and similar AI tools is in general permitted, but there are important caveats
+that should be remembered:
+
+- You (the human sending the patch) must understand what it does. Any kind of "I don't know, AI did it" will
+  likely end up with the MR being closed on the spot.
+- Lengthy descriptions are harmful. AI can easily generate wall of text with intricate details, but getting through
+  it takes valuable developer's time. Detailed descriptions are OK as long as they they're really needed and
+  start with a brief overview of what the problem is and what the patch is trying to achieve. If you can't explain
+  the problem in a paragraph of two, perhaps you need to rethink why are you contributing in the first place?
+- The use of AI or LLM models must be disclosed clearly. In particular, it is useful to get the information which model
+  or models were used.
+- LLMs tend to generate a lot of code. It's cheap to generate a lot of code, the real cost is in maintaining
+  it afterwards. Please think if the patch could be made smaller.
 
 ## Going Through a Review
 
