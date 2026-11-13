@@ -27,6 +27,8 @@ requests with these short forms:
 Both are on the `isc-projects/stork` project at `gitlab.isc.org`. Use the `glab` CLI or the
 GitLab API against that project to fetch details.
 
+If you push commits, your commit message must start with [#<item-id>].
+
 ## Build & test quick reference
 
 Run `rake -T` for the full task list. The ones you'll need most often:
