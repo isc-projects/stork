@@ -1,9 +1,13 @@
 from typing import Tuple
 import warnings
+import pytest
 
 from core.wrappers import Server, Kea
 
 
+@pytest.mark.skip(
+    "Test depends on Kea CA, it was updated in stork-tests repository. There is no plan to backport those changes."
+)
 def test_ha_get_config_review_reports(
     server_service: Server, ha_service: Tuple[Kea, Kea, Kea]
 ):

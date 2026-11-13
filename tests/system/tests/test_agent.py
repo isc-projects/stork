@@ -176,9 +176,7 @@ def test_agent_kea_integer_overflow_in_statistics(kea_service: Kea):
     assert len(metrics) > 0
     assert "kea_dhcp6_na_total" in metrics
     expected_nas = pow(2, 128 - 80) * 4 + pow(2, 128 - 48) * 2
-    assert (
-        sum(s.value for s in metrics["kea_dhcp6_na_total"].samples) == expected_nas
-    )
+    assert sum(s.value for s in metrics["kea_dhcp6_na_total"].samples) == expected_nas
 
 
 @kea_parametrize(
