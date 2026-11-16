@@ -495,7 +495,7 @@ func MoveCertStoreFiles() error {
 
 // If the secondary path set makes up a valid cert store, it moves the
 // secondary paths into the primary ones. Removes all secondary files. The
-// primary and secondary files should not overlap.
+// primary and secondary files must not overlap.
 func movePaths(primary certPaths, secondary certPaths) error {
 	removeSecondaryPaths := func() {
 		for _, path := range secondary.getAll() {
