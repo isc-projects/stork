@@ -5,7 +5,6 @@ import (
 	"crypto/x509"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
@@ -494,26 +493,31 @@ func MoveCertStoreFiles() error {
 	return errors.WithMessage(err, "cannot migrate the cert store files")
 }
 
-// Flattens the given list of path sets into a single list of paths. It selects
-// the last secondary path set that specify a valid cert store and saves it to
-// the paths from the primary path set. Removes all secondary files. The
+// If the secondary path set makes up a valid cert store, it moves the
+// secondary paths into the primary ones. Removes all secondary files. The
 // primary and secondary files should not overlap.
-func movePaths(primary certPaths, secondary ...certPaths) error {
-	var sourcePaths []string
-
-	for _, source := range slices.Backward(secondary) {
-		// Process the paths only if they make up the valid cert store.
-		certStore := newCertStore(source)
-		if err := certStore.IsValid(); err != nil {
-			continue
+func movePaths(primary certPaths, secondary certPaths) error {
+	removeSecondaryPaths := func() {
+		for _, path := range secondary.getAll() {
+			err := os.Remove(path)
+			if err != nil && !errors.Is(err, os.ErrNotExist) {
+				// It isn't a critical error.
+				log.WithError(err).Error("cannot remove the unused cert/token file")
+			}
 		}
+	}
 
-		sourcePaths = source.getAll()
-		break
+	// Process the paths only if they make up the valid cert store.
+	certStore := newCertStore(secondary)
+	if err := certStore.IsValid(); err != nil {
+		// The secondary paths are not a valid cert files. Stop here and remove
+		// them as they are useless.
+		removeSecondaryPaths()
+		return nil
 	}
 
 	primaryPaths := primary.getAll()
-	for i, sourcePath := range sourcePaths {
+	for i, sourcePath := range secondary.getAll() {
 		targetPath := primaryPaths[i]
 
 		// Ensure the target directory exists.
@@ -527,9 +531,9 @@ func movePaths(primary certPaths, secondary ...certPaths) error {
 			return errors.WithStack(err)
 		}
 
-		// Move the file to the primary path.
-		if err = os.Rename(sourcePath, targetPath); err != nil {
-			return errors.Wrapf(err, "could not move the file: %s -> %s", sourcePath, targetPath)
+		// Copy the file to the primary path.
+		if err = storkutil.CopyFile(targetPath, sourcePath); err != nil {
+			return err
 		}
 		log.WithFields(log.Fields{
 			"from": sourcePath,
@@ -538,15 +542,7 @@ func movePaths(primary certPaths, secondary ...certPaths) error {
 	}
 
 	// Remove the secondary paths after successful moving.
-	for _, paths := range secondary {
-		for _, path := range paths.getAll() {
-			err := os.Remove(path)
-			if err != nil && !errors.Is(err, os.ErrNotExist) {
-				// It isn't a critical error.
-				log.WithError(err).Error("cannot remove the unused cert/token file")
-			}
-		}
-	}
+	removeSecondaryPaths()
 
 	return nil
 }

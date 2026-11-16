@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -511,14 +510,6 @@ func TestMovePaths(t *testing.T) {
 		return path
 	}
 
-	primaryPaths := certPaths{
-		caPath:          mustWrite(filepath.Join("primary", "ca.pem"), "first-ca"),
-		certPath:        filepath.Join(sb.BasePath, "primary", "certs", "cert.pem"),
-		keyPath:         filepath.Join(sb.BasePath, "primary", "certs", "key.pem"),
-		tokenPath:       filepath.Join(sb.BasePath, "primary", "tokens", "token.sha256"),
-		fingerprintPath: filepath.Join(sb.BasePath, "primary", "tokens", "fingerprint.sha256"),
-	}
-
 	validSecondaryPaths, teardown, _ := GenerateSelfSignedCerts()
 	defer teardown()
 
@@ -549,11 +540,21 @@ func TestMovePaths(t *testing.T) {
 		fingerprintPath: filepath.Join(sb.BasePath, "empty", "fingerprint.sha256"),
 	}
 
-	// Act
-	err = movePaths(primaryPaths, validSecondaryPaths, invalidSecondaryPaths, emptySecondaryPaths)
+	primaryPaths := certPaths{
+		caPath:          mustWrite(filepath.Join("primary", "certs", "ca.pem"), "ca"),
+		certPath:        filepath.Join(sb.BasePath, "primary", "certs", "cert.pem"),
+		keyPath:         filepath.Join(sb.BasePath, "primary", "certs", "key.pem"),
+		tokenPath:       filepath.Join(sb.BasePath, "primary", "tokens", "token.sha256"),
+		fingerprintPath: filepath.Join(sb.BasePath, "primary", "tokens", "fingerprint.sha256"),
+	}
 
-	// Assert
-	require.NoError(t, err)
+	// Act
+	for _, secondaryPaths := range []certPaths{validSecondaryPaths, invalidSecondaryPaths, emptySecondaryPaths} {
+		err = movePaths(primaryPaths, secondaryPaths)
+
+		// Assert
+		require.NoError(t, err)
+	}
 
 	requireContent := func(path string, content []byte) {
 		bytes, err := os.ReadFile(path)
@@ -593,15 +594,8 @@ func TestMovePathsOnUpdate(t *testing.T) {
 	mustCopy := func(sb *testutil.Sandbox, sourcePath, targetName string) string {
 		targetPath, err := sb.Join(targetName)
 		require.NoError(t, err)
-
-		sourceFile, err := os.Open(sourcePath)
+		err = storkutil.CopyFile(targetPath, sourcePath)
 		require.NoError(t, err)
-		targetFile, err := os.OpenFile(targetPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
-		require.NoError(t, err)
-
-		_, err = io.Copy(targetFile, sourceFile)
-		require.NoError(t, err)
-
 		return targetPath
 	}
 

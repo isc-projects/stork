@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bufio"
-	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -318,39 +316,8 @@ func runStaticViewDeploy(settings *loginScreenWelcomeDeploySettings, outFilename
 	// and the file name specified as the function arguments.
 	outFilename = filepath.Join(outDirectory, outFilename)
 
-	// Open the input file name for reading.
-	var inFile *os.File
-	inFile, err = os.Open(inFilename)
-	if err != nil {
-		err = errors.Wrapf(err, "failed to open input file '%s'", inFilename)
-		return
-	}
-	defer func() {
-		if closeErr := inFile.Close(); closeErr != nil && err == nil {
-			err = errors.Wrapf(closeErr, "failed to close input file '%s'", inFilename)
-		}
-	}()
-	reader := bufio.NewReader(inFile)
-
-	// Open the output file for writing.
-	var outFile *os.File
-	outFile, err = os.OpenFile(outFilename, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
-	if err != nil {
-		err = errors.Wrapf(err, "failed to open output file '%s'", outFilename)
-		return
-	}
-	defer func() {
-		if closeErr := outFile.Close(); closeErr != nil && err == nil {
-			err = errors.Wrapf(closeErr, "failed to close output file '%s'", outFilename)
-		}
-	}()
-	writer := bufio.NewWriter(outFile)
-
 	// Copy the file.
-	_, err = io.Copy(writer, reader)
-	if err != nil {
-		err = errors.Wrapf(err, "failed to copy file '%s' to '%s'", inFilename, outFilename)
-	}
+	err = storkutil.CopyFile(outFilename, inFilename)
 	return
 }
 

@@ -43,6 +43,11 @@ func (e *ctrlcError) Error() string {
 
 // Creates and prepares a cert store for the agent purposes.
 // Exit the application on failure.
+//
+// This function constructs a cert store that reads the files from the fixed
+// paths. These paths were accidentally changed in Stork 2.6.0 and reverted in
+// the next release. This function moves the files created under these improper
+// paths back to their original locations.
 func mustSetupCertStore() *agent.CertStore {
 	certStore := agent.NewCertStoreDefault()
 	err := agent.MoveCertStoreFiles()
