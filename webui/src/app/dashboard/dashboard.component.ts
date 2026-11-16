@@ -31,6 +31,7 @@ import { VersionStatusComponent } from '../version-status/version-status.compone
 import { Tooltip } from '@openng/optimus-ui/tooltip'
 import { Tag } from '@openng/optimus-ui/tag'
 import { EventsPanelComponent } from '../events-panel/events-panel.component'
+import { HeatMapComponent } from '../heat-map/heat-map.component'
 import { HumanCountPipe } from '../pipes/human-count.pipe'
 import { SurroundPipe } from '../pipes/surround.pipe'
 import { DurationPipe } from '../pipes/duration.pipe'
@@ -101,6 +102,7 @@ type DhcpOverviewParsed = ModifyDeep<
         Tag,
         NgTemplateOutlet,
         EventsPanelComponent,
+        HeatMapComponent,
         DecimalPipe,
         TitleCasePipe,
         HumanCountPipe,
