@@ -20,6 +20,7 @@ import { PoolBarsComponent } from '../pool-bars/pool-bars.component'
 import { UtilizationStatsChartsComponent } from '../utilization-stats-charts/utilization-stats-charts.component'
 import { JsonTreeRootComponent } from '../json-tree-root/json-tree-root.component'
 import { DhcpOptionSetViewComponent } from '../dhcp-option-set-view/dhcp-option-set-view.component'
+import { HeatMapComponent } from '../heat-map/heat-map.component'
 
 /**
  * A component displaying a tab for a selected subnet.
@@ -41,6 +42,7 @@ import { DhcpOptionSetViewComponent } from '../dhcp-option-set-view/dhcp-option-
         JsonTreeRootComponent,
         CascadedParametersBoardComponent,
         DhcpOptionSetViewComponent,
+        HeatMapComponent,
     ],
 })
 export class SubnetTabComponent implements OnInit {

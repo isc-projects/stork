@@ -198,6 +198,11 @@
                 </p-fieldset>
             </div>
         }
+        <div class="mb-4">
+            <p-fieldset id="stats-allocation-heatmap" legend="Heat Maps">
+                <app-heat-map subnetID="{{ subnet.id }}"></app-heat-map>
+            </p-fieldset>
+        </div>
 
         @for (localSubnet of subnet.localSubnets; track localSubnet; let i = $index) {
             <div class="mb-4">
