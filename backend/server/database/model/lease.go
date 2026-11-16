@@ -283,3 +283,185 @@ func DeleteLeasesUnseenSince(tx *pg.Tx, daemonID int64, currentSeenAt int64) err
 		Delete()
 	return err
 }
+
+// The data for one bucket in a histogram showing information about leases.
+type LeaseHistogramBucket struct {
+	// The number of the bucket (1-indexed).
+	Bucket int
+	// The smallest IP address inside this bucket.
+	BucketBottom string
+	// The largest IP address inside this bucket.
+	BucketTop string
+	// The count of some lease-related event affecting IP addresses in the range
+	// from BucketBottom to BucketTop. This could be:
+	// - the number of active leases to IPs in the range right now
+	// In the future, it might be:
+	// - the number of lease allocations to IPs the range in the past 24h
+	Frequency int
+	// `Frequency` divided by the size of the bucket.
+	FrequencyPercent float64
+}
+
+// Get a histogram of lease allocations in a particular IPv4 subnet at this
+// moment.
+//
+// The histogram data will be returned as an ordered list of buckets, each one
+// including the bucket number (1-indexed), the lowest and highest IP addresses
+// included in that bucket, a count of the number of active leases in the
+// bucket, and the percentage of IPs in the bucket with an active lease (range
+// 0-1). The histogram will always have 256 equally-sized buckets. The histogram
+// will always show at least a /24, even if the subnet referred to by subnetID
+// has fewer addresses than a /24. The behavior of this function is undefined if
+// called on an IPv6 subnet.
+func GetLeaseAllocationHistogramForIPv4Subnet(db *pg.DB, subnetID int64) ([]LeaseHistogramBucket, error) {
+	dataCTE := getLeaseIPsForSubnet(db, subnetID)
+	bucketSettingsCTE := getBucketSettingsForOneSubnet(db, subnetID)
+	return getLeaseAllocationHistogram(db, dataCTE, bucketSettingsCTE)
+}
+
+// Get a histogram of lease allocations in all known IPv4 subnets at this moment.
+//
+// The histogram data will be returned as an ordered list of buckets, each one
+// including the bucket number (1-indexed), the lowest and highest IP addresses
+// included in that bucket, a count of the number of active leases in the
+// bucket, and the percentage of IPs in the bucket with an active lease (range
+// 0-1). The histogram will always have 256 equally-sized buckets. The histogram
+// will always show at least a /24, even if the IPv4 subnets known to Stork all
+// occupy an area smaller than a /24.
+func GetLeaseAllocationHistogramForAllIPv4Subnets(db *pg.DB) ([]LeaseHistogramBucket, error) {
+	dataCTE := getLeaseIPsForAllSubnets(db, 4)
+	bucketSettingsCTE := getBucketSettingsForAllIPv4Subnets(db)
+	return getLeaseAllocationHistogram(db, dataCTE, bucketSettingsCTE)
+}
+
+// Get a histogram of lease allocations based on two Common Table Expressions.
+// `dataCTE` must return a list of IP addresses with the column name
+// `ip_address`. `bucketSettingsCTE` must return a table with one row and
+// four columns:
+//   - `bucket_count` with the number of buckets to compute
+//   - `min_value` with the lower boundary of the first bucket
+//   - `max_value` with the upper boundary of the last bucket
+//   - `bucket_size` with the size (in number of contained IP addresses) of each
+//     bucket (all buckets must be the same size).
+func getLeaseAllocationHistogram(db *pg.DB, dataCTE *pg.Query, bucketSettingsCTE *pg.Query) ([]LeaseHistogramBucket, error) {
+	// To all ye who venture here:
+	//
+	// I am sorry that this is incomprehensible. GoPG claims that its design goal
+	// is "to help you write SQL, not to hide or replace it with custom dialect."
+	// As you can see below, they have not met this goal, particularly when you do
+	// anything that strays from the beaten path.
+	histogramCTE := db.Model().
+		// This is how you get GoPG to let you specify a "FROM" clause for "tables"
+		// that are defined as Common Table Expressions.
+		TableExpr("formatted_data, bucket_settings").
+		// Do the histogram bucket size computation based on the IP, the chart area,
+		// and the static bucket count.
+		ColumnExpr("WIDTH_BUCKET(inet4_to_bigint(ip_address), bucket_settings.min_value, bucket_settings.max_value, (SELECT bucket_count FROM bucket_settings)) AS bucket").
+		// Aggregate the results by counting unique IPs per bucket.
+		ColumnExpr("COUNT(ip_address) AS frequency").
+		Group("bucket").
+		Order("bucket")
+
+	// Compute the boundaries of each histogram bucket so that consumers of this
+	// data can easily determine which range of IPs is included in each bucket.
+	allBucketsCTE := db.Model().
+		TableExpr("bucket_settings, GENERATE_SERIES(1, bucket_settings.bucket_count) AS fill_buckets (bucket)").
+		ColumnExpr("fill_buckets.bucket AS bucket").
+		ColumnExpr(`FLOOR(
+bucket_settings.min_value + (fill_buckets.bucket - 1) * (
+bucket_settings.max_value - bucket_settings.min_value + 1
+) / (SELECT bucket_count FROM bucket_settings)
+)::bigint AS min_value`).
+		ColumnExpr(`FLOOR(
+bucket_settings.min_value + fill_buckets.bucket * (
+bucket_settings.max_value - bucket_settings.min_value
+) / (SELECT bucket_count FROM bucket_settings)
+)::bigint AS max_value`)
+
+	buckets := make([]LeaseHistogramBucket, 0, 256)
+
+	err := db.Model().
+		// Assemble all of the common table expressions.
+		With("formatted_data", dataCTE).
+		With("bucket_settings", bucketSettingsCTE).
+		// These two reference the prior two by name, so they must come later.
+		With("histogram", histogramCTE).
+		With("all_buckets", allBucketsCTE).
+		// Final query which assembles all the pieces from above into a useful result.
+		ColumnExpr("all_buckets.bucket AS bucket").
+		ColumnExpr("bigint_to_inet4(all_buckets.min_value) AS bucket_bottom").
+		ColumnExpr("bigint_to_inet4(all_buckets.max_value) AS bucket_top").
+		ColumnExpr("SUM(COALESCE(histogram.frequency, 0)) AS frequency").
+		ColumnExpr("SUM(COALESCE(histogram.frequency, 0)) / (SELECT bucket_size FROM bucket_settings) AS frequency_percent").
+		// Simpler variation of the table trick above, for when there's just one
+		// table name rather than a full expression.
+		Table("all_buckets").
+		Join("FULL OUTER JOIN histogram ON all_buckets.bucket = histogram.bucket").
+		// The bucket_bottom and bucket_top look redundant, but they must appear in
+		// the "group by" clause or PostgreSQL will not allow all_buckets.min_value
+		// or all_buckets.max_value to appear in the "select" clause.
+		Group("all_buckets.bucket", "bucket_bottom", "bucket_top").
+		Order("all_buckets.bucket").
+		Select(&buckets)
+
+	return buckets, err
+}
+
+// Common Table Expression which retrieves all of the unique IPs which are
+// currently leased out for a particular subnet.
+func getLeaseIPsForSubnet(db *pg.DB, subnetID int64) *pg.Query {
+	return db.Model((*Lease)(nil)).
+		Where("subnet_id = ?", subnetID).
+		Column("ip_address").
+		// Distinct is required to ensure each lease is only counted once across all
+		// HA relationships.
+		Distinct()
+}
+
+// Common Table Expression which retrieves all of the unique IPs which are
+// currently leased out for all subnets of a particular address family.
+func getLeaseIPsForAllSubnets(db *pg.DB, family int) *pg.Query {
+	return db.Model((*Lease)(nil)).
+		Where("FAMILY(ip_address) = ?", family).
+		Column("ip_address").
+		// Distinct is required to ensure each lease is only counted once across all
+		// HA relationships.
+		Distinct()
+}
+
+// Common Table Expression which calculates the bucket settings necessary to
+// produce a histogram of IP address allocations for one subnet.
+func getBucketSettingsForOneSubnet(db *pg.DB, subnetID int64) *pg.Query {
+	return db.Model((*Subnet)(nil)).
+		Where("id = ?", subnetID).
+		// Always show 256 buckets.
+		ColumnExpr("256 AS bucket_count").
+		// Ensure that the smallest possible chart area is a /24 (with 256 addresses in it).
+		ColumnExpr("inet4_to_bigint(NETWORK(clamp_cidr(?, 24))) AS min_value", pg.Ident("prefix")).
+		ColumnExpr("inet4_to_bigint(BROADCAST(clamp_cidr(?, 24))) AS max_value", pg.Ident("prefix")).
+		// Compute the size of each bucket (the number of IP addresses in it), which
+		// is easy to do for this case because it's always a power of two, and the
+		// exponent is derived from the netmask length!
+		// 2^(24 - 24) = 2^0 = 1, so for a /24, there is 1 IP per bucket.
+		// 2^(24 - 23) = 2^1 = 2, so for a /23, there are 2 IPs per bucket.
+		// etc.
+		ColumnExpr("POWER(2, 24 - LEAST(MASKLEN(?), 24)) AS bucket_size", pg.Ident("prefix"))
+}
+
+// Common Table Expression which calculates the bucket settings necessary to
+// produce a histogram of IP address allocations for all IPv4 subnets known to
+// Stork.
+func getBucketSettingsForAllIPv4Subnets(db *pg.DB) *pg.Query {
+	return db.Model((*Subnet)(nil)).
+		Where("family(prefix) = 4").
+		// Always show 256 buckets.
+		ColumnExpr("256 AS bucket_count").
+		// Ensure that the smallest possible chart area is a /24 (with 256 addresses
+		// in it) *and* that the chart area covers the smallest subnet (down to /24)
+		// that contains every other IPv4 sunbet known to Stork.
+		ColumnExpr("inet4_to_bigint(NETWORK(clamp_cidr(INET_MERGE(MIN(?0), MAX(?0)), 24))) AS min_value", pg.Ident("prefix")).
+		ColumnExpr("inet4_to_bigint(BROADCAST(clamp_cidr(INET_MERGE(MIN(?0), MAX(?0)), 24))) AS max_value", pg.Ident("prefix")).
+		// Same bucket size computation as above, but now with the
+		// smallest-covering-subnet expression used in the previous two lines.
+		ColumnExpr("POWER(2, 24 - LEAST(MASKLEN(inet_merge(MIN(?0), MAX(?0))), 24)) AS bucket_size", pg.Ident("prefix"))
+}

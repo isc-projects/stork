@@ -1059,3 +1059,69 @@ func TestDeleteLeasesUnseenSince(t *testing.T) {
 		require.GreaterOrEqual(t, lease.LastSeenAt, int64(6))
 	}
 }
+
+func TestGetLeaseAllocationHistogramForIPv4Subnet(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+	daemons, subnets := addTestLeaseDaemons(t, db)
+	// This adds 192.0.2.9 and 192.0.2.11 in subnet 0
+	_ = testHelperAddMockLeases(t, db, daemons, subnets)
+
+	// Act
+	var buckets []LeaseHistogramBucket
+	err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
+		var err error
+		buckets, err = GetLeaseAllocationHistogramForIPv4Subnet(tx, subnets[0].ID)
+		return err
+	})
+
+	// Assert
+	require.NoError(t, err)
+	require.Len(t, buckets, 256)
+	for idx, bucket := range buckets {
+		// Only buckets 9 and 11 should have a frequency of 1 (one lease); all
+		// others should be empty (frequency of 0, zero leases)
+		if idx == 9 || idx == 11 {
+			require.EqualValues(t, 1, bucket.Frequency, "bucket %d (%s to %s) should have frequency 1", idx, bucket.BucketBottom, bucket.BucketTop)
+		} else {
+			require.EqualValues(t, 0, bucket.Frequency, "bucket %d (%s to %s) should have frequency 0", idx, bucket.BucketBottom, bucket.BucketTop)
+		}
+	}
+}
+
+func TestGetLeaseAllocationHistogramForAllIPv4Subnets(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+	daemons, subnets := addTestLeaseDaemons(t, db)
+	_ = testHelperAddMockLeases(t, db, daemons, subnets)
+
+	// Act
+	var buckets []LeaseHistogramBucket
+	err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
+		var err error
+		buckets, err = GetLeaseAllocationHistogramForAllIPv4Subnets(tx)
+		return err
+	})
+
+	// Assert
+	require.NoError(t, err)
+	require.Len(t, buckets, 256)
+	for idx, bucket := range buckets {
+		// Only buckets 9 and 11 should have a frequency of 1 (one lease); all
+		// others should be empty (frequency of 0, zero leases)
+		if idx == 9 || idx == 11 {
+			require.EqualValues(t, 1, bucket.Frequency, "bucket %d (%s to %s) should have frequency 1", idx, bucket.BucketBottom, bucket.BucketTop)
+		} else {
+			require.EqualValues(t, 0, bucket.Frequency, "bucket %d (%s to %s) should have frequency 0", idx, bucket.BucketBottom, bucket.BucketTop)
+		}
+	}
+}
+
+// TODO: tests for:
+// - subnet smaller than /24 is expanded to /24 for histogram
+// - histogram bucket IPs cover the whole subnet with no gaps or overlaps
+// - all subnets histogram expands to cover all of the subnets
+// - subnet larger than /24 is covered by a histogram with proper bucket size
+// -
