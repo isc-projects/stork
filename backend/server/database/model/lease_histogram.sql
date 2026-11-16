@@ -106,8 +106,7 @@ select
 	all_buckets.bucket as bucket,
 	bigint_to_inet4(all_buckets.min_value) as bucket_bottom,
 	bigint_to_inet4(all_buckets.max_value) as bucket_top,
-	sum(coalesce(histogram.frequency, 0)) as frequency,
-	sum(coalesce(histogram.frequency, 0)) / (select bucket_size from bucket_settings) as frequency_percent
+	sum(coalesce(histogram.frequency, 0)) as frequency
 from all_buckets
 -- Join the histogram data with the list of all buckets so that the data
 -- includes bucket boundaries and the list includes rows with frequency 0 for
@@ -178,8 +177,7 @@ select
 	all_buckets.bucket as bucket,
 	bigint_to_inet4(all_buckets.min_value) as bucket_bottom,
 	bigint_to_inet4(all_buckets.max_value) as bucket_top,
-	sum(coalesce(histogram.frequency, 0)) as frequency,
-	sum(coalesce(histogram.frequency, 0)) / (select bucket_size from bucket_settings) as frequency_percent
+	sum(coalesce(histogram.frequency, 0)) as frequency
 from all_buckets
 -- Join the histogram data with the list of all buckets so that the data
 -- includes bucket boundaries and the list includes rows with frequency 0 for

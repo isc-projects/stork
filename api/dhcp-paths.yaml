@@ -389,7 +389,7 @@
           schema:
             $ref: "#/definitions/ApiError"
 
-  /subnets/allocationHistogram:
+  /subnets/allocation-histogram:
     get:
       summary: Obtain the raw data for a histogram showing lease allocations within all subnets of a particular address family.
       description: >-
@@ -414,11 +414,13 @@
           description: Address family for which to obtain histogram data.
       responses:
         200:
-          description: Histogram data. The frequency in each bucket is the number of IP addresses inside that bucket range which have allocated leases.
+          description: >-
+            Histogram data. The legendMax is the size of the bucket (in IP
+            addresses contained), the legendMin is 0, and the frequency in each
+            bucket is the number of IP addresses inside that bucket range which
+            have allocated leases.
           schema:
-            type: array
-            items:
-              $ref: "#/definitions/LeaseHistogramBucket"
+            $ref: '#/definitions/LeaseHistogram'
         422:
           description: Unsupported family. This will be returned for any request asking for IPv6 histogram data.
           schema:
@@ -636,7 +638,7 @@
           schema:
             $ref: '#/definitions/ApiError'
 
-  /subnets/{subnetId}/allocationHistogram:
+  /subnets/{subnetId}/allocation-histogram:
     get:
       summary: Obtain the raw data for a histogram showing lease allocations within the subnet.
       description: >-
@@ -656,11 +658,13 @@
           description: Subnet ID for which to obtain histogram data.
       responses:
         200:
-          description: Histogram data. The frequency in each bucket is the number of IP addresses inside that bucket range which have allocated leases.
+          description: >-
+            Histogram data. The legendMax is the size of each bucket (in number
+            of IP addresses contained), the legendMin is 0, and the frequency in
+            each bucket is the number of IP addresses inside that bucket range
+            which have allocated leases.
           schema:
-            type: array
-            items:
-              $ref: "#/definitions/LeaseHistogramBucket"
+            $ref: "#/definitions/LeaseHistogram"
         422:
           description: Unsupported family. This will be returned for any request asking for histogram data for an IPv6 subnet.
           schema:

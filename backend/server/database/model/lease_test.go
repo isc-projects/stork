@@ -1069,12 +1069,7 @@ func TestGetLeaseAllocationHistogramForIPv4Subnet(t *testing.T) {
 	_ = testHelperAddMockLeases(t, db, daemons, subnets)
 
 	// Act
-	var buckets []LeaseHistogramBucket
-	err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
-		var err error
-		buckets, err = GetLeaseAllocationHistogramForIPv4Subnet(tx, subnets[0].ID)
-		return err
-	})
+	buckets, err := GetLeaseAllocationHistogramForIPv4Subnet(db, subnets[0].ID)
 
 	// Assert
 	require.NoError(t, err)
@@ -1098,12 +1093,7 @@ func TestGetLeaseAllocationHistogramForAllIPv4Subnets(t *testing.T) {
 	_ = testHelperAddMockLeases(t, db, daemons, subnets)
 
 	// Act
-	var buckets []LeaseHistogramBucket
-	err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
-		var err error
-		buckets, err = GetLeaseAllocationHistogramForAllIPv4Subnets(tx)
-		return err
-	})
+	buckets, err := GetLeaseAllocationHistogramForAllIPv4Subnets(db)
 
 	// Assert
 	require.NoError(t, err)

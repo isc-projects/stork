@@ -298,8 +298,6 @@ type LeaseHistogramBucket struct {
 	// In the future, it might be:
 	// - the number of lease allocations to IPs the range in the past 24h
 	Frequency int
-	// `Frequency` divided by the size of the bucket.
-	FrequencyPercent float64
 }
 
 // Get a histogram of lease allocations in a particular IPv4 subnet at this
@@ -392,7 +390,6 @@ bucket_settings.max_value - bucket_settings.min_value
 		ColumnExpr("bigint_to_inet4(all_buckets.min_value) AS bucket_bottom").
 		ColumnExpr("bigint_to_inet4(all_buckets.max_value) AS bucket_top").
 		ColumnExpr("SUM(COALESCE(histogram.frequency, 0)) AS frequency").
-		ColumnExpr("SUM(COALESCE(histogram.frequency, 0)) / (SELECT bucket_size FROM bucket_settings) AS frequency_percent").
 		// Simpler variation of the table trick above, for when there's just one
 		// table name rather than a full expression.
 		Table("all_buckets").

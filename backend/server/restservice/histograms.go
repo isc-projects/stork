@@ -2,7 +2,10 @@ package restservice
 
 import (
 	"context"
+	"encoding/binary"
 	"fmt"
+	"math/bits"
+	"net"
 	"net/http"
 
 	"github.com/go-openapi/runtime/middleware"
@@ -13,7 +16,30 @@ import (
 	dhcp "isc.org/stork/server/gen/restapi/operations/d_h_c_p"
 )
 
-func convertHistogramToAPI(fromModel []dbmodel.LeaseHistogramBucket) []*models.LeaseHistogramBucket {
+func findBucketSize(bottomStr, topStr string) int64 {
+	bottomIP := net.ParseIP(bottomStr)
+	topIP := net.ParseIP(topStr)
+	if bottomIP == nil || topIP == nil {
+		return 1
+	}
+
+	// Go internally represents IPv4 addresses as IPv6-mapped addresses, with the
+	// relevant data in the last four bytes.
+	bottomBinary := binary.BigEndian.Uint32(bottomIP[12:16])
+	topBinary := binary.BigEndian.Uint32(topIP[12:16])
+
+	mask := bottomBinary ^ topBinary
+	leadingZeroes := bits.LeadingZeros32(mask)
+
+	// Shift the high bit in a uint32 to the right by the number of leading
+	// zeroes, which calculates the same thing as shifting the the low bit to the
+	// left by (32 - the index of the first set bit), without risk of negative
+	// shifts.
+	bucketSize := 0x100000000 >> leadingZeroes
+	return int64(bucketSize)
+}
+
+func convertHistogramBucketsToAPI(fromModel []dbmodel.LeaseHistogramBucket) []*models.LeaseHistogramBucket {
 	result := make([]*models.LeaseHistogramBucket, 0, len(fromModel))
 	for _, modelBucket := range fromModel {
 		apiBucket := models.LeaseHistogramBucket{
@@ -21,7 +47,6 @@ func convertHistogramToAPI(fromModel []dbmodel.LeaseHistogramBucket) []*models.L
 			BucketBottom:     modelBucket.BucketBottom,
 			BucketTop:        modelBucket.BucketTop,
 			Frequency:        int64(modelBucket.Frequency),
-			FrequencyPercent: modelBucket.FrequencyPercent,
 		}
 		result = append(result, &apiBucket)
 	}
@@ -41,7 +66,7 @@ func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params d
 			Message: &msg,
 		})
 	}
-	histogram, err := dbmodel.GetLeaseAllocationHistogramForAllIPv4Subnets(r.DB)
+ 	histogramData, err := dbmodel.GetLeaseAllocationHistogramForAllIPv4Subnets(r.DB)
 	if err != nil {
 		msg := "Problem fetching histogram data for IPv4 subnets from the database."
 		log.WithError(err).Warn(msg)
@@ -52,8 +77,19 @@ func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params d
 				Message: &msg,
 			})
 	}
+	buckets := convertHistogramBucketsToAPI(histogramData)
+	legendMax := int64(1)
+	if len(buckets) > 0 {
+		firstBucket := buckets[0]
+		legendMax = findBucketSize(firstBucket.BucketBottom, firstBucket.BucketTop)
+	}
+	histogram := models.LeaseHistogram{
+		Buckets: buckets,
+		LegendMin: 0,
+		LegendMax: legendMax,
+	}
 	rsp := dhcp.NewGetAllSubnetsAllocationHistogramOK().
-		WithPayload(convertHistogramToAPI(histogram))
+		WithPayload(&histogram)
 	return rsp
 }
 
@@ -72,7 +108,7 @@ func (r *RestAPI) GetSubnetAllocationHistogram(ctx context.Context, params dhcp.
 			Message: &msg,
 		})
 	}
-	histogram, err := dbmodel.GetLeaseAllocationHistogramForIPv4Subnet(r.DB, params.SubnetID)
+	histogramData, err := dbmodel.GetLeaseAllocationHistogramForIPv4Subnet(r.DB, params.SubnetID)
 	if err != nil {
 		msg := fmt.Sprintf("Problem fetching histogram data for subnet with ID %d from DB", params.SubnetID)
 		log.WithError(err).Warn(msg)
@@ -80,7 +116,18 @@ func (r *RestAPI) GetSubnetAllocationHistogram(ctx context.Context, params dhcp.
 			Message: &msg,
 		})
 	}
+	buckets := convertHistogramBucketsToAPI(histogramData)
+	legendMax := int64(1)
+	if len(buckets) > 0 {
+		firstBucket := buckets[0]
+		legendMax = findBucketSize(firstBucket.BucketBottom, firstBucket.BucketTop)
+	}
+	histogram := models.LeaseHistogram{
+		Buckets: buckets,
+		LegendMin: 0,
+		LegendMax: legendMax,
+	}
 	rsp := dhcp.NewGetSubnetAllocationHistogramOK().
-		WithPayload(convertHistogramToAPI(histogram))
+		WithPayload(&histogram)
 	return rsp
 }

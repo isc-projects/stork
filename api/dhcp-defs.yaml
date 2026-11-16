@@ -112,8 +112,19 @@
       frequency:
         type: integer
         x-omitempty: false
-      frequencyPercent:
-        type: number
+
+  LeaseHistogram:
+    type: object
+    properties:
+      buckets:
+        type: array
+        items:
+          $ref: '#/definitions/LeaseHistogramBucket'
+      legendMin:
+        type: integer
+        x-omitempty: false
+      legendMax:
+        type: integer
         x-omitempty: false
 
 # Option
