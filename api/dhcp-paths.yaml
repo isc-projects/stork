@@ -389,6 +389,45 @@
           schema:
             $ref: "#/definitions/ApiError"
 
+  /subnets/allocationHistogram:
+    get:
+      summary: Obtain the raw data for a histogram showing lease allocations within all subnets of a particular address family.
+      description: >-
+        Obtains the raw data for a histogram showing what addresses (IPv4) or
+        prefixes (IPv6) are allocated in all subnets of the specified address
+        family. IPv6 subnets are not supported yet. This request may be
+        expensive/slow for very large deployments with high utilization. The
+        server will cache the result for up to 5 minutes in order to mitigate
+        potential performance impacts on Stork.
+      operationId: getAllSubnetsAllocationHistogram
+      tags:
+        - DHCP
+      parameters:
+        - name: family
+          in: query
+          type: integer
+          # Can't use *IPTYPE here because according to the parser, it's an unknown anchor.
+          enum:
+            - 4
+            - 6
+          required: true
+          description: Address family for which to obtain histogram data.
+      responses:
+        200:
+          description: Histogram data. The frequency in each bucket is the number of IP addresses inside that bucket range which have allocated leases.
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/LeaseHistogramBucket"
+        422:
+          description: Unsupported family. This will be returned for any request asking for IPv6 histogram data.
+          schema:
+            $ref: "#/definitions/ApiError"
+        default:
+          description: generic error response
+          schema:
+            $ref: "#/definitions/ApiError"
+        
   /subnets/{id}:
     get:
       summary: Get a subnet by ID.
@@ -597,6 +636,40 @@
           schema:
             $ref: '#/definitions/ApiError'
 
+  /subnets/{subnetId}/allocationHistogram:
+    get:
+      summary: Obtain the raw data for a histogram showing lease allocations within the subnet.
+      description: >-
+        Obtains the raw data for a histogram showing what addresses (IPv4) or
+        prefixes (IPv6) are allocated in the subnet. IPv6 subnets are not
+        supported yet. This request may be expensive/slow for very large subnets
+        with high utilization. The server will cache the result for up to 5
+        minutes in order to mitigate potential performance impacts on Stork.
+      operationId: getSubnetAllocationHistogram
+      tags:
+        - DHCP
+      parameters:
+        - in: path
+          name: subnetId
+          type: integer
+          required: true
+          description: Subnet ID for which to obtain histogram data.
+      responses:
+        200:
+          description: Histogram data. The frequency in each bucket is the number of IP addresses inside that bucket range which have allocated leases.
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/LeaseHistogramBucket"
+        422:
+          description: Unsupported family. This will be returned for any request asking for histogram data for an IPv6 subnet.
+          schema:
+            $ref: "#/definitions/ApiError"
+        default:
+          description: generic error response
+          schema:
+            $ref: "#/definitions/ApiError"
+        
   /shared-networks:
     get:
       summary: Get list of DHCP shared networks.

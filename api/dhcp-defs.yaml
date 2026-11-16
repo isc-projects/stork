@@ -100,6 +100,22 @@
       total:
         type: integer
 
+  LeaseHistogramBucket:
+    type: object
+    properties:
+      bucket:
+        type: integer
+      bucketBottom:
+        type: string
+      bucketTop:
+        type: string
+      frequency:
+        type: integer
+        x-omitempty: false
+      frequencyPercent:
+        type: number
+        x-omitempty: false
+
 # Option
 
   DHCPOptionField:
