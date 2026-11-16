@@ -568,6 +568,16 @@ func GetSubnet(dbi dbops.DBI, subnetID int64) (*Subnet, error) {
 	return subnet, err
 }
 
+// Fetches the address family of a subnet (by ID) from the database.
+func GetSubnetAddressFamily(dbi dbops.DBI, subnetID int64) (int, error) {
+	family := 0
+	err := dbi.Model((*Subnet)(nil)).
+		Where("id = ?", subnetID).
+		ColumnExpr("FAMILY(prefix) AS family").
+		Select(&family)
+	return family, err
+}
+
 // Fetches all subnets associated with the given daemon by ID.
 func GetSubnetsByDaemonID(dbi dbops.DBI, daemonID int64) ([]Subnet, error) {
 	subnets := []Subnet{}
