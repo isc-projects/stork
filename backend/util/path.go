@@ -1,6 +1,8 @@
 package storkutil
 
 import (
+	"bufio"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -68,4 +70,38 @@ func GetFirstExistingPathOrDefault(defaultPath string, paths ...string) string {
 		}
 	}
 	return defaultPath
+}
+
+// Copy a file. If the target file exists, it is overwritten.
+func CopyFile(targetPath, sourcePath string) (err error) {
+	sourceFile, err := os.Open(sourcePath)
+	if err != nil {
+		return errors.Wrap(err, "cannot open source file")
+	}
+	defer func() {
+		closeErr := sourceFile.Close()
+		if err == nil && closeErr != nil {
+			err = errors.Wrapf(closeErr, "failed to close source file '%s'", sourcePath)
+		}
+	}()
+	sourceBuffer := bufio.NewReader(sourceFile)
+
+	targetFile, err := os.OpenFile(
+		targetPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644,
+	)
+	if err != nil {
+		return errors.Wrap(err, "cannot open target file")
+	}
+	defer func() {
+		closeErr := targetFile.Close()
+		if err == nil && closeErr != nil {
+			err = errors.Wrapf(closeErr, "failed to close target file '%s'", targetPath)
+		}
+	}()
+	targetBuffer := bufio.NewWriter(targetFile)
+
+	_, err = io.Copy(targetBuffer, sourceBuffer)
+	return errors.Wrapf(err,
+		"cannot copy file from '%s' to '%s'", sourcePath, targetPath,
+	)
 }

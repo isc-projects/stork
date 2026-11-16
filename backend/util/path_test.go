@@ -152,3 +152,46 @@ func TestResolveRelativePathToExecRelativePath(t *testing.T) {
 	expected := filepath.Clean(filepath.Join(execDir, relPath))
 	require.Equal(t, expected, resolved)
 }
+
+// Test that the files are copied properly.
+func TestCopyFile(t *testing.T) {
+	// Arrange
+	sandbox := testutil.NewSandbox()
+	sourcePath, _ := sandbox.Write("source", "value")
+	targetPath := filepath.Join(sandbox.BasePath, "target")
+
+	// Act
+	err := CopyFile(targetPath, sourcePath)
+
+	// Assert
+	require.NoError(t, err)
+	targetContent, err := os.ReadFile(targetPath)
+	require.NoError(t, err)
+	require.Equal(t, targetContent, []byte("value"))
+}
+
+// Test that the coping errors are handled. Checks some scenarios.
+func TestCopyFileFail(t *testing.T) {
+	// Arrange
+	sandbox := testutil.NewSandbox()
+	sourcePath, _ := sandbox.Write("source", "value")
+	targetPath := filepath.Join(sandbox.BasePath, "target")
+	nonExistPath := filepath.Join(sandbox.BasePath, "non-exist")
+	unavailablePath := filepath.Join(sandbox.BasePath, "non-exist-dir", "unavailable")
+
+	t.Run("missing source", func(t *testing.T) {
+		// Act
+		err := CopyFile(nonExistPath, targetPath)
+
+		// Assert
+		require.Error(t, err)
+	})
+
+	t.Run("missing target", func(t *testing.T) {
+		// Act
+		err := CopyFile(sourcePath, unavailablePath)
+
+		// Assert
+		require.Error(t, err)
+	})
+}
