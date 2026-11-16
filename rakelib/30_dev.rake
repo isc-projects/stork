@@ -1370,10 +1370,16 @@ namespace :update do
         end
     end
 
-    desc 'Update Storybook to the latest version'
+    desc 'Update Storybook to the specific version
+        VERSION - target Storybook version, user major-only or major.minor, required'
     task :storybook => [NPX] + WEBUI_CODEBASE do
+        version=ENV["VERSION"]
+        if version.nil?
+            fail "Provide VERSION variable"
+        end
+
         Dir.chdir("webui") do
-            sh NPX, "storybook@latest", "upgrade", "--disable-telemetry"
+            sh NPX, "storybook@#{version}", "upgrade", "--disable-telemetry"
         end
     end
 
