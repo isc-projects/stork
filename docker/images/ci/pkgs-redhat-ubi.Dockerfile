@@ -1,11 +1,11 @@
-FROM redhat/ubi10:10.0
+FROM redhat/ubi10:10.3
 
 # To update the Go version, go to https://go.dev/dl/, find suitable
 # version, also get the linux-amd64 and linux-arm64 SHA256 sums.
 # In the future, we could semi automate it using https://go.dev/dl/?mode=json
-ARG GO_VERSION=1.26.10
-ARG GO_SHA256_AMD64=ccfe7ae822d2c2f41f4fe7c956199967a4dac22d0ee0d2b2bfdb440aab3b20c5
-ARG GO_SHA256_ARM64=3f4227ce7b206a513e794f1393adb473a07b46e94d18bd15d1c684bbb7319797
+ARG GO_VERSION=1.26.11
+ARG GO_SHA256_AMD64=9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec
+ARG GO_SHA256_ARM64=6c2f29b458b5add0835f18b776f69c8881a6d88428f1484a6da55755e620757e
 
 ENV PATH="/root/go/bin:/usr/local/go/bin:${PATH}"
 
@@ -13,7 +13,7 @@ WORKDIR /repo
 RUN dnf install -y \
     git-2.52.* \
     java-21-openjdk-headless-21.0.* \
-    tzdata-java-2026e \
+    tzdata-java-2026f \
     man-db-2.12.* \
     make-4.* \
     nodejs-22.23.* \
