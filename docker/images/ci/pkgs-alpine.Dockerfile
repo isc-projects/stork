@@ -1,4 +1,4 @@
-FROM golang:1.26.10-alpine3.23
+FROM golang:1.26.11-alpine3.23
 
 RUN apk add --no-cache \
     ruby-rake~13 \
