@@ -641,19 +641,19 @@ go_live_pprof_ver = 'v1.0.9'
 mockgen_ver = 'v0.6.0'
 dlv_ver = 'v1.26.3'
 gdlv_ver = 'v1.17.0'
-govulncheck_ver = 'v1.8.0'
+govulncheck_ver = 'v1.9.0'
 goswagger_ver = 'v0.36.6'
 protoc_ver = '31.1'
 protoc_gen_go_ver = 'v1.36.12'
 protoc_gen_go_grpc_ver = 'v1.6.2'
-nfpm_ver = 'v2.47.0'
+nfpm_ver = 'v2.49.0'
 # TODO: In case of a new release, check if the false-positive detection in
 # the "isInternalRun" function in "backend/server/configreview/dispatcher.go"
 # is observed. If it isn't, remove the gosec suppression.
 golangcilint_ver = '2.12.2'
 
 # UI-related
-openapi_generator_ver = '7.26.0'
+openapi_generator_ver = '7.27.0'
 
 # Other
 shellcheck_ver = '0.11.0'

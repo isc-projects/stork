@@ -1,4 +1,4 @@
-FROM ruby:3.3.5-bullseye
+FROM ruby:3.3.9-bullseye
 
 # It is a minimal image based on Debian with old GLIBC version that is
 # suitable for building Stork Go binaries (and nothing else). It is used to
@@ -8,9 +8,9 @@ FROM ruby:3.3.5-bullseye
 # To update the Go version, go to https://go.dev/dl/, find suitable
 # version, also get the linux-amd64 and linux-arm64 SHA256 sums.
 # In the future, we could semi automate it using https://go.dev/dl/?mode=json
-ARG GO_VERSION=1.26.9
-ARG GO_SHA256_AMD64=42d158b4d8f7b61ac0a830567c940a86098fb7aac52e467a5ebec03ef5cc2f8d
-ARG GO_SHA256_ARM64=4a97373d49fcacdcf3694fea368a500b00ee3e963974f3e7514132717632f052
+ARG GO_VERSION=1.26.11
+ARG GO_SHA256_AMD64=9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec
+ARG GO_SHA256_ARM64=6c2f29b458b5add0835f18b776f69c8881a6d88428f1484a6da55755e620757e
 
 ENV PATH="/root/go/bin:/usr/local/go/bin:${PATH}"
 
