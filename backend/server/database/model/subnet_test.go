@@ -1423,6 +1423,30 @@ func TestGetSubnetFamily(t *testing.T) {
 	require.EqualValues(t, 6, s6.GetFamily())
 }
 
+// Check that [GetSubnetAddressFamily] can get just the address family
+// for a subnet by ID.
+func TestGetSubnetAddressFamily(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	daemons := addTestSubnetDaemons(t, db)
+	require.Len(t, daemons, 4)
+
+	subnet := &Subnet{
+		Prefix: "192.0.2.0/24",
+	}
+	err := AddSubnet(db, subnet)
+	require.NoError(t, err)
+	require.NotZero(t, subnet.ID)
+
+	// Act
+	family, err := GetSubnetAddressFamily(db, subnet.ID)
+
+	// Assert
+	require.Equal(t, 4, family)	
+}
+
 // Check getting subnets with local subnets.
 func TestGetSubnetsWithLocalSubnets(t *testing.T) {
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
