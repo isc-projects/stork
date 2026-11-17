@@ -24,7 +24,9 @@ type certPaths struct {
 }
 
 // Returns the slice of all paths in the certPaths structure.
-// They have deterministic order.
+// They have a deterministic but unspecified order. It allows matching the
+// paths of two objects in a loop. But we shouldn't rely on the position of the
+// given path in the slice.
 func (p *certPaths) getAll() []string {
 	return []string{
 		p.caPath,
