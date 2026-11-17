@@ -586,7 +586,6 @@ func inspectNotMovedPaths(actualPaths certPaths, legacyPaths certPaths) {
 					" locations." +
 					" See: https://kb.isc.org/stork-cert-paths",
 			)
-
 		} else {
 			// Only the legacy files exist but they are invalid.
 			// The administrator should remove the legacy files and re-register.

@@ -568,7 +568,6 @@ func TestInspectNotMovedPaths(t *testing.T) {
 		require.Contains(t, stdout, "you can try to move the 'old' files into 'new' paths")
 		// Signal the Stork can be re-registered.
 		require.Contains(t, stdout, "or re-register the Stork agent")
-
 	})
 
 	t.Run("actual valid, legacy invalid", func(t *testing.T) {
