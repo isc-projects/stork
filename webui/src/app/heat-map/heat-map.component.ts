@@ -1,6 +1,6 @@
 import { Component, viewChild, ElementRef, input, signal, inject, WritableSignal } from '@angular/core'
-import { toObservable } from '@angular/core/rxjs-interop'
-import { merge, map, switchMap, tap, of, catchError, filter, Observable } from 'rxjs'
+import { toObservable, toSignal } from '@angular/core/rxjs-interop'
+import { merge, map, switchMap, tap, of, share, filter, Observable } from 'rxjs'
 import { MessageService } from '@openng/optimus-ui/api'
 import { ButtonModule } from '@openng/optimus-ui/button'
 import { LeaseHistogram } from '../backend/model/leaseHistogram'
@@ -74,8 +74,15 @@ export class HeatMapComponent {
         }),
         switchMap((inputs) => {
             return this.toAPIRequest(inputs)
-        })
+        }),
+        share()
     )
+
+    /**
+     * A description of the boundaries and bucket size for the chart.
+     */
+    private chartDescription$ = this.apiRequest$.pipe(map(this.describeHistogramParams))
+    chartDescription = toSignal(this.chartDescription$, { initialValue: null })
 
     /**
      * Convert the input data into an API request to the Stork backend.
@@ -123,20 +130,33 @@ export class HeatMapComponent {
     /**
      * Compute color mix percentage values for a point along a gradient.
      *
-     * Given a list of gradient stops (equally spaced with the first and last
-     * stops at 0 and 1 respectively) and a point between them (range [0,1]),
-     * compute the percentage values for each color such that the CSS
-     * `color-mix()` function will produce the same color as one would obtain by
-     * sampling the gradient at that point. The percentages will be returned as a
-     * list, in order corresponding to the input stops list.
+     * Given a list of linear gradient stops (equally spaced with the first and
+     * last stops at 0 and 1 respectively) and a point between them (range
+     * [0,1]), compute the percentage values for the two relevant colors such
+     * that the CSS `color-mix()` function will produce the same color as one
+     * would obtain by sampling the gradient at that point. The percentages will
+     * be returned with the colors in a list.
      *
-     * The linear interpolations done in this function only produce correct color
-     * results when the output percentages are mixed in a perceptually linear
-     * color space, such as okLab.
+     * The linear interpolations done in this function only produce correct
+     * color results when the output percentages are mixed in a perceptually
+     * linear color space, such as okLab.
+
+     * This function must only return a two-element list, because Chrome doesn't
+     * implement support for an arbitrary list of colors yet. See:
+     * 
+     * - https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/color-mix#browser_compatibility
+     * - https://crbug.com/493736782
+     *
+     * Once that bug is fixed, this can be reverted to its form from an earlier
+     * commit when the implementation was cleaner and didn't have to work around
+     * Google's nonsense.
      */
-    private sampleGradientAt(stops: string[], point: number): string[] {
+    private sampleGradientAt(stops: string[], point: number): [[string, number], [string, number]] {
         const divisor = stops.length - 1
-        let result = Array(stops.length).fill(0)
+        let result: [[string, number], [string, number]] = [
+            ['', 0],
+            ['', 0],
+        ]
         for (let idx = 1; idx < stops.length; idx++) {
             const prevStop = (idx - 1) / divisor
             const thisStop = idx / divisor
@@ -148,11 +168,12 @@ export class HeatMapComponent {
                 //                 l - v_0 = t * (v_1 - v_0)          // commutative property
                 // (l - v_0) / (v_1 - v_0) = t                        // divide (v_1 - v_0)
                 const lerpPercent = ((point - prevStop) / (thisStop - prevStop)) * 100
-                result[idx - 1] = 100 - lerpPercent
-                result[idx] = lerpPercent
+                result[0] = [stops[idx - 1], 100 - lerpPercent]
+                result[1] = [stops[idx], lerpPercent]
+                break
             }
         }
-        return result.map((value) => `${value}%`)
+        return result
     }
 
     /**
@@ -199,14 +220,14 @@ export class HeatMapComponent {
         maxValue: number | null | undefined
     ) {
         // Layout constants (for easy fiddling).
-      const width = ctx.canvas.width
-			const height = ctx.canvas.height
+        const width = ctx.canvas.width
+        const height = ctx.canvas.height
         const horizontalAxisMargin = 40
         const verticalAxisMargin = 28
         const horizontalMarginMultiplier = 2
         // Compute the label used for the maximum value end of the legend.
-      const gradientHorizontalMargin = horizontalAxisMargin * horizontalMarginMultiplier
-			// '0' is a sensible assumption for the minimum value.
+        const gradientHorizontalMargin = horizontalAxisMargin * horizontalMarginMultiplier
+        // '0' is a sensible assumption for the minimum value.
         const minValueLabel = minValue ? humanCount(minValue) : '0'
         const maxValueLabel = maxValue ? humanCount(maxValue) : '?'
         ctx.font = "24px 'Open Sans', 'Helvetica Neue', sans-serif"
@@ -255,13 +276,6 @@ export class HeatMapComponent {
     }
 
     /**
-     * Zip two arrays (of the same length) together.
-     */
-    private zip(a: any[], b: any[]): [any, any][] {
-        return a.map((value, idx) => [value, b[idx]])
-    }
-
-    /**
      * Render the grid of buckets.
      */
     private renderGrid(ctx: CanvasRenderingContext2D, histogram: LeaseHistogram) {
@@ -272,36 +286,50 @@ export class HeatMapComponent {
         const bucketsPerRow = 16
         // Computed values based on the above constants.
         const gridSize = squareSize * bucketsPerRow + squareGap * (bucketsPerRow - 1)
-      const horizontalMargin = (ctx.canvas.width - gridSize) / 2
-			const legendMax = histogram.legendMax < 1 ? 1 : histogram.legendMax
+        const horizontalMargin = (ctx.canvas.width - gridSize) / 2
+        const legendMax = histogram.legendMax < 1 ? 1 : histogram.legendMax
         for (const bucket of histogram.buckets) {
             const bucketIdx = bucket.bucket - 1
             const bucketRow = Math.floor(bucketIdx / bucketsPerRow)
             const bucketCol = bucketIdx % bucketsPerRow
             const bucketOriginX = horizontalMargin + bucketCol * squareSize + bucketCol * squareGap
             const bucketOriginY = verticalLeadingMargin + bucketRow * squareSize + bucketRow * squareGap
-            const colorMixPercentages = this.sampleGradientAt(
-                this.gradientStops,
-                bucket.frequency / legendMax
-            )
-            const colorStr = this.zip(this.gradientStops, colorMixPercentages)
-                .map(([stop, percent]) => `${stop} ${percent}`)
-                .join(', ')
+            const colorMixPercentages = this.sampleGradientAt(this.gradientStops, bucket.frequency / legendMax)
+            const colorStr = colorMixPercentages.map(([stop, percent]) => `${stop} ${percent}%`).join(', ')
             ctx.fillStyle = `color-mix(in oklch, ${colorStr})`
             ctx.fillRect(bucketOriginX, bucketOriginY, squareSize, squareSize)
         }
     }
 
-/**
-	* Copy the Canvas contents to the clipboard as a PNG image.
- */
-	copyChartToClipboard() {
-		this.canvas().nativeElement.toBlob((blob) => {
-			const item = new ClipboardItem({ "image/png": blob })
-			navigator.clipboard.write([item])
-		})
-	}
-	
+    /**
+     * Describe the parameters of the histogram (top, bottom, bucket size) for use
+     * in explanatory text.
+     */
+    private describeHistogramParams(histogram: LeaseHistogram): string {
+        if (!histogram || !histogram.buckets || histogram.buckets.length != 256) {
+            return ''
+        }
+        const firstBucket = histogram.buckets[0]
+        const lastBucket = histogram.buckets[255]
+        const bottom = firstBucket.bucketBottom || '(unknown)'
+        const top = lastBucket.bucketTop || '(unknown)'
+        let plural = 's'
+        if (histogram.legendMax === 1) {
+            plural = ''
+        }
+        return `Each bucket covers ${histogram.legendMax} IP${plural} and the chart spans from ${bottom} (upper left) to ${top} (lower right).`
+    }
+
+    /**
+     * Copy the Canvas contents to the clipboard as a PNG image.
+     */
+    copyChartToClipboard() {
+        this.canvas().nativeElement.toBlob((blob) => {
+            const item = new ClipboardItem({ 'image/png': blob })
+            navigator.clipboard.write([item])
+        })
+    }
+
     ngOnInit(): void {
         const component = this
         let subscription = this.apiRequest$.subscribe({
