@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	storktest "isc.org/stork/server/test"
 	"isc.org/stork/testutil"
 )
 
@@ -261,6 +262,8 @@ func TestCopyFileFail(t *testing.T) {
 	})
 
 	t.Run("existing target file with no writable permissions", func(t *testing.T) {
+		storktest.SkipIfCurrentUserIgnoresFilePermissions(t)
+
 		_ = os.Chmod(sourcePath, 0o644)
 		existingTargetPath, _ := sandbox.Write("existing-target", "existing")
 		_ = os.Chmod(existingTargetPath, 0o400)
@@ -274,6 +277,8 @@ func TestCopyFileFail(t *testing.T) {
 	})
 
 	t.Run("source file with no writable permissions", func(t *testing.T) {
+		storktest.SkipIfCurrentUserIgnoresFilePermissions(t)
+
 		_ = os.Chmod(sourcePath, 0o000)
 
 		// Act
