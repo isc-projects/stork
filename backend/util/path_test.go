@@ -204,6 +204,7 @@ func TestCopyFile(t *testing.T) {
 
 	t.Run("readonly permissions", func(t *testing.T) {
 		_ = os.Chmod(sourcePath, 0o400)
+		_ = os.Remove(targetPath)
 
 		// Act
 		err := CopyFile(targetPath, sourcePath)
@@ -220,6 +221,7 @@ func TestCopyFile(t *testing.T) {
 
 	t.Run("all permissions", func(t *testing.T) {
 		_ = os.Chmod(sourcePath, 0o777)
+		_ = os.Remove(targetPath)
 
 		// Act
 		err := CopyFile(targetPath, sourcePath)
@@ -232,6 +234,21 @@ func TestCopyFile(t *testing.T) {
 		targetInfo, err := os.Stat(targetPath)
 		require.NoError(t, err)
 		require.EqualValues(t, 0o777, targetInfo.Mode())
+	})
+
+	t.Run("existing target file with writable permissions", func(t *testing.T) {
+		_ = os.Chmod(sourcePath, 0o644)
+		_ = os.Remove(targetPath)
+		_ = os.WriteFile(targetPath, []byte("target"), 0o644)
+
+		// Act
+		err := CopyFile(targetPath, sourcePath)
+
+		// Assert
+		require.NoError(t, err)
+		targetContent, err := os.ReadFile(targetPath)
+		require.NoError(t, err)
+		require.Equal(t, targetContent, []byte("value"))
 	})
 }
 
@@ -249,14 +266,49 @@ func TestCopyFileFail(t *testing.T) {
 		err := CopyFile(nonExistPath, targetPath)
 
 		// Assert
-		require.Error(t, err)
+		require.ErrorContains(t, err, "cannot open source file")
+		require.ErrorContains(t, err, "no such file or directory")
 	})
 
-	t.Run("missing target", func(t *testing.T) {
+	t.Run("unavailable source", func(t *testing.T) {
 		// Act
-		err := CopyFile(sourcePath, unavailablePath)
+		err := CopyFile(targetPath, unavailablePath)
 
 		// Assert
-		require.Error(t, err)
+		require.ErrorContains(t, err, "cannot open source file")
+		require.ErrorContains(t, err, "no such file or directory")
+	})
+
+	t.Run("unavailable target", func(t *testing.T) {
+		// Act
+		err := CopyFile(unavailablePath, sourcePath)
+
+		// Assert
+		require.ErrorContains(t, err, "cannot open target file")
+		require.ErrorContains(t, err, "no such file or directory")
+	})
+
+	t.Run("existing target file with no writable permissions", func(t *testing.T) {
+		_ = os.Chmod(sourcePath, 0o644)
+		existingTargetPath, _ := sandbox.Write("existing-target", "existing")
+		_ = os.Chmod(existingTargetPath, 0o400)
+
+		// Act
+		err := CopyFile(existingTargetPath, sourcePath)
+
+		// Assert
+		require.ErrorContains(t, err, "cannot open target file")
+		require.ErrorContains(t, err, "permission denied")
+	})
+
+	t.Run("source file with no writable permissions", func(t *testing.T) {
+		_ = os.Chmod(sourcePath, 0o000)
+
+		// Act
+		err := CopyFile(targetPath, sourcePath)
+
+		// Assert
+		require.ErrorContains(t, err, "cannot open source file")
+		require.ErrorContains(t, err, "permission denied")
 	})
 }
