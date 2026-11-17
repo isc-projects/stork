@@ -1,6 +1,6 @@
-import { Component, viewChild, ElementRef, input, signal, inject, WritableSignal } from '@angular/core'
+import { Component, viewChild, ElementRef, OnInit, input, signal, inject } from '@angular/core'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
-import { merge, map, switchMap, tap, of, share, filter, Observable } from 'rxjs'
+import { merge, map, switchMap, tap, of, share, filter, Observable, Subscription } from 'rxjs'
 import { MessageService } from '@openng/optimus-ui/api'
 import { ButtonModule } from '@openng/optimus-ui/button'
 import { LeaseHistogram } from '../backend/model/leaseHistogram'
@@ -14,7 +14,7 @@ import { DHCPService } from '../backend'
     templateUrl: './heat-map.component.html',
     styleUrl: './heat-map.component.sass',
 })
-export class HeatMapComponent {
+export class HeatMapComponent implements OnInit, OnDestroy {
     private dhcpApi = inject(DHCPService)
     private messageService = inject(MessageService)
     /**
@@ -85,6 +85,17 @@ export class HeatMapComponent {
     chartDescription = toSignal(this.chartDescription$, { initialValue: null })
 
     /**
+     * Hold all the subscriptions so that they can be unsubscribed onDestroy.
+     */
+    private _subscriptions: Subscription = new Subscription()
+    /**
+     * A gradient from a dark purple, through a middle red, to a very pale yellow,
+     * which approximately mimics the blackbody radiation curve. (Because, you
+     * know, *heat* map.)
+     */
+    private gradientStops = ['oklch(0.3504 0.1503 330.39)', 'oklch(0.581 0.2303 30)', 'oklch(0.9599 0.0504 89.76)']
+
+    /**
      * Convert the input data into an API request to the Stork backend.
      *
      * If the input data is not valid, provide error text for the component instead.
@@ -106,13 +117,6 @@ export class HeatMapComponent {
             return of("misuse of toAPIRequest\ncan't generate request for\n" + JSON.stringify(value))
         }
     }
-
-    /**
-     * A gradient from a dark purple, through a middle red, to a very pale yellow,
-     * which approximately mimics the blackbody radiation curve. (Because, you
-     * know, *heat* map.)
-     */
-    private gradientStops = ['oklch(0.3504 0.1503 330.39)', 'oklch(0.581 0.2303 30)', 'oklch(0.9599 0.0504 89.76)']
 
     /**
      * Add the list of colors as stops to the provided gradient, equally spaced.
@@ -221,7 +225,6 @@ export class HeatMapComponent {
     ) {
         // Layout constants (for easy fiddling).
         const width = ctx.canvas.width
-        const height = ctx.canvas.height
         const horizontalAxisMargin = 40
         const verticalAxisMargin = 28
         const horizontalMarginMultiplier = 2
@@ -332,19 +335,25 @@ export class HeatMapComponent {
 
     ngOnInit(): void {
         const component = this
-        let subscription = this.apiRequest$.subscribe({
-            next: (data) => {
-                component.render(data)
-            },
-            error: (err) => {
-                const msg = getErrorMessage(err)
-                this.messageService.add({
-                    severity: 'error',
-                    summary: 'Cannot get histogram',
-                    detail: 'Error getting histogram data: ' + msg,
-                    life: 10_000,
-                })
-            },
-        })
+        this._subscriptions.add(
+            this.apiRequest$.subscribe({
+                next: (data) => {
+                    component.render(data)
+                },
+                error: (err) => {
+                    const msg = getErrorMessage(err)
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Cannot get histogram',
+                        detail: 'Error getting histogram data: ' + msg,
+                        life: 10_000,
+                    })
+                },
+            })
+        )
+    }
+
+    ngOnDestroy(): void {
+        this._subscriptions.unsubscribe()
     }
 }

@@ -1444,7 +1444,8 @@ func TestGetSubnetAddressFamily(t *testing.T) {
 	family, err := GetSubnetAddressFamily(db, subnet.ID)
 
 	// Assert
-	require.Equal(t, 4, family)	
+	require.NoError(t, err)
+	require.Equal(t, 4, family)
 }
 
 // Check getting subnets with local subnets.

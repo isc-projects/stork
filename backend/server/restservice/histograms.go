@@ -43,10 +43,10 @@ func convertHistogramBucketsToAPI(fromModel []dbmodel.LeaseHistogramBucket) []*m
 	result := make([]*models.LeaseHistogramBucket, 0, len(fromModel))
 	for _, modelBucket := range fromModel {
 		apiBucket := models.LeaseHistogramBucket{
-			Bucket:           int64(modelBucket.Bucket),
-			BucketBottom:     modelBucket.BucketBottom,
-			BucketTop:        modelBucket.BucketTop,
-			Frequency:        int64(modelBucket.Frequency),
+			Bucket:       int64(modelBucket.Bucket),
+			BucketBottom: modelBucket.BucketBottom,
+			BucketTop:    modelBucket.BucketTop,
+			Frequency:    int64(modelBucket.Frequency),
 		}
 		result = append(result, &apiBucket)
 	}
@@ -66,7 +66,7 @@ func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params d
 			Message: &msg,
 		})
 	}
- 	histogramData, err := dbmodel.GetLeaseAllocationHistogramForAllIPv4Subnets(r.DB)
+	histogramData, err := dbmodel.GetLeaseAllocationHistogramForAllIPv4Subnets(r.DB)
 	if err != nil {
 		msg := "Problem fetching histogram data for IPv4 subnets from the database."
 		log.WithError(err).Warn(msg)
@@ -84,7 +84,7 @@ func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params d
 		legendMax = findBucketSize(firstBucket.BucketBottom, firstBucket.BucketTop)
 	}
 	histogram := models.LeaseHistogram{
-		Buckets: buckets,
+		Buckets:   buckets,
 		LegendMin: 0,
 		LegendMax: legendMax,
 	}
@@ -123,7 +123,7 @@ func (r *RestAPI) GetSubnetAllocationHistogram(ctx context.Context, params dhcp.
 		legendMax = findBucketSize(firstBucket.BucketBottom, firstBucket.BucketTop)
 	}
 	histogram := models.LeaseHistogram{
-		Buckets: buckets,
+		Buckets:   buckets,
 		LegendMin: 0,
 		LegendMax: legendMax,
 	}

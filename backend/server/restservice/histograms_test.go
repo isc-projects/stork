@@ -6,17 +6,17 @@ import (
 	"net"
 	"testing"
 
-	require "github.com/stretchr/testify/require"
 	log "github.com/sirupsen/logrus"
+	require "github.com/stretchr/testify/require"
 
+	keaconfig "isc.org/stork/daemoncfg/kea"
+	keadata "isc.org/stork/daemondata/kea"
 	"isc.org/stork/datamodel/daemonname"
-	dbmodel "isc.org/stork/server/database/model"
 	dbops "isc.org/stork/server/database"
+	dbmodel "isc.org/stork/server/database/model"
 	dbtest "isc.org/stork/server/database/test"
 	dhcp "isc.org/stork/server/gen/restapi/operations/d_h_c_p"
 	storktest "isc.org/stork/server/test/dbmodel"
-	keaconfig "isc.org/stork/daemoncfg/kea"
-	keadata "isc.org/stork/daemondata/kea"
 )
 
 // Validate that [convertHistogramBucketsToAPI] does its job properly and
@@ -51,7 +51,7 @@ func TestFindBucketSizeHappyPath(t *testing.T) {
 			// Arrange
 			bucketBottomIP := net.IPv4(0, 0, 0, 0)
 			bucketTopIP := make(net.IP, 4)
-			binary.BigEndian.PutUint32(bucketTopIP, bucketSize - 1)
+			binary.BigEndian.PutUint32(bucketTopIP, bucketSize-1)
 			bucketBottom := bucketBottomIP.String()
 			bucketTop := bucketTopIP.String()
 			// Verify preconditions: these can't be empty.
@@ -76,7 +76,7 @@ func TestFindBucketSizeEmptyString(t *testing.T) {
 	calculatedSize := findBucketSize("", "")
 
 	// Assert
-	// 
+	//
 	// 1 is not a correct answer, but it's the smallest reasonable bucket size and
 	// won't cause division-by-zero errors anywhere downstream.
 	require.EqualValues(t, calculatedSize, 1)
@@ -84,11 +84,11 @@ func TestFindBucketSizeEmptyString(t *testing.T) {
 
 // Collection of stuff necessary for tests of the histogram functionality.
 type testData struct {
-	V4Leases []*dbmodel.Lease
-	V6Leases []*dbmodel.Lease
+	V4Leases  []*dbmodel.Lease
+	V6Leases  []*dbmodel.Lease
 	V4Subnets []*dbmodel.Subnet
 	V6Subnets []*dbmodel.Subnet
-	Machine *dbmodel.Machine
+	Machine   *dbmodel.Machine
 }
 
 // Helper function to set up leases for the histogram tests.
@@ -110,10 +110,10 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 	}
 	accessPoint6 := []*dbmodel.AccessPoint{
 		{
-			Type: dbmodel.AccessPointControl,
+			Type:    dbmodel.AccessPointControl,
 			Address: "cool.example.org",
-			Port: int64(1235),
-			Key: "",
+			Port:    int64(1235),
+			Key:     "",
 		},
 	}
 
@@ -170,7 +170,7 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 					},
 				},
 			},
-		}, 
+		},
 	}
 	err = dbmodel.AddSubnet(db, subnet4a)
 	require.NoError(t, err)
@@ -178,7 +178,7 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 		Prefix: "192.168.3.0/24",
 		LocalSubnets: []*dbmodel.LocalSubnet{
 			{
-				DaemonID: daemon4.ID,
+				DaemonID:      daemon4.ID,
 				LocalSubnetID: 124,
 				AddressPools: []dbmodel.AddressPool{
 					{
@@ -205,7 +205,7 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 					},
 				},
 			},
-		}, 
+		},
 	}
 	err = dbmodel.AddSubnet(db, subnet6a)
 	require.NoError(t, err)
@@ -213,7 +213,7 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 		Prefix: "2001:db8:0:2::/64",
 		LocalSubnets: []*dbmodel.LocalSubnet{
 			{
-				DaemonID: daemon6.ID,
+				DaemonID:      daemon6.ID,
 				LocalSubnetID: 122,
 				AddressPools: []dbmodel.AddressPool{
 					{
@@ -226,7 +226,6 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 	}
 	err = dbmodel.AddSubnet(db, subnet6b)
 	require.NoError(t, err)
-
 
 	mac1 := "00:01:02:03:04:05"
 	mac2 := "01:02:03:04:05:06"
@@ -303,12 +302,12 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 			DaemonID: daemon6.ID,
 			SubnetID: subnet6a.ID,
 			Lease: keadata.Lease{
-				Family: 6,
-				DUID: keadata.NewColonSepHexStr(&duid1),
-				IPAddress: "2001:db8:0:1::5",
-				CLTT: 10002,
-				Hostname: "client1.example",
-				State: keadata.LeaseStateDefault,
+				Family:        6,
+				DUID:          keadata.NewColonSepHexStr(&duid1),
+				IPAddress:     "2001:db8:0:1::5",
+				CLTT:          10002,
+				Hostname:      "client1.example",
+				State:         keadata.LeaseStateDefault,
 				ValidLifetime: 3600,
 				LocalSubnetID: 121,
 			},
@@ -317,12 +316,12 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 			DaemonID: daemon6.ID,
 			SubnetID: subnet6a.ID,
 			Lease: keadata.Lease{
-				Family: 6,
-				DUID: keadata.NewColonSepHexStr(&duid2),
-				IPAddress: "2001:db8:0:1::20",
-				CLTT: 10002,
-				Hostname: "client2.example",
-				State: keadata.LeaseStateDefault,
+				Family:        6,
+				DUID:          keadata.NewColonSepHexStr(&duid2),
+				IPAddress:     "2001:db8:0:1::20",
+				CLTT:          10002,
+				Hostname:      "client2.example",
+				State:         keadata.LeaseStateDefault,
 				ValidLifetime: 3600,
 				LocalSubnetID: 121,
 			},
@@ -331,12 +330,12 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 			DaemonID: daemon6.ID,
 			SubnetID: subnet6a.ID,
 			Lease: keadata.Lease{
-				Family: 6,
-				DUID: keadata.NewColonSepHexStr(&duid3),
-				IPAddress: "2001:db8:0:1::b",
-				CLTT: 10002,
-				Hostname: "client3.example",
-				State: keadata.LeaseStateDefault,
+				Family:        6,
+				DUID:          keadata.NewColonSepHexStr(&duid3),
+				IPAddress:     "2001:db8:0:1::b",
+				CLTT:          10002,
+				Hostname:      "client3.example",
+				State:         keadata.LeaseStateDefault,
 				ValidLifetime: 3600,
 				LocalSubnetID: 121,
 			},
@@ -346,12 +345,12 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 			DaemonID: daemon6.ID,
 			SubnetID: subnet6b.ID,
 			Lease: keadata.Lease{
-				Family: 6,
-				DUID: keadata.NewColonSepHexStr(&duid4),
-				IPAddress: "2001:db8:0:2::7",
-				CLTT: 10002,
-				Hostname: "client4.example",
-				State: keadata.LeaseStateDefault,
+				Family:        6,
+				DUID:          keadata.NewColonSepHexStr(&duid4),
+				IPAddress:     "2001:db8:0:2::7",
+				CLTT:          10002,
+				Hostname:      "client4.example",
+				State:         keadata.LeaseStateDefault,
 				ValidLifetime: 3600,
 				LocalSubnetID: 121,
 			},
@@ -363,7 +362,7 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 		require.NoError(t, err)
 		require.NotZero(t, lease.ID)
 	}
-	
+
 	for _, lease := range leases6 {
 		err := dbmodel.AddLease(db, lease)
 		require.NoError(t, err)
@@ -371,11 +370,11 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 	}
 
 	return testData{
-		V4Leases: leases4,
-		V6Leases: leases6,
-		V4Subnets: []*dbmodel.Subnet{ subnet4a, subnet4b },
-		V6Subnets: []*dbmodel.Subnet{ subnet6a, subnet6b },
-		Machine: machine,
+		V4Leases:  leases4,
+		V6Leases:  leases6,
+		V4Subnets: []*dbmodel.Subnet{subnet4a, subnet4b},
+		V6Subnets: []*dbmodel.Subnet{subnet6a, subnet6b},
+		Machine:   machine,
 	}
 }
 
@@ -637,7 +636,7 @@ func TestGetSubnetAllocationHistogram(t *testing.T) {
 				require.Equal(t, "192.168.2.255", bucket.BucketTop)
 			}
 		}
-	})	
+	})
 }
 
 // TODO: write test which verifies that the serialized output from this API includes the fields even when they have a zero value. I had to fix that in the swagger spec and want to prevent a regression.

@@ -2,11 +2,18 @@ import { Meta, StoryObj, applicationConfig } from '@storybook/angular'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { MessageService } from '@openng/optimus-ui/api'
 import { HeatMapComponent } from './heat-map.component'
-import { LeaseHistogramBucket } from '../backend/model/leaseHistogramBucket'
 import { LeaseHistogram } from '../backend/model/leaseHistogram'
 import { toastDecorator } from '../utils-stories'
 
-function makeBuckets(lowerBound, upperBound, bucketSize, computeFrequency): LeaseHistogram {
+/**
+ * Make histogram test data using given boundaries and a function which computes the frequency based on the index.
+ */
+function makeBuckets(
+    lowerBound: string,
+    upperBound: string,
+    bucketSize: number,
+    computeFrequency: (_: number) => number
+): LeaseHistogram {
     let result = []
     for (let i = 1; i <= 256; i++) {
         const frequency = computeFrequency(i)
