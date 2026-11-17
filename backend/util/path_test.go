@@ -160,14 +160,51 @@ func TestCopyFile(t *testing.T) {
 	sourcePath, _ := sandbox.Write("source", "value")
 	targetPath := filepath.Join(sandbox.BasePath, "target")
 
-	// Act
-	err := CopyFile(targetPath, sourcePath)
+	t.Run("default permissions", func(t *testing.T) {
+		// Act
+		err := CopyFile(targetPath, sourcePath)
 
-	// Assert
-	require.NoError(t, err)
-	targetContent, err := os.ReadFile(targetPath)
-	require.NoError(t, err)
-	require.Equal(t, targetContent, []byte("value"))
+		// Assert
+		require.NoError(t, err)
+		targetContent, err := os.ReadFile(targetPath)
+		require.NoError(t, err)
+		require.Equal(t, targetContent, []byte("value"))
+		targetInfo, err := os.Stat(targetPath)
+		require.NoError(t, err)
+		require.EqualValues(t, 0o644, targetInfo.Mode().Perm())
+	})
+
+	t.Run("readonly permissions", func(t *testing.T) {
+		_ = os.Chmod(sourcePath, 0o400)
+
+		// Act
+		err := CopyFile(targetPath, sourcePath)
+
+		// Assert
+		require.NoError(t, err)
+		targetContent, err := os.ReadFile(targetPath)
+		require.NoError(t, err)
+		require.Equal(t, targetContent, []byte("value"))
+		targetInfo, err := os.Stat(targetPath)
+		require.NoError(t, err)
+		require.EqualValues(t, 0o400, targetInfo.Mode().Perm())
+	})
+
+	t.Run("all permissions", func(t *testing.T) {
+		_ = os.Chmod(sourcePath, 0o777)
+
+		// Act
+		err := CopyFile(targetPath, sourcePath)
+
+		// Assert
+		require.NoError(t, err)
+		targetContent, err := os.ReadFile(targetPath)
+		require.NoError(t, err)
+		require.Equal(t, targetContent, []byte("value"))
+		targetInfo, err := os.Stat(targetPath)
+		require.NoError(t, err)
+		require.EqualValues(t, 0o777, targetInfo.Mode())
+	})
 }
 
 // Test that the coping errors are handled. Checks some scenarios.

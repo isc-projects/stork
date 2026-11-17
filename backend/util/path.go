@@ -72,7 +72,8 @@ func GetFirstExistingPathOrDefault(defaultPath string, paths ...string) string {
 	return defaultPath
 }
 
-// Copy a file. If the target file exists, it is overwritten.
+// Copy a file altogether with its permissions. If the target file exists, it
+// is overwritten.
 func CopyFile(targetPath, sourcePath string) (err error) {
 	sourceFile, err := os.Open(sourcePath)
 	if err != nil {
@@ -86,8 +87,14 @@ func CopyFile(targetPath, sourcePath string) (err error) {
 	}()
 	sourceBuffer := bufio.NewReader(sourceFile)
 
+	sourceInfo, err := sourceFile.Stat()
+	if err != nil {
+		return errors.Wrap(err, "cannot stat source file")
+	}
+	sourceMode := sourceInfo.Mode().Perm()
+
 	targetFile, err := os.OpenFile(
-		targetPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644,
+		targetPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, sourceMode,
 	)
 	if err != nil {
 		return errors.Wrap(err, "cannot open target file")
@@ -98,6 +105,14 @@ func CopyFile(targetPath, sourcePath string) (err error) {
 			err = errors.Wrapf(closeErr, "failed to close target file '%s'", targetPath)
 		}
 	}()
+	// Umask may modify the file permissions when the file is created. We
+	// reassign them again to ensure they are exactly the same as the ones
+	// for the source file.
+	err = os.Chmod(targetPath, sourceMode)
+	if err != nil {
+		return errors.Wrap(err, "cannot copy source file permissions")
+	}
+
 	targetBuffer := bufio.NewWriter(targetFile)
 
 	_, err = io.Copy(targetBuffer, sourceBuffer)
