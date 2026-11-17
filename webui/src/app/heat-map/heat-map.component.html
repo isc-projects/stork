@@ -1,4 +1,5 @@
-<div class="flex flex-column items-center justify-items-center">
+<div class="flex flex-column align-items-center">
     <div class="text-center">{{ chartTitle() }}</div>
+		<p-button icon="pi pi-copy" label="Copy Image" variant="text" size="small" (click)="copyChartToClipboard()"/>
     <canvas #heatmapCanvas width="600" height="600" class="self-center"> todo: accessible text </canvas>
 </div>

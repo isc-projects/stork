@@ -2,6 +2,7 @@ import { Component, viewChild, ElementRef, input, signal, inject, WritableSignal
 import { toObservable } from '@angular/core/rxjs-interop'
 import { merge, map, switchMap, tap, of, catchError, filter, Observable } from 'rxjs'
 import { MessageService } from '@openng/optimus-ui/api'
+import { ButtonModule } from '@openng/optimus-ui/button'
 import { LeaseHistogram } from '../backend/model/leaseHistogram'
 import { LeaseHistogramBucket } from '../backend/model/leaseHistogramBucket'
 import { humanCount, getErrorMessage } from '../utils'
@@ -9,7 +10,7 @@ import { DHCPService } from '../backend'
 
 @Component({
     selector: 'app-heat-map',
-    imports: [],
+    imports: [ButtonModule],
     templateUrl: './heat-map.component.html',
     styleUrl: './heat-map.component.sass',
 })
@@ -198,7 +199,8 @@ export class HeatMapComponent {
         maxValue: number | null | undefined
     ) {
         // Layout constants (for easy fiddling).
-        const width = ctx.canvas.width
+      const width = ctx.canvas.width
+			const height = ctx.canvas.height
         const horizontalAxisMargin = 40
         const verticalAxisMargin = 28
         const horizontalMarginMultiplier = 2
@@ -266,7 +268,7 @@ export class HeatMapComponent {
         // Layout constants for easy fiddling.
         const verticalLeadingMargin = 50
         const squareSize = 32
-        const squareGap = 1
+        const squareGap = 2
         const bucketsPerRow = 16
         // Computed values based on the above constants.
         const gridSize = squareSize * bucketsPerRow + squareGap * (bucketsPerRow - 1)
@@ -290,6 +292,16 @@ export class HeatMapComponent {
         }
     }
 
+/**
+	* Copy the Canvas contents to the clipboard as a PNG image.
+ */
+	copyChartToClipboard() {
+		this.canvas().nativeElement.toBlob((blob) => {
+			const item = new ClipboardItem({ "image/png": blob })
+			navigator.clipboard.write([item])
+		})
+	}
+	
     ngOnInit(): void {
         const component = this
         let subscription = this.apiRequest$.subscribe({
