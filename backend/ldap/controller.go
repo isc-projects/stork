@@ -3,11 +3,11 @@ package ldap
 import (
 	"crypto/tls"
 	"fmt"
-	"log"
 	"strings"
 
 	goldap "github.com/go-ldap/ldap/v3"
 	"github.com/pkg/errors"
+	log "github.com/sirupsen/logrus"
 	"isc.org/stork/server/authdata"
 )
 
@@ -44,8 +44,8 @@ func (c *LDAPController) Connect() error {
 		// The LDAP server may be configured with a self-signed (untrusted) SSL
 		// certificate for testing purposes.
 		if c.settings.TLSSkipServerVerification {
-			log.Print(
-				"LDAP hook is configured to skip verification of the TLS " +
+			log.Warn(
+				"LDAP authentication is configured to skip verification of the TLS " +
 					"server certificate - it is insecure and not recommended " +
 					"for the production environment",
 			)
