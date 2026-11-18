@@ -201,6 +201,10 @@ func TestCopyFile(t *testing.T) {
 		targetInfo, err := os.Stat(targetPath)
 		require.NoError(t, err)
 		require.EqualValues(t, 0o644, targetInfo.Mode().Perm())
+		// The source file remains the same.
+		sourceContent, err := os.ReadFile(sourcePath)
+		require.NoError(t, err)
+		require.Equal(t, sourceContent, []byte("value"))
 	})
 
 	t.Run("readonly permissions", func(t *testing.T) {
@@ -218,6 +222,10 @@ func TestCopyFile(t *testing.T) {
 		targetInfo, err := os.Stat(targetPath)
 		require.NoError(t, err)
 		require.EqualValues(t, 0o400, targetInfo.Mode().Perm())
+		// The source file remains the same.
+		sourceContent, err := os.ReadFile(sourcePath)
+		require.NoError(t, err)
+		require.Equal(t, sourceContent, []byte("value"))
 	})
 
 	t.Run("all permissions", func(t *testing.T) {
@@ -235,6 +243,10 @@ func TestCopyFile(t *testing.T) {
 		targetInfo, err := os.Stat(targetPath)
 		require.NoError(t, err)
 		require.EqualValues(t, 0o777, targetInfo.Mode())
+		// The source file remains the same.
+		sourceContent, err := os.ReadFile(sourcePath)
+		require.NoError(t, err)
+		require.Equal(t, sourceContent, []byte("value"))
 	})
 
 	t.Run("existing target file with writable permissions", func(t *testing.T) {
@@ -250,6 +262,10 @@ func TestCopyFile(t *testing.T) {
 		targetContent, err := os.ReadFile(targetPath)
 		require.NoError(t, err)
 		require.Equal(t, targetContent, []byte("value"))
+		// The source file remains the same.
+		sourceContent, err := os.ReadFile(sourcePath)
+		require.NoError(t, err)
+		require.Equal(t, sourceContent, []byte("value"))
 	})
 }
 
@@ -269,6 +285,10 @@ func TestCopyFileFail(t *testing.T) {
 		// Assert
 		require.ErrorContains(t, err, "cannot open source file")
 		require.ErrorContains(t, err, "no such file or directory")
+		// The source file remains the same.
+		sourceContent, err := os.ReadFile(sourcePath)
+		require.NoError(t, err)
+		require.Equal(t, sourceContent, []byte("value"))
 	})
 
 	t.Run("unavailable source", func(t *testing.T) {
@@ -278,6 +298,10 @@ func TestCopyFileFail(t *testing.T) {
 		// Assert
 		require.ErrorContains(t, err, "cannot open source file")
 		require.ErrorContains(t, err, "no such file or directory")
+		// The source file remains the same.
+		sourceContent, err := os.ReadFile(sourcePath)
+		require.NoError(t, err)
+		require.Equal(t, sourceContent, []byte("value"))
 	})
 
 	t.Run("unavailable target", func(t *testing.T) {
@@ -287,6 +311,10 @@ func TestCopyFileFail(t *testing.T) {
 		// Assert
 		require.ErrorContains(t, err, "cannot open target file")
 		require.ErrorContains(t, err, "no such file or directory")
+		// The source file remains the same.
+		sourceContent, err := os.ReadFile(sourcePath)
+		require.NoError(t, err)
+		require.Equal(t, sourceContent, []byte("value"))
 	})
 
 	t.Run("existing target file with no writable permissions", func(t *testing.T) {
@@ -302,6 +330,10 @@ func TestCopyFileFail(t *testing.T) {
 		// Assert
 		require.ErrorContains(t, err, "cannot open target file")
 		require.ErrorContains(t, err, "permission denied")
+		// The source file remains the same.
+		sourceContent, err := os.ReadFile(sourcePath)
+		require.NoError(t, err)
+		require.Equal(t, sourceContent, []byte("value"))
 	})
 
 	t.Run("source file with no writable permissions", func(t *testing.T) {
@@ -315,5 +347,10 @@ func TestCopyFileFail(t *testing.T) {
 		// Assert
 		require.ErrorContains(t, err, "cannot open source file")
 		require.ErrorContains(t, err, "permission denied")
+		// The source file remains the same.
+		_ = os.Chmod(sourcePath, 0o400)
+		sourceContent, err := os.ReadFile(sourcePath)
+		require.NoError(t, err)
+		require.Equal(t, sourceContent, []byte("value"))
 	})
 }
