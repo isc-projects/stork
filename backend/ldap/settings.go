@@ -33,7 +33,7 @@ type GroupMapping struct {
 
 // The main settings structure.
 type Settings struct {
-	DialURL                   string             `long:"url" description:"The LDAP server access URL (use ldaps:// protocol to connect over TLS)" env:"URL" default:""`
+	DialURL                   string             `long:"url" description:"The LDAP server access URL (use ldaps:// protocol to connect over TLS); LDAP authentication is disabled if not set" env:"URL" default:""`
 	Root                      string             `long:"root" description:"The LDAP root for login user" env:"ROOT" default:"dc=example,dc=org"`
 	BindUserDN                string             `long:"bind-userdn" description:"The maintenance userdn used to bind to the server for reading user profiles" env:"BIND_USERDN" default:"cn=admin,dc=example,dc=org"`
 	BindPassword              string             `long:"bind-password" description:"The maintenance password used to bind to the server for reading user profiles" env:"BIND_PASSWORD" default:"adminpassword"`
