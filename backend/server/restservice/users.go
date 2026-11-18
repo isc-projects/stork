@@ -786,8 +786,13 @@ func (r *RestAPI) GetAuthenticationMethods(ctx context.Context, params users.Get
 	var methods []*models.AuthenticationMethod
 
 	for _, meta := range metadata {
+		id := meta.GetID()
+		if id == "ldap" && r.LDAPAuthenticator != nil && r.LDAPAuthenticator.IsConfigured() {
+			// LDAP authentication is now handled by server core.
+			continue
+		}
 		method := &models.AuthenticationMethod{
-			ID:          meta.GetID(),
+			ID:          id,
 			Description: meta.GetDescription(),
 			Name:        meta.GetName(),
 		}
@@ -797,6 +802,18 @@ func (r *RestAPI) GetAuthenticationMethods(ctx context.Context, params users.Get
 			method.FormLabelSecret = metaForm.GetSecretFormLabel()
 		}
 
+		methods = append(methods, method)
+	}
+
+	if r.LDAPAuthenticator != nil && r.LDAPAuthenticator.IsConfigured() {
+		meta := r.LDAPAuthenticator.GetMetadata()
+		method := &models.AuthenticationMethod{
+			ID:                  meta.GetID(),
+			Description:         meta.GetDescription(),
+			Name:                meta.GetName(),
+			FormLabelIdentifier: meta.GetIdentifierFormLabel(),
+			FormLabelSecret:     meta.GetSecretFormLabel(),
+		}
 		methods = append(methods, method)
 	}
 

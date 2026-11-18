@@ -103,7 +103,7 @@ func (a *Authenticator) Authenticate(userName *string, password *string) (*authd
 }
 
 // Returns the LDAP authentication method metadata.
-func (a *Authenticator) GetMetadata() authdata.AuthenticationMetadata {
+func (a *Authenticator) GetMetadata() *Metadata {
 	return &a.metadata
 }
 
