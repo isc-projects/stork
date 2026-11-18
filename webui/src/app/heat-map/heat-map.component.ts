@@ -1,6 +1,6 @@
-import { Component, viewChild, ElementRef, OnInit, input, signal, inject } from '@angular/core'
+import { Component, viewChild, ElementRef, OnInit, OnDestroy, input, signal, inject } from '@angular/core'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
-import { merge, map, switchMap, tap, of, share, filter, Observable, Subscription } from 'rxjs'
+import { merge, map, switchMap, tap, of, share, filter, catchError, Observable, Subscription } from 'rxjs'
 import { MessageService } from '@openng/optimus-ui/api'
 import { ButtonModule } from '@openng/optimus-ui/button'
 import { LeaseHistogram } from '../backend/model/leaseHistogram'
@@ -81,7 +81,12 @@ export class HeatMapComponent implements OnInit, OnDestroy {
     /**
      * A description of the boundaries and bucket size for the chart.
      */
-    private chartDescription$ = this.apiRequest$.pipe(map(this.describeHistogramParams))
+    private chartDescription$ = this.apiRequest$.pipe(
+        catchError((err, caught) => {
+            return 'Request failed.'
+        }),
+        map(this.describeHistogramParams)
+    )
     chartDescription = toSignal(this.chartDescription$, { initialValue: null })
 
     /**

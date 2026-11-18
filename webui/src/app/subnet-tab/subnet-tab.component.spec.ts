@@ -119,7 +119,7 @@ describe('SubnetTabComponent', () => {
         expect(fixture.nativeElement.innerText).toContain('Subnet 192.0.2.0/24 in shared network Fiber')
 
         const fieldsets = fixture.debugElement.queryAll(By.css('p-fieldset'))
-        expect(fieldsets.length).toBe(6)
+        expect(fieldsets.length).toBe(7)
 
         expect(fieldsets[0].nativeElement.innerText).toContain('DHCP Servers Using the Subnet')
         expect(fieldsets[0].nativeElement.innerText).toContain('[42]\u00a0DHCPv4')
@@ -135,26 +135,29 @@ describe('SubnetTabComponent', () => {
         const charts = fieldsets[2].queryAll(By.css('p-chart'))
         expect(charts.length).toBe(1)
 
-        // User contexts.
-        expect(fieldsets[3].nativeElement.innerText).toContain('User Context')
-        expect(fieldsets[3].nativeElement.innerText).toContain('foo')
-        expect(fieldsets[3].nativeElement.innerText).toContain('user-context-is-here')
+        // Heat Map.
+        expect(fieldsets[3].nativeElement.innerText).toContain('Copy Image')
 
-        expect(fieldsets[4].nativeElement.innerText).toContain('Cache Threshold')
-        expect(fieldsets[4].nativeElement.innerText).toContain('0.25')
-        expect(fieldsets[4].nativeElement.innerText).toContain('1000')
+        // User contexts.
+        expect(fieldsets[4].nativeElement.innerText).toContain('User Context')
+        expect(fieldsets[4].nativeElement.innerText).toContain('foo')
+        expect(fieldsets[4].nativeElement.innerText).toContain('user-context-is-here')
+
+        expect(fieldsets[5].nativeElement.innerText).toContain('Cache Threshold')
+        expect(fieldsets[5].nativeElement.innerText).toContain('0.25')
+        expect(fieldsets[5].nativeElement.innerText).toContain('1000')
 
         // Unknown parameters are not displayed.
-        expect(fieldsets[4].nativeElement.innerText).not.toContain('Unknown')
-        expect(fieldsets[4].nativeElement.innerText).not.toContain('Adaptive Lease Time Threshold')
+        expect(fieldsets[5].nativeElement.innerText).not.toContain('Unknown')
+        expect(fieldsets[5].nativeElement.innerText).not.toContain('Adaptive Lease Time Threshold')
 
         // Ensure that the DHCP options are excluded from this list.
-        expect(fieldsets[4].nativeElement.innerText).not.toContain('Options')
-        expect(fieldsets[4].nativeElement.innerText).not.toContain('Options Hash')
+        expect(fieldsets[5].nativeElement.innerText).not.toContain('Options')
+        expect(fieldsets[5].nativeElement.innerText).not.toContain('Options Hash')
 
         // DHCP options sit in their own fieldset.
-        expect(fieldsets[5].nativeElement.innerText).toContain('DHCP Options')
-        expect(fieldsets[5].nativeElement.innerText).toContain('1033')
+        expect(fieldsets[6].nativeElement.innerText).toContain('DHCP Options')
+        expect(fieldsets[6].nativeElement.innerText).toContain('1033')
     })
 
     it('should return shared network attributes for IPv6 subnet', () => {
