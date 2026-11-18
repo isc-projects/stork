@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"isc.org/stork/ldap"
+	"isc.org/stork/server/authdata"
 )
 
 // Base error for the testing purposes.
@@ -209,6 +210,100 @@ func TestBindAsMaintenanceUserWithError(t *testing.T) {
 
 	// Assert
 	require.Error(t, err)
+}
+
+// Tests that the LDAP controller can search for user DN by username.
+func TestSearchForUserDN(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock := NewMockLDAPDriver(ctrl)
+	searchResult := &goldap.SearchResult{
+		Entries: []*goldap.Entry{
+			{DN: "foo"},
+		},
+	}
+	var request *goldap.SearchRequest
+	mock.EXPECT().Search(gomock.Any()).DoAndReturn(func(r *goldap.SearchRequest) (*goldap.SearchResult, error) {
+		request = r
+		return searchResult, nil
+	})
+	mock.EXPECT().Close()
+	settings := ldap.Settings{
+		Root: "root",
+		AttributeNames: ldap.LDAPAttributeNames{
+			ObjectClassUser: "objectClassUser",
+			UserID:          "userID",
+		},
+	}
+	controller := ldap.NewLDAPController(settings, mock)
+	defer controller.Close()
+
+	// Act
+	userDN, err := controller.SearchForUserDN("bar")
+
+	// Assert
+	require.NoError(t, err)
+	require.Equal(t, "foo", userDN)
+	require.NotNil(t, request)
+	require.Equal(t, "root", request.BaseDN)
+	require.Equal(t, goldap.ScopeWholeSubtree, request.Scope)
+	require.Equal(t, goldap.NeverDerefAliases, request.DerefAliases)
+	require.Zero(t, request.SizeLimit)
+	require.Zero(t, request.TimeLimit)
+	require.False(t, request.TypesOnly)
+	require.Equal(t, "(&(objectClass=objectClassUser)(userID=bar))", request.Filter)
+	require.Len(t, request.Attributes, 1)
+	require.Contains(t, request.Attributes, "dn")
+}
+
+// Tests that an error is returned if there are no DN for a given username.
+func TestSearchForUserDNErrorIfNoEntries(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock := NewMockLDAPDriver(ctrl)
+	mock.EXPECT().Search(gomock.Any()).Return(&goldap.SearchResult{
+		Entries: []*goldap.Entry{},
+	}, nil)
+	mock.EXPECT().Close()
+	settings := ldap.Settings{}
+	controller := ldap.NewLDAPController(settings, mock)
+	defer controller.Close()
+
+	// Act
+	userDN, err := controller.SearchForUserDN("bar")
+
+	// Assert
+	require.ErrorContains(t, err, "searching for user DN failed")
+	require.ErrorContains(t, err, "no data found")
+	require.Empty(t, userDN)
+}
+
+// Tests that an error is returned if the searching for DN returns too many
+// entries.
+func TestSearchForUserDNErrorIfTooManyEntries(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock := NewMockLDAPDriver(ctrl)
+	mock.EXPECT().Search(gomock.Any()).Return(&goldap.SearchResult{
+		Entries: []*goldap.Entry{
+			{DN: "foo"},
+			{DN: "boz"},
+		},
+	}, nil)
+	mock.EXPECT().Close()
+	settings := ldap.Settings{}
+	controller := ldap.NewLDAPController(settings, mock)
+	defer controller.Close()
+
+	// Act
+	userDN, err := controller.SearchForUserDN("bar")
+
+	// Assert
+	require.ErrorContains(t, err, "too many user entries")
+	require.Empty(t, userDN)
 }
 
 // Tests that the LDAP controller can search for user profile by username.
@@ -463,6 +558,45 @@ func TestSearchForUserProfileError(t *testing.T) {
 	require.Nil(t, userProfile)
 }
 
+// Tests that the LDAP controller can bind as an arbitrary user.
+func TestBindAsUser(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock := NewMockLDAPDriver(ctrl)
+	mock.EXPECT().SimpleBind("foo", "bar", false).Return(nil)
+	mock.EXPECT().Close()
+	settings := ldap.Settings{}
+	controller := ldap.NewLDAPController(settings, mock)
+	defer controller.Close()
+
+	// Act
+	err := controller.BindAsUser("foo", "bar")
+
+	// Assert
+	require.NoError(t, err)
+}
+
+// Tests that the LDAP controller can bind as an arbitrary user with an empty
+// password.
+func TestBindAsUserWithEmptyPassword(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock := NewMockLDAPDriver(ctrl)
+	mock.EXPECT().SimpleBind("foo", "", false).Return(nil)
+	mock.EXPECT().Close()
+	settings := ldap.Settings{}
+	controller := ldap.NewLDAPController(settings, mock)
+	defer controller.Close()
+
+	// Act
+	err := controller.BindAsUser("foo", "")
+
+	// Assert
+	// There is an error in runtime because empty password is not allowed.
+	require.NoError(t, err)
+}
+
 // Tests that an error is returned if the binding operation fails.
 func TestBindAsUserWithError(t *testing.T) {
 	// Arrange
@@ -480,4 +614,234 @@ func TestBindAsUserWithError(t *testing.T) {
 
 	// Assert
 	require.ErrorContains(t, err, "test error")
+}
+
+// Tests that an error is returned if the searching for user group membership
+// fails.
+func TestSearchForUserGroupMembershipWithError(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock := NewMockLDAPDriver(ctrl)
+	mock.EXPECT().Search(gomock.Any()).Return(nil, errTest)
+	mock.EXPECT().Close()
+	settings := ldap.Settings{}
+	controller := ldap.NewLDAPController(settings, mock)
+	defer controller.Close()
+
+	// Act
+	groups, isAllowed, err := controller.SearchForUserGroupMembership("foo")
+
+	// Assert
+	require.Error(t, err)
+	require.Nil(t, groups)
+	require.False(t, isAllowed)
+}
+
+// Tests that the isAllowed status is true if the user is a member of the
+// allow group.
+func TestSearchForUserGroupMembershipHasAllowGroup(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock := NewMockLDAPDriver(ctrl)
+	mock.EXPECT().Search(gomock.Any()).Return(&goldap.SearchResult{
+		Entries: []*goldap.Entry{
+			{
+				Attributes: []*goldap.EntryAttribute{
+					{
+						Name:   "groupName",
+						Values: []string{"optional"},
+					},
+				},
+			},
+			{
+				Attributes: []*goldap.EntryAttribute{
+					{
+						Name:   "groupName",
+						Values: []string{"mandatory"},
+					},
+				},
+			},
+		},
+	}, nil)
+	mock.EXPECT().Close()
+	settings := ldap.Settings{
+		AttributeNames: ldap.LDAPAttributeNames{
+			GroupCommonName: "groupName",
+		},
+		MandatoryAllowGroup: "mandatory",
+	}
+	controller := ldap.NewLDAPController(settings, mock)
+	defer controller.Close()
+
+	// Act
+	groups, isAllowed, err := controller.SearchForUserGroupMembership("foo")
+
+	// Assert
+	require.NoError(t, err)
+	require.True(t, isAllowed)
+	require.Empty(t, groups)
+}
+
+// Tests that the isAllowed status is false if the user is not a member of the
+// allow group.
+func TestSearchForUserGroupMembershipHasNoAllowGroup(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	mock := NewMockLDAPDriver(ctrl)
+	mock.EXPECT().Search(gomock.Any()).Return(&goldap.SearchResult{
+		Entries: []*goldap.Entry{
+			{
+				Attributes: []*goldap.EntryAttribute{
+					{
+						Name:   "groupName",
+						Values: []string{"optional"},
+					},
+				},
+			},
+		},
+	}, nil)
+	mock.EXPECT().Close()
+	settings := ldap.Settings{
+		AttributeNames: ldap.LDAPAttributeNames{
+			GroupCommonName: "groupName",
+		},
+		MandatoryAllowGroup: "mandatory",
+	}
+	controller := ldap.NewLDAPController(settings, mock)
+	defer controller.Close()
+
+	// Act
+	groups, isAllowed, err := controller.SearchForUserGroupMembership("foo")
+
+	// Assert
+	require.NoError(t, err)
+	require.False(t, isAllowed)
+	require.Empty(t, groups)
+}
+
+// Tests that the LDAP groups are mapped to hook-specific groups.
+func TestSearchForUserGroupMembershipMapping(t *testing.T) {
+	settings := ldap.Settings{
+		AttributeNames: ldap.LDAPAttributeNames{
+			GroupCommonName: "groupName",
+		},
+		GroupMapping: ldap.GroupMapping{
+			Admin:      []string{"administrator", "company-admins,bar"},
+			SuperAdmin: []string{"super-administrator", "company-super-admins"},
+			ReadOnly:   []string{"read-only", "company-read-only"},
+		},
+	}
+
+	runCase := func(name string, entries []*goldap.Entry, expectedGroups []authdata.UserGroupID) {
+		t.Run(name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+
+			mock := NewMockLDAPDriver(ctrl)
+			mock.EXPECT().Search(gomock.Any()).Return(&goldap.SearchResult{Entries: entries}, nil)
+			mock.EXPECT().Close()
+			controller := ldap.NewLDAPController(settings, mock)
+			defer controller.Close()
+
+			// Act
+			groups, isAllowed, err := controller.SearchForUserGroupMembership("foo")
+
+			// Assert
+			require.NoError(t, err)
+			require.False(t, isAllowed)
+			require.Len(t, groups, len(expectedGroups))
+			for _, group := range expectedGroups {
+				require.Contains(t, groups, group)
+			}
+		})
+	}
+
+	runCase("none", []*goldap.Entry{}, nil)
+
+	runCase("admin", []*goldap.Entry{
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"administrator"},
+			}},
+		},
+	}, []authdata.UserGroupID{authdata.UserGroupIDAdmin})
+
+	runCase("super-admin", []*goldap.Entry{
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"super-administrator"},
+			}},
+		},
+	}, []authdata.UserGroupID{authdata.UserGroupIDSuperAdmin})
+
+	runCase("read-only", []*goldap.Entry{
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"read-only"},
+			}},
+		},
+	}, []authdata.UserGroupID{authdata.UserGroupIDReadOnly})
+
+	runCase("admin and super-admin", []*goldap.Entry{
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"super-administrator"},
+			}},
+		},
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"administrator"},
+			}},
+		},
+	}, []authdata.UserGroupID{authdata.UserGroupIDSuperAdmin, authdata.UserGroupIDAdmin})
+
+	runCase("multiple groups - admin", []*goldap.Entry{
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"company-admins,bar"},
+			}},
+		},
+	}, []authdata.UserGroupID{authdata.UserGroupIDAdmin})
+
+	runCase("multiple groups - super-admin", []*goldap.Entry{
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"company-super-admins"},
+			}},
+		},
+	}, []authdata.UserGroupID{authdata.UserGroupIDSuperAdmin})
+
+	runCase("multiple groups - read-only", []*goldap.Entry{
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"company-read-only"},
+			}},
+		},
+	}, []authdata.UserGroupID{authdata.UserGroupIDReadOnly})
+
+	runCase("multiple groups - admin and super-admin", []*goldap.Entry{
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"company-super-admins"},
+			}},
+		},
+		{
+			Attributes: []*goldap.EntryAttribute{{
+				Name:   "groupName",
+				Values: []string{"company-admins,bar"},
+			}},
+		},
+	}, []authdata.UserGroupID{authdata.UserGroupIDSuperAdmin, authdata.UserGroupIDAdmin})
 }
