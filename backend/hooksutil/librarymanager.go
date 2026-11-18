@@ -1,10 +1,8 @@
 package hooksutil
 
 import (
-	"path"
 	"plugin"
 	"reflect"
-	"strings"
 
 	"github.com/pkg/errors"
 	"isc.org/stork/hooks"
@@ -139,5 +137,5 @@ func (lm *LibraryManager) GetPath() string {
 
 // Returns a hook filename without an extension.
 func (lm *LibraryManager) GetName() string {
-	return strings.TrimSuffix(path.Base(lm.path), path.Ext(lm.path))
+	return storkutil.GetBaseName(lm.path)
 }

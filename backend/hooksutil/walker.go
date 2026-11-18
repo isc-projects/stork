@@ -2,6 +2,7 @@ package hooksutil
 
 import (
 	"github.com/pkg/errors"
+	log "github.com/sirupsen/logrus"
 	"isc.org/stork"
 	"isc.org/stork/hooks"
 	storkutil "isc.org/stork/util"
@@ -53,6 +54,7 @@ func newHookWalker(lookup HookLookup) *HookWalker {
 // continue. The function returns true on the general failure to access the
 // directory. It isn't guaranteed that the open library is a valid Stork hook.
 // The libraries are loaded in the lexicographic order of hook file names.
+// The obsolete hook libraries are skipped.
 func (w *HookWalker) WalkPluginLibraries(directory string, callback WalkCallback) error {
 	paths, err := w.lookup.ListFilePaths(directory)
 	if err != nil {
@@ -61,6 +63,11 @@ func (w *HookWalker) WalkPluginLibraries(directory string, callback WalkCallback
 	}
 
 	for _, path := range paths {
+		hookName := storkutil.GetBaseName(path)
+		if reason := checkObsoleteHook(hookName); reason != "" {
+			log.WithField("path", path).Warnf("Skipping the obsolete hook library %s: %s", hookName, reason)
+			continue
+		}
 		// Extract the Go plugins.
 		library, err := w.lookup.OpenLibrary(path)
 		err = errors.WithMessagef(err, "cannot open hook library: %s", path)
@@ -202,4 +209,16 @@ func (w *HookWalker) CollectCLIFlags(program, directory string) (map[string]hook
 	}
 
 	return allFlags, nil
+}
+
+// Helper function checking if given hook is obsolete.
+// Returns the reason why it is obsolete or an empty string if
+// it is not.
+func checkObsoleteHook(name string) string {
+	switch name {
+	case "stork-server-ldap":
+		return "LDAP authentication is now built into the Stork server, so the hook is no longer needed and can be removed"
+	default:
+		return ""
+	}
 }
