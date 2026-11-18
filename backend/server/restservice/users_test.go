@@ -2340,7 +2340,7 @@ func TestCreateSessionLDAP(t *testing.T) {
 			Email:    "dobromir@example.org",
 			Lastname: "Pomyslowy",
 			Name:     "Dobromir",
-			Groups:   []authdata.UserGroupID{authdata.UserGroupIDAdmin},
+			Groups:   []authdata.UserGroupID{authdata.UserGroupIDReadOnly},
 		}, nil)
 
 	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithUnusedLDAPHook(ctrl), ldapMock)
@@ -2367,7 +2367,7 @@ func TestCreateSessionLDAP(t *testing.T) {
 	require.Equal(t, "Pomyslowy", user.Lastname)
 	require.Equal(t, "Dobromir", user.Name)
 	require.Len(t, user.Groups, 1)
-	require.EqualValues(t, authdata.UserGroupIDAdmin, user.Groups[0].ID)
+	require.EqualValues(t, authdata.UserGroupIDReadOnly, user.Groups[0].ID)
 }
 
 // Tests that the session is not created if the core LDAP authenticator
