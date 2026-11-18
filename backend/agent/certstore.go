@@ -519,11 +519,11 @@ func inspectNotMovedPaths(actualPaths certPaths, legacyPaths certPaths) {
 				"old": legacyPaths.getAll(),
 			}).Infof(
 				"You have two sets of certificates on the disk. The Stork" +
-					" agent will use the 'new' ones. If you observe the" +
-					" connectivity issues between the Stork server and Stork" +
-					" agent, you can try to move the 'old' files into 'new'" +
-					" paths or re-register the Stork agent. If the" +
-					" connection is okay, delete the 'old' files." +
+					" agent will use the 'new' ones. If the Stork agent fails" +
+					" to connect to the Stork server on startup you can try" +
+					" to move and rename the 'old' files into 'new' paths or" +
+					" re-register the Stork agent. If the connection is" +
+					" okay, delete the 'old' files." +
 					" See: https://kb.isc.org/stork-cert-paths",
 			)
 		} else {
