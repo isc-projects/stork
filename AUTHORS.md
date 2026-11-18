@@ -58,3 +58,4 @@ We have received the following contributions:
 - Wojciech Lipiński
   - 2026-09: Fixed updating DHCP options with numeric values and no option definitions
   - 2026-09: Fixed a bug in DHCP record options handling with variable number of fields
+  - 2026-11: Fixed unnecessary reviewing of Kea config on every pull
