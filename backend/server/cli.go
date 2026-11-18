@@ -116,11 +116,14 @@ STORK_LOG_LEVEL variable. Allowed values are: DEBUG, INFO, WARN, ERROR.`
 	}
 
 	// Process LDAP specific args.
-	_, err = parser.AddGroup("LDAP Authentication Server Flags", "", settings.LDAPSettings)
+	ldapGroup, err := parser.AddGroup("LDAP Authentication Server Flags", "", settings.LDAPSettings)
 	if err != nil {
 		err = errors.Wrap(err, "cannot add the LDAP group")
 		return command, settings, err
 	}
+	// The namespaces are the same as used by the former LDAP hook to keep the existing configurations working.
+	ldapGroup.Namespace = "ldap"
+	ldapGroup.EnvNamespace = "STORK_SERVER_HOOK_LDAP"
 
 	// Process agent comm specific args.
 	_, err = parser.AddGroup("Agents Communication Flags", "", settings.AgentsSettings)
