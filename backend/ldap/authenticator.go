@@ -10,8 +10,8 @@ import (
 
 // Errors.
 var (
-	errValidation      = errors.New("LDAP validation error")
-	errUnauthorized    = errors.New("LDAP unauthorized error")
+	errValidation   = errors.New("LDAP validation error")
+	errUnauthorized = errors.New("LDAP unauthorized error")
 )
 
 // Authenticates users with credentials stored in the LDAP server. It fetches
@@ -148,5 +148,7 @@ func (m *Metadata) GetName() string {
 	return "LDAP"
 }
 
-var _ authdata.AuthenticationMetadata = (*Metadata)(nil)
-var _ authdata.AuthenticationMetadataForm = (*Metadata)(nil)
+var (
+	_ authdata.AuthenticationMetadata     = (*Metadata)(nil)
+	_ authdata.AuthenticationMetadataForm = (*Metadata)(nil)
+)
