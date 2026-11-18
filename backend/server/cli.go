@@ -7,6 +7,7 @@ import (
 	"github.com/pkg/errors"
 	"isc.org/stork/cli"
 	"isc.org/stork/hooks"
+	"isc.org/stork/ldap"
 	"isc.org/stork/server/agentcomm"
 	dbops "isc.org/stork/server/database"
 	"isc.org/stork/server/oidc"
@@ -58,6 +59,7 @@ type Settings struct {
 	DatabaseSettings *dbops.DatabaseSettings
 	HookDirectory    string
 	OIDCSettings     *oidc.Settings
+	LDAPSettings     *ldap.Settings
 }
 
 // Constructs a new settings instance.
@@ -71,6 +73,7 @@ func newSettings() *Settings {
 		HooksSettings:    make(map[string]hooks.HookSettings),
 		DatabaseSettings: &dbops.DatabaseSettings{},
 		OIDCSettings:     &oidc.Settings{},
+		LDAPSettings:     &ldap.Settings{},
 	}
 }
 
@@ -110,6 +113,13 @@ STORK_LOG_LEVEL variable. Allowed values are: DEBUG, INFO, WARN, ERROR.`
 	if err != nil {
 		err = errors.Wrap(err, "cannot add the OIDC group")
 		return
+	}
+
+	// Process LDAP specific args.
+	_, err = parser.AddGroup("LDAP Authentication Server Flags", "", settings.LDAPSettings)
+	if err != nil {
+		err = errors.Wrap(err, "cannot add the LDAP group")
+		return command, settings, err
 	}
 
 	// Process agent comm specific args.

@@ -11,6 +11,7 @@ import (
 	"isc.org/stork"
 	keaconfig "isc.org/stork/daemoncfg/kea"
 	"isc.org/stork/hooks"
+	"isc.org/stork/ldap"
 	"isc.org/stork/server/agentcomm"
 	"isc.org/stork/server/certs"
 	"isc.org/stork/server/config"
@@ -43,6 +44,8 @@ type StorkServer struct {
 	GeneralSettings GeneralSettings
 
 	OIDCSettings *oidc.Settings
+
+	LDAPSettings *ldap.Settings
 
 	Pullers *daemons.Pullers
 
@@ -79,6 +82,7 @@ func (ss *StorkServer) ParseArgs() (command Command, err error) {
 		ss.RestAPISettings = *settings.RestAPISettings
 		ss.HookDirectory = settings.HookDirectory
 		ss.OIDCSettings = settings.OIDCSettings
+		ss.LDAPSettings = settings.LDAPSettings
 	}
 	return command, err
 }
@@ -265,6 +269,14 @@ func (ss *StorkServer) Bootstrap(reload bool) (err error) {
 	// Create OIDC Controller.
 	oidcControl := oidc.NewController(*ss.OIDCSettings, ss.DB)
 
+	// Create LDAP Authenticator.
+	ldapAuthenticator := ldap.NewAuthenticator(*ss.LDAPSettings)
+	if ldapAuthenticator.IsConfigured() {
+		log.Info("LDAP authentication enabled")
+	} else {
+		log.Debug("LDAP authentication disabled")
+	}
+
 	// Config migration service manages list of pending migrations.
 	migrationService := configmigrator.NewMigrationManager()
 
@@ -273,7 +285,7 @@ func (ss *StorkServer) Bootstrap(reload bool) (err error) {
 		ss.DB, ss.Agents, ss.EventCenter,
 		ss.Pullers, ss.ReviewDispatcher, ss.MetricsCollector, ss.ConfigManager,
 		ss.DHCPOptionDefinitionLookup, ss.HookManager, endpointControl,
-		ss.DNSManager, migrationService, ss.DaemonLocker, oidcControl)
+		ss.DNSManager, migrationService, ss.DaemonLocker, oidcControl, ldapAuthenticator)
 	if err != nil {
 		ss.Pullers.HAStatusPuller.Shutdown()
 		ss.Pullers.KeaHostsPuller.Shutdown()
