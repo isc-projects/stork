@@ -57,10 +57,10 @@ func TestNewCertPathsLegacy(t *testing.T) {
 	require.Equal(t, "/var/lib/stork-agent/tokens/server-cert.sha256", paths.fingerprintPath)
 }
 
-// Test that the 2.6.0 cert paths are correct.
-func TestNewCertPaths2_6_0(t *testing.T) {
+// Test that the 2.5.1 cert paths are correct.
+func TestNewCertPaths2_5_1(t *testing.T) {
 	// Arrange & Act
-	paths := newCertPaths2_6_0()
+	paths := newCertPaths2_5_1()
 
 	// Assert
 	// Warning: If you must change these paths, you probably do something wrong.
@@ -79,7 +79,7 @@ func TestNewCertStoreDefault(t *testing.T) {
 
 	// Assert
 	require.NotNil(t, store)
-	paths := newCertPaths2_6_0()
+	paths := newCertPaths2_5_1()
 	require.Equal(t, paths, store.certPaths)
 }
 
@@ -724,10 +724,10 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 	validPaths, teardown, _ := GenerateSelfSignedCerts()
 	defer teardown()
 
-	// User upgrades 2.4.x -> 2.6.0 and renames certs and moves them to new
+	// User upgrades 2.4.x -> 2.5.1 and renames certs and moves them to new
 	// location and deletes not needed paths certs/ and tokens/. After that
 	// upgrade to 2.7.0.
-	t.Run("update 2.4.0 -> 2.6.0; cleanup 2.4.0 locations; update to 2.7.0", func(t *testing.T) {
+	t.Run("update 2.4.0 -> 2.5.1; cleanup 2.4.0 locations; update to 2.7.0", func(t *testing.T) {
 		sb := testutil.NewSandbox()
 		defer sb.Close()
 
@@ -739,17 +739,17 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			fingerprintPath: filepath.Join(sb.BasePath, "2.4.0", "tokens", "fingerprint.sha256"),
 		}
 
-		paths2_6_0 := certPaths{
-			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.6.0", "ca.pem")),
-			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.6.0", "cert.pem")),
-			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.6.0", "key.pem")),
-			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.6.0", "token.sha256")),
-			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.6.0", "fingerprint.sha256")),
+		paths2_5_1 := certPaths{
+			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.5.1", "ca.pem")),
+			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.5.1", "cert.pem")),
+			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.5.1", "key.pem")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.5.1", "token.sha256")),
+			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.5.1", "fingerprint.sha256")),
 		}
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
@@ -761,7 +761,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 	})
 
 	// Same as A but user leaves the paths certs/ and tokens/ untouched. After that upgrade to 2.7.0.
-	t.Run("update 2.4.0 -> 2.6.0; update to 2.7.0", func(t *testing.T) {
+	t.Run("update 2.4.0 -> 2.5.1; update to 2.7.0", func(t *testing.T) {
 		validPreviousPaths, teardown, _ := GenerateSelfSignedCerts()
 		defer teardown()
 
@@ -776,17 +776,17 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			fingerprintPath: mustCopy(sb, validPreviousPaths.fingerprintPath, filepath.Join("2.4.0", "tokens", "fingerprint.sha256")),
 		}
 
-		paths2_6_0 := certPaths{
-			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.6.0", "ca.pem")),
-			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.6.0", "cert.pem")),
-			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.6.0", "key.pem")),
-			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.6.0", "token.sha256")),
-			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.6.0", "fingerprint.sha256")),
+		paths2_5_1 := certPaths{
+			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.5.1", "ca.pem")),
+			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.5.1", "cert.pem")),
+			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.5.1", "key.pem")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.5.1", "token.sha256")),
+			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.5.1", "fingerprint.sha256")),
 		}
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
@@ -800,8 +800,8 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 		require.Contains(t, stdout, "or re-register the Stork agent")
 	})
 
-	// Fresh install of Stork 2.6.0. After that upgrade to this MR.
-	t.Run("update 2.6.0 -> 2.7.0; without certs", func(t *testing.T) {
+	// Fresh install of Stork 2.5.1. After that upgrade to this MR.
+	t.Run("update 2.5.1 -> 2.7.0; without certs", func(t *testing.T) {
 		sb := testutil.NewSandbox()
 		defer sb.Close()
 
@@ -813,17 +813,17 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			fingerprintPath: filepath.Join(sb.BasePath, "2.4.0", "tokens", "fingerprint.sha256"),
 		}
 
-		paths2_6_0 := certPaths{
-			caPath:          filepath.Join(sb.BasePath, "2.6.0", "ca.pem"),
-			certPath:        filepath.Join(sb.BasePath, "2.6.0", "cert.pem"),
-			keyPath:         filepath.Join(sb.BasePath, "2.6.0", "key.pem"),
-			tokenPath:       filepath.Join(sb.BasePath, "2.6.0", "token.sha256"),
-			fingerprintPath: filepath.Join(sb.BasePath, "2.6.0", "fingerprint.sha256"),
+		paths2_5_1 := certPaths{
+			caPath:          filepath.Join(sb.BasePath, "2.5.1", "ca.pem"),
+			certPath:        filepath.Join(sb.BasePath, "2.5.1", "cert.pem"),
+			keyPath:         filepath.Join(sb.BasePath, "2.5.1", "key.pem"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.5.1", "token.sha256"),
+			fingerprintPath: filepath.Join(sb.BasePath, "2.5.1", "fingerprint.sha256"),
 		}
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
@@ -847,17 +847,17 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.4.0", "tokens", "fingerprint.sha256")),
 		}
 
-		paths2_6_0 := certPaths{
-			caPath:          filepath.Join(sb.BasePath, "2.6.0", "ca.pem"),
-			certPath:        filepath.Join(sb.BasePath, "2.6.0", "cert.pem"),
-			keyPath:         filepath.Join(sb.BasePath, "2.6.0", "key.pem"),
-			tokenPath:       filepath.Join(sb.BasePath, "2.6.0", "token.sha256"),
-			fingerprintPath: filepath.Join(sb.BasePath, "2.6.0", "fingerprint.sha256"),
+		paths2_5_1 := certPaths{
+			caPath:          filepath.Join(sb.BasePath, "2.5.1", "ca.pem"),
+			certPath:        filepath.Join(sb.BasePath, "2.5.1", "cert.pem"),
+			keyPath:         filepath.Join(sb.BasePath, "2.5.1", "key.pem"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.5.1", "token.sha256"),
+			fingerprintPath: filepath.Join(sb.BasePath, "2.5.1", "fingerprint.sha256"),
 		}
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
@@ -870,13 +870,13 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 		require.Contains(t, stdout, "please move them into the 'new' locations")
 	})
 
-	// Let's assume that after 2.4.x -> 2.6.0 upgrade the agent's first
+	// Let's assume that after 2.4.x -> 2.5.1 upgrade the agent's first
 	// registration never completes, e.g., due to server being unreachable when
-	// agent started. The 2.6.0 agent has already written a new key file and
+	// agent started. The 2.5.1 agent has already written a new key file and
 	// token file before contacting the server, but never got server cert or
 	// root CA file. The complete 2.4 set is still in certs/ and tokens/, and
 	// the server still knows the 2.4 token. Then the user upgrades to 2.7.0.
-	t.Run("update 2.6.0 -> 2.7.0; valid old cert store and invalid new one", func(t *testing.T) {
+	t.Run("update 2.5.1 -> 2.7.0; valid old cert store and invalid new one", func(t *testing.T) {
 		validPreviousPaths, teardown, _ := GenerateSelfSignedCerts()
 		defer teardown()
 
@@ -892,17 +892,17 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 		}
 
 		// Three files are missing.
-		paths2_6_0 := certPaths{
-			caPath:          filepath.Join(sb.BasePath, "2.6.0", "ca.pem"),
-			certPath:        filepath.Join(sb.BasePath, "2.6.0", "cert.pem"),
-			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.6.0", "key.pem")),
-			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.6.0", "token.sha256")),
-			fingerprintPath: filepath.Join(sb.BasePath, "2.6.0", "fingerprint.sha256"),
+		paths2_5_1 := certPaths{
+			caPath:          filepath.Join(sb.BasePath, "2.5.1", "ca.pem"),
+			certPath:        filepath.Join(sb.BasePath, "2.5.1", "cert.pem"),
+			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.5.1", "key.pem")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.5.1", "token.sha256")),
+			fingerprintPath: filepath.Join(sb.BasePath, "2.5.1", "fingerprint.sha256"),
 		}
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
