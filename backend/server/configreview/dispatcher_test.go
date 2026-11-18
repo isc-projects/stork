@@ -92,9 +92,11 @@ func TestGracefulShutdown(t *testing.T) {
 	// Schedule reviews for multiple daemons/daemon types. The checkers should
 	// now block reading from the continueChan.
 	for i := 0; i < len(daemonNames); i++ {
-		daemon := &dbmodel.Daemon{
-			ID:   int64(i),
-			Name: daemonNames[i],
+		daemon := dbmodel.NewDaemon(&dbmodel.Machine{}, daemonNames[i], true, nil)
+		daemon.ID = int64(i + 1)
+		if daemon.Name.IsKea() {
+			err := daemon.SetKeaConfigFromJSON([]byte(`{}`))
+			require.NoError(t, err)
 		}
 		ok := dispatcher.BeginReview(daemon, Triggers{ConfigModified}, nil)
 		require.True(t, ok)
@@ -965,20 +967,11 @@ func TestBeginReviewForDaemonWithSomeCheckersDisabled(t *testing.T) {
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	machine := &dbmodel.Machine{
-		Address:   "localhost",
-		AgentPort: 8080,
-	}
-	_ = dbmodel.AddMachine(db, machine)
-	daemon := dbmodel.NewDaemon(machine, daemonname.DHCPv4, true, []*dbmodel.AccessPoint{
-		{
-			Type:    dbmodel.AccessPointControl,
-			Address: "localhost",
-			Port:    8080,
-		},
-	})
-	err := dbmodel.AddDaemon(db, daemon)
+	kea, _ := dbmodeltest.NewKeaDHCPv4Server(db)
+	err := kea.Configure(`{ "Dhcp4": {} }`)
 	require.NoError(t, err)
+	daemon, _ := kea.GetDaemon()
+
 	checkerCallCount := 0
 
 	dispatcher := NewDispatcher(db)
@@ -1084,9 +1077,9 @@ func TestTriggersIsInternalRun(t *testing.T) {
 	})
 }
 
-// Test that the review is not started for the daemon without the config and
+// Test that the review is not started for the Kea daemon without the config and
 // there is no panic.
-func TestBeginReviewExternalForDaemonWithoutConfig(t *testing.T) {
+func TestBeginReviewExternalForKeaDaemonWithoutConfig(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
@@ -1099,16 +1092,16 @@ func TestBeginReviewExternalForDaemonWithoutConfig(t *testing.T) {
 
 	// Act & Assert
 	require.NotPanics(t, func() {
-		status := dispatcher.BeginReview(daemon, Triggers{internalRun}, func(i int64, err error) {
+		status := dispatcher.BeginReview(daemon, Triggers{ManualRun}, func(i int64, err error) {
 			require.FailNow(t, "the review shouldn't be started")
 		})
 		require.False(t, status)
 	})
 }
 
-// Test that the review is not started for the daemon without the config and
+// Test that the review is not started for the Kea daemon without the config and
 // there is no panic even if the review is started internally by the dispatcher.
-func TestBeginReviewInternalForDaemonWithoutConfig(t *testing.T) {
+func TestBeginReviewInternalForKeaDaemonWithoutConfig(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
@@ -1126,4 +1119,68 @@ func TestBeginReviewInternalForDaemonWithoutConfig(t *testing.T) {
 		})
 		require.False(t, status)
 	})
+}
+
+// Test that the inactive daemon is not reviewed.
+func TestBeginReviewForInactiveDaemon(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	kea, _ := dbmodeltest.NewKeaDHCPv4Server(db)
+	_ = kea.Configure(`{ "Dhcp4": {} }`)
+	daemon, _ := kea.GetDaemon()
+	daemon.Active = false
+
+	dispatcher := NewDispatcher(db).(*dispatcherImpl)
+	dispatcher.RegisterChecker(
+		KeaDHCPDaemon, "foo", Triggers{ManualRun, ConfigModified},
+		func(rc *ReviewContext) (*Report, error) { return nil, nil },
+	)
+	triggers := Triggers{ManualRun}
+	defer dispatcher.Shutdown()
+
+	// Act
+	status := dispatcher.beginReview(daemon, triggers, func(i int64, err error) {
+		require.FailNow(t, "the review shouldn't be started")
+	})
+
+	// Assert
+	require.False(t, status)
+	// Verify the daemon could be reviewed if active.
+	daemon.Active = true
+	status = dispatcher.beginReview(daemon, triggers, nil)
+	require.True(t, status)
+}
+
+// Test that the not monitored daemon is not reviewed.
+func TestBeginReviewForNotMonitoredDaemon(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	kea, _ := dbmodeltest.NewKeaDHCPv4Server(db)
+	_ = kea.Configure(`{ "Dhcp4": {} }`)
+	daemon, _ := kea.GetDaemon()
+	daemon.Monitored = false
+
+	dispatcher := NewDispatcher(db).(*dispatcherImpl)
+	dispatcher.RegisterChecker(
+		KeaDHCPDaemon, "foo", Triggers{ManualRun, ConfigModified},
+		func(rc *ReviewContext) (*Report, error) { return nil, nil },
+	)
+	triggers := Triggers{ManualRun}
+	defer dispatcher.Shutdown()
+
+	// Act
+	status := dispatcher.beginReview(daemon, triggers, func(i int64, err error) {
+		require.FailNow(t, "the review shouldn't be started")
+	})
+
+	// Assert
+	require.False(t, status)
+	// Verify the daemon could be reviewed if active.
+	daemon.Monitored = true
+	status = dispatcher.beginReview(daemon, triggers, nil)
+	require.True(t, status)
 }

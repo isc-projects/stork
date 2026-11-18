@@ -500,12 +500,6 @@ func (puller *StatePuller) updateMachineAndDaemonsState(ctx context.Context, mac
 // This function checks if a new config review should be performed. It is
 // performed when daemon's configuration or dispatcher's signature has changed.
 func conditionallyBeginKeaConfigReviews(daemon *dbmodel.Daemon, state kea.DaemonStateMeta, reviewDispatcher configreview.Dispatcher, storkAgentConfigChanged bool) {
-	// Let's make sure that the config pointer is set. It can be nil
-	// when the daemon is inactive.
-	if daemon.KeaDaemon == nil || daemon.KeaDaemon.Config == nil {
-		return
-	}
-
 	var triggers configreview.Triggers
 	if storkAgentConfigChanged {
 		triggers = append(triggers, configreview.StorkAgentConfigModified)

@@ -504,11 +504,38 @@ func (d *dispatcherImpl) hasEnabledCheckersForTrigger(daemon *dbmodel.Daemon, tr
 	return false
 }
 
+// Checks if the daemon can be reviewed at all, i.e., it has a configuration
+// fetched.
+func (d *dispatcherImpl) canReview(daemon *dbmodel.Daemon) bool {
+	if !daemon.Active || !daemon.Monitored {
+		// Skip daemons that can be unreachable or contain outdated data.
+		return false
+	}
+
+	// Daemon specific checks.
+	switch {
+	case daemon.Name.IsKea():
+		// Make sure that the config pointer is set. It can be nil
+		// when the daemon is inactive.
+		if daemon.KeaDaemon == nil || daemon.KeaDaemon.Config == nil {
+			return false
+		}
+		return true
+	default:
+		return true
+	}
+}
+
 // Internal function scheduling a new review. Comparing to the exported function,
 // BeginReview, it also accepts "internalRun" trigger value. In that case the
 // populateReports function takes slightly different path when it inserts new
 // reports to the database.
 func (d *dispatcherImpl) beginReview(daemon *dbmodel.Daemon, triggers Triggers, callback CallbackFunc) bool {
+	// Let's make sure that the daemon is ready for review.
+	if !d.canReview(daemon) {
+		return false
+	}
+
 	var dispatchGroupSelectors DispatchGroupSelectors
 
 	// The specified trigger indicates why the review is scheduled. The internally
