@@ -371,6 +371,10 @@ func runStaticViewUndeploy(settings *loginScreenWelcomeUndeploySettings, filenam
 
 // Migrates the stale system users based on the login.
 func runMigrateLDAPSystemUsers(settings *migrateLDAPSystemUsersSettings, ldapDriver ldap.LDAPDriver) error {
+	if settings.LDAPSettings.DialURL == "" {
+		return errors.New("the LDAP server URL must be specified")
+	}
+
 	// Run the authentication flow.
 	controller := ldap.NewLDAPController(settings.LDAPSettings, ldapDriver)
 	// Establish connection to the LDAP server.
