@@ -43,3 +43,14 @@ type AuthenticationMetadata interface {
 	// closing the reader.
 	GetIcon() (io.ReadCloser, error)
 }
+
+// The metadata of the authentication method that uses the data from the login
+// form. Currently, we expect that LDAP method implements this interface.
+// The non-form flow (e.g.: OpenID Connect, Basic Auth, Bearer Token, JWT) should
+// not implement it.
+type AuthenticationMetadataForm interface {
+	// Returns a label for the identifier field in the login form on UI.
+	GetIdentifierFormLabel() string
+	// Returns a label for the secret field in the login form on UI.
+	GetSecretFormLabel() string
+}
