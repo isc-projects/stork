@@ -2315,10 +2315,10 @@ func newLDAPSessionParams(identifier, secret string) users.CreateSessionParams {
 }
 
 // Helper returning the hook manager with a registered custom hook that
-// provides the "ldap" authentication method.
-// Such hook should not be loaded because LDAP authentication is now handled
-// in server core. If the hook is used for authentication, it is a fail condition,
-// and hence the test will fail.
+// provides the "ldap" authentication method. Such a hook can still be
+// loaded, but it must never be used because the "ldap" method ID is
+// reserved for the LDAP authentication handled by the server core.
+// The test fails if the hook is used for authentication.
 func newHookManagerWithCustomLDAPHook(ctrl *gomock.Controller) *hookmanager.HookManager {
 	metadataMock := NewMockAuthenticationMetadata(ctrl)
 	metadataMock.EXPECT().GetID().Return("ldap").AnyTimes()
@@ -2528,8 +2528,8 @@ func TestCreateSessionLDAPWithoutAuthenticatorIgnoresCustomHook(t *testing.T) {
 	require.IsType(t, &users.CreateSessionBadRequest{}, rsp)
 }
 
-// Tests that the core LDAP authenticator is not used for other authentication
-// methods even if it is configured.
+// Tests that the core LDAP authenticator is not used for the internal
+// authentication method even if it is configured.
 func TestCreateSessionInternalWithLDAPConfigured(t *testing.T) {
 	// Arrange
 	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
@@ -2537,8 +2537,10 @@ func TestCreateSessionInternalWithLDAPConfigured(t *testing.T) {
 
 	ctrl := gomock.NewController(t)
 
-	// No expectations - the LDAP authenticator must not be used.
+	// The LDAP authenticator is configured, but it must not be used.
 	ldapMock := NewMockLDAPAuthenticator(ctrl)
+	ldapMock.EXPECT().IsConfigured().Return(true).AnyTimes()
+	ldapMock.EXPECT().Authenticate(gomock.Any(), gomock.Any()).Times(0)
 
 	rapi, err := NewRestAPI(dbSettings, db, hookmanager.NewHookManager(), ldapMock)
 	require.NoError(t, err)
@@ -2596,7 +2598,7 @@ func TestGetAuthenticationMethodsLDAP(t *testing.T) {
 
 // Tests that a custom hook providing the LDAP method is not listed if the
 // core LDAP authenticator is not configured, because the LDAP method ID is
-// reserved for the server core.
+// reserved for the server core, and that a warning is logged.
 func TestGetAuthenticationMethodsLDAPNotConfigured(t *testing.T) {
 	// Arrange
 	ctrl := gomock.NewController(t)
@@ -2623,7 +2625,7 @@ func TestGetAuthenticationMethodsLDAPNotConfigured(t *testing.T) {
 	require.Contains(t, string(stdout), "Custom LDAP")
 }
 
-// Tests that a custom hook providing other authentication method is still
+// Tests that a custom hook providing a different authentication method is still
 // used if the core LDAP authenticator is configured.
 func TestCreateSessionCustomHookWithLDAPConfigured(t *testing.T) {
 	// Arrange

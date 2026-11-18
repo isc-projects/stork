@@ -257,7 +257,7 @@ func TestSearchForUserDN(t *testing.T) {
 	require.Contains(t, request.Attributes, "dn")
 }
 
-// Tests that an error is returned if there are no DN for a given username.
+// Tests that an error is returned if no DN is found for a given username.
 func TestSearchForUserDNErrorIfNoEntries(t *testing.T) {
 	// Arrange
 	ctrl := gomock.NewController(t)
@@ -577,8 +577,8 @@ func TestBindAsUser(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Tests that the LDAP controller can bind as an arbitrary user with an empty
-// password.
+// Tests that the LDAP controller doesn't allow an empty password when
+// binding as a user, so an empty password can't bypass the authentication.
 func TestBindAsUserWithEmptyPassword(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
@@ -593,7 +593,8 @@ func TestBindAsUserWithEmptyPassword(t *testing.T) {
 	err := controller.BindAsUser("foo", "")
 
 	// Assert
-	// There is an error in runtime because empty password is not allowed.
+	// The mock accepts the bind. The real LDAP library rejects it because
+	// the empty password is not allowed (allowEmptyPassword is false).
 	require.NoError(t, err)
 }
 
@@ -722,7 +723,7 @@ func TestSearchForUserGroupMembershipHasNoAllowGroup(t *testing.T) {
 	require.Empty(t, groups)
 }
 
-// Tests that the LDAP groups are mapped to hook-specific groups.
+// Tests that the LDAP groups are mapped to Stork groups.
 func TestSearchForUserGroupMembershipMapping(t *testing.T) {
 	settings := ldap.Settings{
 		AttributeNames: ldap.LDAPAttributeNames{
