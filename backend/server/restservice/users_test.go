@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-openapi/runtime/middleware"
 	"github.com/go-pg/pg/v10"
 	"github.com/go-pg/pg/v10/orm"
 	"github.com/pkg/errors"
@@ -24,6 +25,7 @@ import (
 	"isc.org/stork/server/hookmanager"
 	"isc.org/stork/server/oidc"
 	oidctest "isc.org/stork/server/oidc/test"
+	"isc.org/stork/testutil"
 	storkutil "isc.org/stork/util"
 )
 
@@ -2312,17 +2314,26 @@ func newLDAPSessionParams(identifier, secret string) users.CreateSessionParams {
 	}
 }
 
-// Helper returning the hook manager with a registered callout carrier mock that
-// implements the LDAP authentication method. The mock has no expectations,
-// so the test fails if the hook is used for authentication.
-func newHookManagerWithUnusedLDAPHook(ctrl *gomock.Controller) *hookmanager.HookManager {
+// Helper returning the hook manager with a registered custom hook that
+// provides the "ldap" authentication method.
+// Such hook should not be loaded because LDAP authentication is now handled
+// in server core. If the hook is used for authentication, it is a fail condition,
+// and hence the test will fail.
+func newHookManagerWithCustomLDAPHook(ctrl *gomock.Controller) *hookmanager.HookManager {
+	metadataMock := NewMockAuthenticationMetadata(ctrl)
+	metadataMock.EXPECT().GetID().Return("ldap").AnyTimes()
+	metadataMock.EXPECT().GetName().Return("Custom LDAP").AnyTimes()
+	hookMock := NewMockAuthenticationCalloutCarrier(ctrl)
+	hookMock.EXPECT().GetMetadata().Return(metadataMock).AnyTimes()
+	hookMock.EXPECT().Authenticate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
+
 	hookManager := hookmanager.NewHookManager()
-	hookManager.RegisterCalloutCarrier(NewMockAuthenticationCalloutCarrier(ctrl))
+	hookManager.RegisterCalloutCarrier(hookMock)
 	return hookManager
 }
 
 // Tests that the user is authenticated by the core LDAP authenticator if it
-// is configured. The LDAP hook must not be used.
+// is configured. The custom hook providing the LDAP method must not be used.
 func TestCreateSessionLDAP(t *testing.T) {
 	// Arrange
 	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
@@ -2343,7 +2354,7 @@ func TestCreateSessionLDAP(t *testing.T) {
 			Groups:   []authdata.UserGroupID{authdata.UserGroupIDReadOnly},
 		}, nil)
 
-	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithUnusedLDAPHook(ctrl), ldapMock)
+	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithCustomLDAPHook(ctrl), ldapMock)
 	require.NoError(t, err)
 	ctx, _ := rapi.SessionManager.Load(t.Context(), "")
 
@@ -2385,7 +2396,7 @@ func TestCreateSessionLDAPInvalidCredentials(t *testing.T) {
 		Authenticate(gomock.Any(), gomock.Any()).
 		Return(nil, errors.New("invalid credentials"))
 
-	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithUnusedLDAPHook(ctrl), ldapMock)
+	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithCustomLDAPHook(ctrl), ldapMock)
 	require.NoError(t, err)
 	ctx, _ := rapi.SessionManager.Load(t.Context(), "")
 
@@ -2413,7 +2424,7 @@ func TestCreateSessionLDAPNoUser(t *testing.T) {
 	ldapMock.EXPECT().IsConfigured().Return(true)
 	ldapMock.EXPECT().Authenticate(gomock.Any(), gomock.Any()).Return(nil, nil)
 
-	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithUnusedLDAPHook(ctrl), ldapMock)
+	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithCustomLDAPHook(ctrl), ldapMock)
 	require.NoError(t, err)
 	ctx, _ := rapi.SessionManager.Load(t.Context(), "")
 
@@ -2454,7 +2465,7 @@ func TestCreateSessionLDAPDatabaseConflict(t *testing.T) {
 			}, nil),
 	)
 
-	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithUnusedLDAPHook(ctrl), ldapMock)
+	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithCustomLDAPHook(ctrl), ldapMock)
 	require.NoError(t, err)
 	ctx, _ := rapi.SessionManager.Load(t.Context(), "")
 
@@ -2467,9 +2478,10 @@ func TestCreateSessionLDAPDatabaseConflict(t *testing.T) {
 	require.IsType(t, &users.CreateSessionInternalServerError{}, rsp2)
 }
 
-// Tests that the LDAP hook is used for authentication if the core LDAP
-// authenticator is not configured.
-func TestCreateSessionLDAPNotConfiguredFallsBackToHook(t *testing.T) {
+// Tests that the LDAP method ID is reserved for the core LDAP authenticator.
+// If the core LDAP authenticator is not configured, the authentication fails
+// and a custom hook providing the same method is not used.
+func TestCreateSessionLDAPNotConfiguredIgnoresCustomHook(t *testing.T) {
 	// Arrange
 	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
@@ -2478,22 +2490,9 @@ func TestCreateSessionLDAPNotConfiguredFallsBackToHook(t *testing.T) {
 
 	ldapMock := NewMockLDAPAuthenticator(ctrl)
 	ldapMock.EXPECT().IsConfigured().Return(false)
+	ldapMock.EXPECT().Authenticate(gomock.Any(), gomock.Any()).Times(0)
 
-	metadataMock := NewMockAuthenticationMetadata(ctrl)
-	metadataMock.EXPECT().GetID().Return("ldap")
-	hookMock := NewMockAuthenticationCalloutCarrier(ctrl)
-	hookMock.EXPECT().GetMetadata().Return(metadataMock)
-	hookMock.EXPECT().
-		Authenticate(gomock.Any(), gomock.Any(), gomock.Eq(storkutil.Ptr("dobromir")), gomock.Eq(storkutil.Ptr("secret"))).
-		Return(&authdata.User{
-			ID:    "hook-id",
-			Login: "dobromir",
-			Email: "dobromir@example.org",
-		}, nil)
-	hookManager := hookmanager.NewHookManager()
-	hookManager.RegisterCalloutCarrier(hookMock)
-
-	rapi, err := NewRestAPI(dbSettings, db, hookManager, ldapMock)
+	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithCustomLDAPHook(ctrl), ldapMock)
 	require.NoError(t, err)
 	ctx, _ := rapi.SessionManager.Load(t.Context(), "")
 
@@ -2501,11 +2500,32 @@ func TestCreateSessionLDAPNotConfiguredFallsBackToHook(t *testing.T) {
 	rsp := rapi.CreateSession(ctx, newLDAPSessionParams("dobromir", "secret"))
 
 	// Assert
-	require.IsType(t, &users.CreateSessionOK{}, rsp)
-	okRsp := rsp.(*users.CreateSessionOK)
-	user, err := dbmodel.GetUserByID(db, *okRsp.Payload.ID)
+	require.IsType(t, &users.CreateSessionBadRequest{}, rsp)
+	_, total, err := dbmodel.GetUsersByPage(db, 0, 10, nil, "", dbmodel.SortDirAny)
 	require.NoError(t, err)
-	require.Equal(t, "hook-id", user.ExternalID)
+	require.EqualValues(t, 1, total) // Only the default admin.
+}
+
+// Tests that the authentication with the LDAP method fails if the core LDAP
+// authenticator is not provided at all, and a custom hook providing the same
+// method is not used.
+func TestCreateSessionLDAPWithoutAuthenticatorIgnoresCustomHook(t *testing.T) {
+	// Arrange
+	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	ctrl := gomock.NewController(t)
+
+	rapi, err := NewRestAPI(dbSettings, db, newHookManagerWithCustomLDAPHook(ctrl))
+	require.NoError(t, err)
+	require.Nil(t, rapi.LDAPAuthenticator)
+	ctx, _ := rapi.SessionManager.Load(t.Context(), "")
+
+	// Act
+	rsp := rapi.CreateSession(ctx, newLDAPSessionParams("dobromir", "secret"))
+
+	// Assert
+	require.IsType(t, &users.CreateSessionBadRequest{}, rsp)
 }
 
 // Tests that the core LDAP authenticator is not used for other authentication
@@ -2537,7 +2557,8 @@ func TestCreateSessionInternalWithLDAPConfigured(t *testing.T) {
 }
 
 // Tests that the core LDAP authentication method is listed with the login
-// form labels and replaces the LDAP hook if configured.
+// form labels and takes precedence over a custom hook providing the LDAP
+// method if configured.
 func TestGetAuthenticationMethodsLDAP(t *testing.T) {
 	// Arrange
 	ctrl := gomock.NewController(t)
@@ -2546,7 +2567,8 @@ func TestGetAuthenticationMethodsLDAP(t *testing.T) {
 	ldapMock.EXPECT().IsConfigured().Return(true).AnyTimes()
 	ldapMock.EXPECT().GetMetadata().Return(&ldap.Metadata{})
 
-	// The LDAP hook provides only its ID. Its other metadata must not be used.
+	// The custom LDAP hook provides only its ID. Its other metadata must not
+	// be used.
 	metadataMock := NewMockAuthenticationMetadata(ctrl)
 	metadataMock.EXPECT().GetID().Return("ldap")
 	hookMock := NewMockAuthenticationCalloutCarrier(ctrl)
@@ -2572,8 +2594,9 @@ func TestGetAuthenticationMethodsLDAP(t *testing.T) {
 	require.Equal(t, "internal", items[1].ID)
 }
 
-// Tests that the LDAP hook is listed if the core LDAP authenticator is not
-// configured.
+// Tests that a custom hook providing the LDAP method is not listed if the
+// core LDAP authenticator is not configured, because the LDAP method ID is
+// reserved for the server core.
 func TestGetAuthenticationMethodsLDAPNotConfigured(t *testing.T) {
 	// Arrange
 	ctrl := gomock.NewController(t)
@@ -2581,10 +2604,90 @@ func TestGetAuthenticationMethodsLDAPNotConfigured(t *testing.T) {
 	ldapMock := NewMockLDAPAuthenticator(ctrl)
 	ldapMock.EXPECT().IsConfigured().Return(false).AnyTimes()
 
+	rapi, err := NewRestAPI(&dbops.DatabaseSettings{}, newHookManagerWithCustomLDAPHook(ctrl), ldapMock)
+	require.NoError(t, err)
+
+	// Act
+	var rsp middleware.Responder
+	stdout, _, captureErr := testutil.CaptureOutput(func() {
+		rsp = rapi.GetAuthenticationMethods(t.Context(), users.GetAuthenticationMethodsParams{})
+	})
+
+	// Assert
+	require.NoError(t, captureErr)
+	require.IsType(t, &users.GetAuthenticationMethodsOK{}, rsp)
+	items := rsp.(*users.GetAuthenticationMethodsOK).Payload.Items
+	require.Len(t, items, 1)
+	require.Equal(t, "internal", items[0].ID)
+	require.Contains(t, string(stdout), "Ignoring the hook providing the LDAP authentication method")
+	require.Contains(t, string(stdout), "Custom LDAP")
+}
+
+// Tests that a custom hook providing other authentication method is still
+// used if the core LDAP authenticator is configured.
+func TestCreateSessionCustomHookWithLDAPConfigured(t *testing.T) {
+	// Arrange
+	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	ctrl := gomock.NewController(t)
+
+	ldapMock := NewMockLDAPAuthenticator(ctrl)
+	ldapMock.EXPECT().IsConfigured().Return(true).AnyTimes()
+	ldapMock.EXPECT().Authenticate(gomock.Any(), gomock.Any()).Times(0)
+
 	metadataMock := NewMockAuthenticationMetadata(ctrl)
-	metadataMock.EXPECT().GetID().Return("ldap")
-	metadataMock.EXPECT().GetName().Return("LDAP hook")
-	metadataMock.EXPECT().GetDescription().Return("LDAP from hook")
+	metadataMock.EXPECT().GetID().Return("custom")
+	hookMock := NewMockAuthenticationCalloutCarrier(ctrl)
+	hookMock.EXPECT().GetMetadata().Return(metadataMock)
+	hookMock.EXPECT().
+		Authenticate(gomock.Any(), gomock.Any(), gomock.Eq(storkutil.Ptr("dobromir")), gomock.Eq(storkutil.Ptr("secret"))).
+		Return(&authdata.User{
+			ID:    "custom-id",
+			Login: "dobromir",
+			Email: "dobromir@example.org",
+		}, nil)
+	hookManager := hookmanager.NewHookManager()
+	hookManager.RegisterCalloutCarrier(hookMock)
+
+	rapi, err := NewRestAPI(dbSettings, db, hookManager, ldapMock)
+	require.NoError(t, err)
+	ctx, _ := rapi.SessionManager.Load(t.Context(), "")
+
+	// Act
+	rsp := rapi.CreateSession(ctx, users.CreateSessionParams{
+		Credentials: &models.SessionCredentials{
+			Identifier:             storkutil.Ptr("dobromir"),
+			Secret:                 storkutil.Ptr("secret"),
+			AuthenticationMethodID: storkutil.Ptr("custom"),
+		},
+	})
+
+	// Assert
+	require.IsType(t, &users.CreateSessionOK{}, rsp)
+	okRsp := rsp.(*users.CreateSessionOK)
+	require.NotNil(t, okRsp.Payload.AuthenticationMethodID)
+	require.Equal(t, "custom", *okRsp.Payload.AuthenticationMethodID)
+	user, err := dbmodel.GetUserByID(db, *okRsp.Payload.ID)
+	require.NoError(t, err)
+	require.Equal(t, "custom-id", user.ExternalID)
+	require.Equal(t, "custom", user.AuthenticationMethodID)
+}
+
+// Tests that the custom hooks are listed along with the core LDAP
+// authentication method.
+func TestGetAuthenticationMethodsCustomHookWithLDAPConfigured(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+
+	ldapMock := NewMockLDAPAuthenticator(ctrl)
+	ldapMock.EXPECT().IsConfigured().Return(true).AnyTimes()
+	ldapMock.EXPECT().GetMetadata().Return(&ldap.Metadata{})
+
+	metadataMock := NewMockAuthenticationMetadata(ctrl)
+	metadataMock.EXPECT().GetID().Return("custom")
+	metadataMock.EXPECT().GetName().Return("Custom")
+	metadataMock.EXPECT().GetDescription().Return("Custom authentication")
 	hookMock := NewMockAuthenticationCalloutCarrier(ctrl)
 	hookMock.EXPECT().GetMetadata().Return(metadataMock)
 	hookManager := hookmanager.NewHookManager()
@@ -2599,9 +2702,10 @@ func TestGetAuthenticationMethodsLDAPNotConfigured(t *testing.T) {
 	// Assert
 	require.IsType(t, &users.GetAuthenticationMethodsOK{}, rsp)
 	items := rsp.(*users.GetAuthenticationMethodsOK).Payload.Items
-	require.Len(t, items, 2)
-	require.Equal(t, "ldap", items[0].ID)
-	require.Equal(t, "LDAP hook", items[0].Name)
-	require.Equal(t, "LDAP from hook", items[0].Description)
-	require.Equal(t, "internal", items[1].ID)
+	require.Len(t, items, 3)
+	require.Equal(t, "custom", items[0].ID)
+	require.Equal(t, "Custom", items[0].Name)
+	require.Equal(t, "Custom authentication", items[0].Description)
+	require.Equal(t, "ldap", items[1].ID)
+	require.Equal(t, "internal", items[2].ID)
 }

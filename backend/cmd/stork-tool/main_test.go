@@ -632,3 +632,49 @@ func TestRunDeployStaticView(t *testing.T) {
 	_, err = os.Stat(path.Join(outFilepath, "login-screen-welcome.html"))
 	require.ErrorIs(t, err, fs.ErrNotExist)
 }
+
+// Test that the LDAP system users migration requires the LDAP server URL.
+func TestRunMigrateLDAPSystemUsersMissingURL(t *testing.T) {
+	// Arrange
+	controller := gomock.NewController(t)
+	defer controller.Finish()
+	ldapDriver := NewMockLDAPDriver(controller)
+	settings := &migrateLDAPSystemUsersSettings{}
+
+	// Act
+	err := runMigrateLDAPSystemUsers(settings, ldapDriver)
+
+	// Assert
+	require.ErrorContains(t, err, "the LDAP server URL must be specified")
+}
+
+// Test that the hook inspect command skips the obsolete LDAP server hook
+// when inspecting a directory, but still inspects the other hooks.
+func TestRunHookInspectDirectorySkipsObsoleteLDAPHook(t *testing.T) {
+	// Arrange
+	sb := testutil.NewSandbox()
+	defer sb.Close()
+
+	// The files are not valid plugins. The obsolete hook must be skipped
+	// before opening, while the custom hook is opened and reported as
+	// invalid.
+	ldapHookPath, err := sb.Write("hooks/stork-server-ldap.so", "not a plugin")
+	require.NoError(t, err)
+	customHookPath, err := sb.Write("hooks/stork-server-foo.so", "not a plugin")
+	require.NoError(t, err)
+
+	defer testutil.CreateOsArgsRestorePoint()()
+	os.Args = []string{
+		"stork-tool", "hook-inspect", "-p", path.Dir(ldapHookPath),
+	}
+
+	// Act
+	stdout, stderr, err := testutil.CaptureOutput(main)
+
+	// Assert
+	require.NoError(t, err)
+	output := string(stdout) + string(stderr)
+	require.Contains(t, output, "Skipping the obsolete hook library stork-server-ldap")
+	require.Contains(t, output, "cannot open hook library: "+customHookPath)
+	require.NotContains(t, output, "cannot open hook library: "+ldapHookPath)
+}

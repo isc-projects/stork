@@ -377,3 +377,158 @@ func TestCollectCLIFlagsOnSuccess(t *testing.T) {
 	require.NotNil(t, flags["foo"])
 	require.Nil(t, flags["bar"])
 }
+
+// Test that the official LDAP server hook is recognized as obsolete, while
+// other hooks are not.
+func TestCheckObsoleteHook(t *testing.T) {
+	cases := []struct {
+		name     string
+		hookName string
+		obsolete bool
+	}{
+		{"official LDAP server hook", "stork-server-ldap", true},
+		{"custom server hook", "stork-server-foo", false},
+		{"custom hook with LDAP in name", "stork-server-ldap-custom", false},
+		{"agent hook named LDAP", "stork-agent-ldap", false},
+		{"empty name", "", false},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			reason := checkObsoleteHook(c.hookName)
+			if c.obsolete {
+				require.NotEmpty(t, reason)
+			} else {
+				require.Empty(t, reason)
+			}
+		})
+	}
+}
+
+// Test that the walker skips the obsolete LDAP server hook without opening
+// it, logs a warning, and still walks over the custom hooks.
+func TestWalkPluginLibrariesSkipsObsoleteHook(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	lookup := NewMockHookLookup(ctrl)
+
+	lookup.EXPECT().ListFilePaths(gomock.Any()).Return([]string{
+		"hooks/stork-server-foo.so",
+		"hooks/stork-server-ldap.so",
+		"hooks/stork-server-ldap-custom.so",
+	}, nil)
+	// The obsolete hook has no OpenLibrary expectation, so opening it fails
+	// the test.
+	lookup.EXPECT().OpenLibrary("hooks/stork-server-foo.so").Return(
+		newLibraryManager("hooks/stork-server-foo.so", newPluginMock()), nil,
+	)
+	lookup.EXPECT().OpenLibrary("hooks/stork-server-ldap-custom.so").Return(
+		newLibraryManager("hooks/stork-server-ldap-custom.so", newPluginMock()), nil,
+	)
+
+	walker := newHookWalker(lookup)
+	var walkedPaths []string
+
+	// Act
+	var err error
+	stdout, _, captureErr := testutil.CaptureOutput(func() {
+		err = walker.WalkPluginLibraries("hooks", func(path string, library *LibraryManager, err error) bool {
+			walkedPaths = append(walkedPaths, path)
+			return true
+		})
+	})
+
+	// Assert
+	require.NoError(t, captureErr)
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		"hooks/stork-server-foo.so",
+		"hooks/stork-server-ldap-custom.so",
+	}, walkedPaths)
+	require.Contains(t, string(stdout), "Skipping the obsolete hook library stork-server-ldap")
+	require.Contains(t, string(stdout), "hooks/stork-server-ldap.so")
+}
+
+// Test that the obsolete LDAP server hook is not loaded, even if it is the
+// only hook in the directory.
+func TestLoadAllHooksSkipsObsoleteHook(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	lookup := NewMockHookLookup(ctrl)
+
+	lookup.EXPECT().ListFilePaths(gomock.Any()).Return([]string{
+		"hooks/stork-server-ldap.so",
+	}, nil)
+
+	walker := newHookWalker(lookup)
+
+	// Act
+	carriers, err := walker.LoadAllHooks("server", "hooks", map[string]hooks.HookSettings{
+		"stork-server-ldap": &struct{}{},
+	})
+
+	// Assert
+	require.NoError(t, err)
+	require.Empty(t, carriers)
+}
+
+// Test that the custom hooks are loaded while the obsolete LDAP server hook
+// is skipped.
+func TestLoadAllHooksLoadsCustomHooksAlongsideObsoleteHook(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	lookup := NewMockHookLookup(ctrl)
+
+	lookup.EXPECT().ListFilePaths(gomock.Any()).Return([]string{
+		"hooks/stork-server-foo.so",
+		"hooks/stork-server-ldap.so",
+	}, nil)
+	lookup.EXPECT().OpenLibrary("hooks/stork-server-foo.so").Return(newLibraryManager("hooks/stork-server-foo.so",
+		newPluginMock().
+			addLookupGetVersion(validGetVersion("server", stork.Version), nil).
+			addLookupLoad(validLoad(nil), nil),
+	), nil)
+
+	walker := newHookWalker(lookup)
+	settings := map[string]hooks.HookSettings{
+		"stork-server-foo":  &struct{}{},
+		"stork-server-ldap": &struct{}{},
+	}
+
+	// Act
+	carriers, err := walker.LoadAllHooks("server", "hooks", settings)
+
+	// Assert
+	require.NoError(t, err)
+	require.Len(t, carriers, 1)
+	require.NotNil(t, carriers[0].(*calloutCarrierMock).settings)
+}
+
+// Test that the CLI flags of the obsolete LDAP server hook are not collected,
+// so they don't collide with the LDAP flags of the server core.
+func TestCollectCLIFlagsSkipsObsoleteHook(t *testing.T) {
+	// Arrange
+	ctrl := gomock.NewController(t)
+	lookup := NewMockHookLookup(ctrl)
+
+	lookup.EXPECT().ListFilePaths(gomock.Any()).Return([]string{
+		"hooks/stork-server-foo.so",
+		"hooks/stork-server-ldap.so",
+	}, nil)
+	lookup.EXPECT().OpenLibrary("hooks/stork-server-foo.so").Return(newLibraryManager("hooks/stork-server-foo.so",
+		newPluginMock().
+			addLookupGetVersion(validGetVersion("server", stork.Version), nil).
+			addLookupCreateCLIFlags(validCreateCLIFlags(&struct{}{}), nil),
+	), nil)
+
+	walker := newHookWalker(lookup)
+
+	// Act
+	flags, err := walker.CollectCLIFlags("server", "hooks")
+
+	// Assert
+	require.NoError(t, err)
+	require.Len(t, flags, 1)
+	require.Contains(t, flags, "stork-server-foo")
+	require.NotContains(t, flags, "stork-server-ldap")
+}

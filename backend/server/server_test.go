@@ -133,6 +133,7 @@ func TestNewStorkServer(t *testing.T) {
 		"--initial-puller-interval", "54",
 		"--hook-directory", "hookdir",
 		"--oidc-issuer-url", "https://idp.example.org",
+		"--ldap.url", "ldap://ldap.example.org:389",
 	)
 
 	// Act
@@ -168,6 +169,8 @@ func TestNewStorkServer(t *testing.T) {
 	require.EqualValues(t, 54, ss.GeneralSettings.InitialPullerInterval)
 	require.EqualValues(t, "hookdir", ss.HookDirectory)
 	require.EqualValues(t, "https://idp.example.org", ss.OIDCSettings.IssuerURL)
+	require.NotNil(t, ss.LDAPSettings)
+	require.EqualValues(t, "ldap://ldap.example.org:389", ss.LDAPSettings.DialURL)
 }
 
 // Test that the Stork Server is constructed if no arguments are provided.
@@ -272,6 +275,12 @@ func TestBootstrap(t *testing.T) {
 	// Check that the DNS manager is initialized.
 	require.NotNil(t, server.DNSManager)
 
+	// Check that the LDAP authenticator is passed to the REST API, but the
+	// LDAP authentication is disabled by default.
+	require.NotNil(t, server.RestAPI)
+	require.NotNil(t, server.RestAPI.LDAPAuthenticator)
+	require.False(t, server.RestAPI.LDAPAuthenticator.IsConfigured())
+
 	// Run Bootstrap again with the reload flag set.
 	err = server.Bootstrap(true)
 	require.NoError(t, err)
@@ -298,4 +307,41 @@ func TestBootstrap(t *testing.T) {
 	}, 5*time.Second, time.Second)
 	require.Len(t, events, 3)
 	require.Contains(t, events[2].Text, "shutting down Stork Server")
+}
+
+// Test that the LDAP authentication is enabled and the configured LDAP
+// authenticator is passed to the REST API if the LDAP server URL is
+// specified.
+func TestBootstrapWithLDAP(t *testing.T) {
+	// Arrange
+	_, settings, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	defer testutil.CreateOsArgsRestorePoint()()
+	os.Args = []string{
+		"stork-server",
+		"--hook-directory", t.TempDir(),
+		"--ldap.url", "ldap://ldap.example.org:389",
+	}
+
+	server, _, err := NewStorkServer()
+	require.NoError(t, err)
+
+	// Switches to test database.
+	server.DBSettings = *settings
+
+	// Act
+	var bootstrapErr error
+	stdout, _, captureErr := testutil.CaptureOutput(func() {
+		bootstrapErr = server.Bootstrap(false)
+	})
+	defer server.Shutdown(false)
+
+	// Assert
+	require.NoError(t, captureErr)
+	require.NoError(t, bootstrapErr)
+	require.Contains(t, string(stdout), "LDAP authentication enabled")
+	require.NotNil(t, server.RestAPI)
+	require.NotNil(t, server.RestAPI.LDAPAuthenticator)
+	require.True(t, server.RestAPI.LDAPAuthenticator.IsConfigured())
 }

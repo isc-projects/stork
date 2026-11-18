@@ -145,3 +145,55 @@ func TestCollectHookCLIFlagsForNonDirectoryPath(t *testing.T) {
 	require.Nil(t, settings)
 	require.Equal(t, NoneCommand, command)
 }
+
+// Test that the LDAP settings are parsed from the environment variables and
+// CLI flags using the same names as the former LDAP hook.
+func TestParseLDAPSettings(t *testing.T) {
+	// Arrange
+	restore := testutil.ClearEnvironmentVariables()
+	defer restore()
+
+	os.Setenv("STORK_SERVER_HOOK_LDAP_URL", "ldaps://ldap.example.org:636")
+	os.Setenv("STORK_SERVER_HOOK_LDAP_MAP_GROUPS", "true")
+	os.Setenv("STORK_SERVER_HOOK_LDAP_GROUP_ADMIN", "admins,operators")
+	os.Setenv("STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_USER_UNIQUE_IDENTIFIER", "objectGUID")
+
+	defer testutil.CreateOsArgsRestorePoint()()
+	os.Args = []string{
+		"program-name",
+		"--ldap.root", "dc=example,dc=com",
+	}
+
+	// Act
+	command, settings, err := ParseCLIFlags()
+
+	// Assert
+	require.NoError(t, err)
+	require.Equal(t, RunCommand, command)
+	ldapSettings := settings.LDAPSettings
+	require.Equal(t, "ldaps://ldap.example.org:636", ldapSettings.DialURL)
+	require.Equal(t, "dc=example,dc=com", ldapSettings.Root)
+	require.True(t, ldapSettings.EnableGroupMapping)
+	require.EqualValues(t, []string{"admins", "operators"}, ldapSettings.GroupMapping.Admin)
+	require.Equal(t, "objectGUID", ldapSettings.AttributeNames.UniqueIdentifier)
+	// Defaults.
+	require.Equal(t, "cn=admin,dc=example,dc=org", ldapSettings.BindUserDN)
+}
+
+// Test that the LDAP authentication is disabled by default.
+func TestParseLDAPSettingsDefault(t *testing.T) {
+	// Arrange
+	restore := testutil.ClearEnvironmentVariables()
+	defer restore()
+
+	defer testutil.CreateOsArgsRestorePoint()()
+	os.Args = []string{"program-name"}
+
+	// Act
+	_, settings, err := ParseCLIFlags()
+
+	// Assert
+	require.NoError(t, err)
+	require.Empty(t, settings.LDAPSettings.DialURL)
+	require.Equal(t, "entryUUID", settings.LDAPSettings.AttributeNames.UniqueIdentifier)
+}
