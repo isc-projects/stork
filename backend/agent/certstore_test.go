@@ -565,7 +565,7 @@ func TestInspectNotMovedPaths(t *testing.T) {
 		// Detect two cert sets.
 		require.Contains(t, stdout, "You have two sets of certificates on the disk.")
 		// Recommend overwrite the actual by legacy ones.
-		require.Contains(t, stdout, "you can try to move the 'old' files into 'new' paths")
+		require.Contains(t, stdout, "you can try to move and rename the 'old' files into 'new' paths")
 		// Signal the Stork can be re-registered.
 		require.Contains(t, stdout, "or re-register the Stork agent")
 	})
@@ -618,7 +618,7 @@ func TestInspectNotMovedPaths(t *testing.T) {
 		// The actual files are broken.
 		require.Contains(t, stdout, "the 'new' ones but they are incomplete or invalid")
 		// Recommend moving the legacy files to the actual locations.
-		require.Contains(t, stdout, "You can try to move the 'old' files into the 'new' paths")
+		require.Contains(t, stdout, "You can try to move and rename the 'old' files into the 'new' paths")
 		// Recommend to re-register.
 		require.Contains(t, stdout, "or re-register the Stork agent")
 	})
@@ -795,7 +795,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 		// Detect two cert sets.
 		require.Contains(t, stdout, "You have two sets of certificates on the disk.")
 		// Recommend overwrite the actual by legacy ones.
-		require.Contains(t, stdout, "you can try to move the 'old' files into 'new' paths")
+		require.Contains(t, stdout, "you can try to move and rename the 'old' files into 'new' paths")
 		// Signal the Stork can be re-registered.
 		require.Contains(t, stdout, "or re-register the Stork agent")
 	})
@@ -913,7 +913,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 		// The actual files are broken.
 		require.Contains(t, stdout, "the 'new' ones but they are incomplete or invalid")
 		// Recommend moving the legacy files to the actual locations.
-		require.Contains(t, stdout, "You can try to move the 'old' files into the 'new' paths")
+		require.Contains(t, stdout, "You can try to move and rename the 'old' files into the 'new' paths")
 		// Recommend to re-register.
 		require.Contains(t, stdout, "or re-register the Stork agent")
 	})
