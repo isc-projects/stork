@@ -102,6 +102,22 @@ func (r *RestAPI) hookAuthentication(ctx context.Context, params users.CreateSes
 	return systemUser, true, err
 }
 
+// The LDAP authentication flow handled by core server. The returned flag
+// indicates whether the LDAP server accepted the user credentials.
+func (r *RestAPI) ldapAuthentication(params users.CreateSessionParams) (*dbmodel.SystemUser, bool, error) {
+	ldapUser, err := r.LDAPAuthenticator.Authenticate(
+		params.Credentials.Identifier,
+		params.Credentials.Secret,
+	)
+
+	if ldapUser == nil || err != nil {
+		return nil, false, errors.WithMessage(err, "cannot authenticate a user")
+	}
+
+	systemUser, err := dbmodel.AddOrUpdateExternalUser(r.DB, ldapUser, *params.Credentials.AuthenticationMethodID)
+	return systemUser, true, err
+}
+
 // Attempts to login the user to the system.
 func (r *RestAPI) CreateSession(ctx context.Context, params users.CreateSessionParams) middleware.Responder {
 	var systemUser *dbmodel.SystemUser
@@ -121,9 +137,12 @@ func (r *RestAPI) CreateSession(ctx context.Context, params users.CreateSessionP
 	}
 
 	credentialsAccepted := false
-	if authenticationMethod == dbmodel.AuthenticationMethodIDInternal {
+	switch {
+	case authenticationMethod == dbmodel.AuthenticationMethodIDInternal:
 		systemUser, err = r.internalAuthentication(params)
-	} else {
+	case authenticationMethod == "ldap" && r.LDAPAuthenticator != nil && r.LDAPAuthenticator.IsConfigured():
+		systemUser, credentialsAccepted, err = r.ldapAuthentication(params)
+	default:
 		systemUser, credentialsAccepted, err = r.hookAuthentication(ctx, params)
 	}
 
