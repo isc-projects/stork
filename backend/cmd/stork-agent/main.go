@@ -47,7 +47,7 @@ func (e *ctrlcError) Error() string {
 // paths. These paths were accidentally changed in Stork 2.6.0. This function
 // inspects the files created under old and new paths and produces some
 // recommendations in case of the old files still exist on the disk.
-func mustSetupCertStore() *agent.CertStore {
+func setupCertStore() *agent.CertStore {
 	certStore := agent.NewCertStoreDefault()
 	agent.InspectCertStoreFiles()
 	return certStore
@@ -99,7 +99,7 @@ func runAgent(ctx context.Context, settings *generalSettings, reload bool) error
 		SkipTLSVerification: settings.SkipTLSCertVerification,
 	})
 
-	certStore := mustSetupCertStore()
+	certStore := setupCertStore()
 
 	// Try registering the agent in the server using the agent token.
 	if settings.ServerURL != "" {
@@ -336,7 +336,7 @@ func runRegister(ctx context.Context, settings *registerSettings) {
 	httpClient := agent.NewHTTPClient(agent.HTTPClientConfig{
 		SkipTLSVerification: settings.SkipTLSCertVerification,
 	})
-	certStore := mustSetupCertStore()
+	certStore := setupCertStore()
 
 	if err := agent.Register(ctx, settings.ServerURL, settings.ServerToken, host, port, true, false, httpClient, certStore); err != nil {
 		log.WithError(err).Fatalf("Registration failed")
