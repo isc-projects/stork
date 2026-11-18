@@ -1,8 +1,5 @@
-[bug] wlipinski
+[bug] wlipinski, slawek
 
-    The state puller no longer schedules a configuration review of
-    every Kea daemon on each pull when neither the daemon
-    configuration nor the config review checkers have changed. The
-    previous config review of a daemon was not loaded from the
-    database, so the check meant to skip such reviews never matched.
+    The state puller no longer repeats a configuration review on every
+    daemon state pull.
     (Gitlab #2695)
