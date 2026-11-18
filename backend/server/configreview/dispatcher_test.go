@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"isc.org/stork/datamodel/daemonname"
 	dbmodel "isc.org/stork/server/database/model"
+	dbmodeltest "isc.org/stork/server/database/model/test"
 	dbtest "isc.org/stork/server/database/test"
 )
 
@@ -1080,5 +1081,49 @@ func TestTriggersIsInternalRun(t *testing.T) {
 
 	t.Run("empty triggers", func(t *testing.T) {
 		require.False(t, Triggers{}.isInternalRun())
+	})
+}
+
+// Test that the review is not started for the daemon without the config and
+// there is no panic.
+func TestBeginReviewExternalForDaemonWithoutConfig(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	kea, _ := dbmodeltest.NewKeaDHCPv4Server(db)
+	daemon, _ := kea.GetDaemon()
+
+	dispatcher := NewDispatcher(db)
+	dispatcher.RegisterChecker(KeaDHCPDaemon, "foo", Triggers{ManualRun, ConfigModified}, nil)
+
+	// Act & Assert
+	require.NotPanics(t, func() {
+		status := dispatcher.BeginReview(daemon, Triggers{internalRun}, func(i int64, err error) {
+			require.FailNow(t, "the review shouldn't be started")
+		})
+		require.False(t, status)
+	})
+}
+
+// Test that the review is not started for the daemon without the config and
+// there is no panic even if the review is started internally by the dispatcher.
+func TestBeginReviewInternalForDaemonWithoutConfig(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	kea, _ := dbmodeltest.NewKeaDHCPv4Server(db)
+	daemon, _ := kea.GetDaemon()
+
+	dispatcher := NewDispatcher(db).(*dispatcherImpl)
+	dispatcher.RegisterChecker(KeaDHCPDaemon, "foo", Triggers{ManualRun, ConfigModified}, nil)
+
+	// Act & Assert
+	require.NotPanics(t, func() {
+		status := dispatcher.beginReview(daemon, Triggers{internalRun}, func(i int64, err error) {
+			require.FailNow(t, "the review shouldn't be started")
+		})
+		require.False(t, status)
 	})
 }
