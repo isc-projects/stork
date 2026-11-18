@@ -153,7 +153,7 @@ func (m *Metadata) GetDescription() string {
 
 // GetID implements [authdata.AuthenticationMetadata].
 func (m *Metadata) GetID() string {
-	return "ldap"
+	return authdata.AuthenticationMethodIDLDAP
 }
 
 // GetIcon implements [authdata.AuthenticationMetadata].

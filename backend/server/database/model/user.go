@@ -24,6 +24,10 @@ var ErrInvalidPassword = errors.New("invalid password")
 // and password stored in the database).
 const AuthenticationMethodIDInternal string = "internal"
 
+// The authentication method ID of the LDAP authentication method handled by
+// the server core.
+const AuthenticationMethodIDLDAP = authdata.AuthenticationMethodIDLDAP
+
 // Represents a user held in system_user table in the database.
 type SystemUser struct {
 	ID                      int64

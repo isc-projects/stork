@@ -105,6 +105,10 @@ func (r *RestAPI) hookAuthentication(ctx context.Context, params users.CreateSes
 // The LDAP authentication flow handled by core server. The returned flag
 // indicates whether the LDAP server accepted the user credentials.
 func (r *RestAPI) ldapAuthentication(params users.CreateSessionParams) (*dbmodel.SystemUser, bool, error) {
+	if r.LDAPAuthenticator == nil || !r.LDAPAuthenticator.IsConfigured() {
+		return nil, false, errors.New("cannot authenticate a user: LDAP authentication is not configured")
+	}
+
 	ldapUser, err := r.LDAPAuthenticator.Authenticate(
 		params.Credentials.Identifier,
 		params.Credentials.Secret,
@@ -137,10 +141,10 @@ func (r *RestAPI) CreateSession(ctx context.Context, params users.CreateSessionP
 	}
 
 	credentialsAccepted := false
-	switch {
-	case authenticationMethod == dbmodel.AuthenticationMethodIDInternal:
+	switch authenticationMethod {
+	case dbmodel.AuthenticationMethodIDInternal:
 		systemUser, err = r.internalAuthentication(params)
-	case authenticationMethod == "ldap" && r.LDAPAuthenticator != nil && r.LDAPAuthenticator.IsConfigured():
+	case dbmodel.AuthenticationMethodIDLDAP:
 		systemUser, credentialsAccepted, err = r.ldapAuthentication(params)
 	default:
 		systemUser, credentialsAccepted, err = r.hookAuthentication(ctx, params)
@@ -806,8 +810,12 @@ func (r *RestAPI) GetAuthenticationMethods(ctx context.Context, params users.Get
 
 	for _, meta := range metadata {
 		id := meta.GetID()
-		if id == "ldap" && r.LDAPAuthenticator != nil && r.LDAPAuthenticator.IsConfigured() {
+		if id == dbmodel.AuthenticationMethodIDLDAP {
 			// LDAP authentication is now handled by server core.
+			if r.LDAPAuthenticator != nil && !r.LDAPAuthenticator.IsConfigured() {
+				log.WithField("name", meta.GetName()).
+					Warnf("Ignoring the hook providing the LDAP authentication method. Authentication method ID '%s' is reserved for LDAP authentication handled by the Stork server", dbmodel.AuthenticationMethodIDLDAP)
+			}
 			continue
 		}
 		method := &models.AuthenticationMethod{

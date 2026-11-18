@@ -12,6 +12,10 @@ const (
 	UserGroupIDReadOnly   UserGroupID = 3
 )
 
+// The authentication method ID of the LDAP authentication method handled by
+// the server core.
+const AuthenticationMethodIDLDAP string = "ldap"
+
 // The authenticated user metadata. It's a data transfer object (DTO) to avoid using
 // heavy dbmodel dependencies when exchanging authenticated user data between
 // external authenticator and core server code.
