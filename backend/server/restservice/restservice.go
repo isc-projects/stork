@@ -88,7 +88,7 @@ type RestAPI struct {
 	DaemonLocker               config.DaemonLocker
 	MigrationService           configmigrator.MigrationManager
 	OIDCControl                *oidc.Controller
-	LDAPAuthenticator          *ldap.Authenticator
+	LDAPAuthenticator          ldap.Authenticator
 
 	Agents agentcomm.ConnectedAgents
 
@@ -199,6 +199,10 @@ func NewRestAPI(args ...interface{}) (*RestAPI, error) {
 			api.DaemonLocker = arg.(config.DaemonLocker)
 			continue
 		}
+		if argType.Implements(reflect.TypeOf((*ldap.Authenticator)(nil)).Elem()) {
+			api.LDAPAuthenticator = arg.(ldap.Authenticator)
+			continue
+		}
 
 		// Check if the specified argument is one of our supported structures.
 		if argType.AssignableTo(reflect.TypeOf((*dbops.DatabaseSettings)(nil))) {
@@ -227,10 +231,6 @@ func NewRestAPI(args ...interface{}) (*RestAPI, error) {
 		}
 		if argType.AssignableTo(reflect.TypeOf((*oidc.Controller)(nil))) {
 			api.OIDCControl = arg.(*oidc.Controller)
-			continue
-		}
-		if argType.AssignableTo(reflect.TypeOf((*ldap.Authenticator)(nil))) {
-			api.LDAPAuthenticator = arg.(*ldap.Authenticator)
 			continue
 		}
 		return nil, pkgerrors.Errorf("unknown argument type %s specified for NewRestAPI", argType.Elem().Name())
