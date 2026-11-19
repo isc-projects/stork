@@ -9,13 +9,16 @@ name: "isc-stork-server"
 platform: "linux"
 section: "admin"
 priority: "required"
-replaces: []
+# LDAP authentication is built into the server. The obsolete LDAP hook package
+# is removed on upgrade (Conflicts + Replaces in deb, Obsoletes in rpm).
+replaces:
+- isc-stork-server-hook-ldap
 provides: []
 depends: []
 recommends: []
-suggests:
+suggests: []
+conflicts:
 - isc-stork-server-hook-ldap
-conflicts: []
 maintainer: "Stork team <stork-users@lists.isc.org>"
 description: "ISC Stork Server
 
