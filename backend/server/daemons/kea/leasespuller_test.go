@@ -1023,12 +1023,13 @@ func testHelperAddDemoSubnet(t *testing.T, db *dbops.PgDB, daemon *dbmodel.Daemo
 }
 
 // Returns a valid lease for the known subnet 192.168.1.0/24 (local subnet ID
-// 67) as it is received from the agent. Tests stream it next to a lease that
-// cannot be stored to make sure that only the bad lease is skipped.
-func validStreamedLease() *agentapi.ReceiveKeaLeasesRsp {
-	return &agentapi.ReceiveKeaLeasesRsp{
+// 67) as it is received from the agent and a function to verify its presence
+// in the database. It is required to be only lease stored in the database.
+func createValidStreamedLeaseAndAssertion() (*agentapi.ReceiveKeaLeasesRsp, func(t *testing.T, db dbops.DBI)) {
+	leaseAddress := "192.168.1.28"
+	leaseResponse := &agentapi.ReceiveKeaLeasesRsp{
 		Lease: &agentapi.Lease{
-			IpAddress:     "192.168.1.28",
+			IpAddress:     leaseAddress,
 			HwAddress:     "00:01:02:03:04:07",
 			Cltt:          1010,
 			ValidLifetime: 3600,
@@ -1037,16 +1038,14 @@ func validStreamedLease() *agentapi.ReceiveKeaLeasesRsp {
 			State:         0,
 		},
 	}
-}
 
-// Checks that the only lease stored in the database is the one returned by
-// validStreamedLease.
-func requireOnlyValidStreamedLeaseStored(t *testing.T, db *dbops.PgDB) {
-	t.Helper()
-	leases, leaseCount, err := dbmodel.GetLeasesByPage(db, 0, 100, dbmodel.LeasesByPageFilters{}, "", dbmodel.SortDirAny)
-	require.NoError(t, err)
-	require.EqualValues(t, 1, leaseCount)
-	require.EqualValues(t, "192.168.1.28", leases[0].IPAddress)
+	return leaseResponse, func(t *testing.T, db dbops.DBI) {
+		t.Helper()
+		leases, leaseCount, err := dbmodel.GetLeasesByPage(db, 0, 100, dbmodel.LeasesByPageFilters{}, "", dbmodel.SortDirAny)
+		require.NoError(t, err)
+		require.EqualValues(t, 1, leaseCount)
+		require.EqualValues(t, leaseAddress, leases[0].IPAddress)
+	}
 }
 
 // Test getLeasesFromDaemon to ensure that a lease that cannot be converted
@@ -1079,6 +1078,8 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsInvalidLease(t *testing.T
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	validLeaseResponse, requireOnlyValidStreamedLeaseStored := createValidStreamedLeaseAndAssertion()
+
 	mockLeases := storkutil.ZipPairs(
 		[]*agentapi.ReceiveKeaLeasesRsp{
 			{Lease: &agentapi.Lease{
@@ -1088,7 +1089,7 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsInvalidLease(t *testing.T
 				SubnetID:  67,
 				State:     0,
 			}},
-			validStreamedLease(),
+			validLeaseResponse,
 		},
 		[]error{nil, nil},
 	)
@@ -1108,8 +1109,8 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsInvalidLease(t *testing.T
 }
 
 // Test getLeasesFromDaemon to ensure that a lease reported against a local
-// subnet ID Stork doesn't recognize is skipped -- rather than aborting the
-// whole pull for the daemon -- so leases for other, known subnets in the
+// subnet ID Stork doesn't recognize is skipped - rather than aborting the
+// whole pull for the daemon - so leases for other, known subnets in the
 // same response are still stored. Kea can keep reporting stats/leases for a
 // local subnet ID after the corresponding subnet has been removed from its
 // config, and that alone shouldn't take down lease tracking for every other
@@ -1220,8 +1221,10 @@ func TestGetLeasesFromDaemonWhenReceiveKeaLeasesReturnsNilLease(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
+	validLeaseResponse, requireOnlyValidStreamedLeaseStored := createValidStreamedLeaseAndAssertion()
+
 	mockLeases := storkutil.ZipPairs(
-		[]*agentapi.ReceiveKeaLeasesRsp{{Lease: nil}, validStreamedLease()},
+		[]*agentapi.ReceiveKeaLeasesRsp{{Lease: nil}, validLeaseResponse},
 		[]error{nil, nil},
 	)
 	fa := NewMockConnectedAgents(ctrl)
