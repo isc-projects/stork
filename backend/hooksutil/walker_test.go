@@ -2,6 +2,7 @@ package hooksutil
 
 import (
 	"path"
+	"strings"
 	"testing"
 
 	"github.com/pkg/errors"
@@ -463,13 +464,22 @@ func TestLoadAllHooksSkipsObsoleteHook(t *testing.T) {
 	walker := newHookWalker(lookup)
 
 	// Act
-	carriers, err := walker.LoadAllHooks("server", "hooks", map[string]hooks.HookSettings{
-		"stork-server-ldap": &struct{}{},
+	var (
+		carriers []hooks.CalloutCarrier
+		err      error
+	)
+	stdout, _, captureErr := testutil.CaptureOutput(func() {
+		carriers, err = walker.LoadAllHooks("server", "hooks", map[string]hooks.HookSettings{
+			"stork-server-ldap": &struct{}{},
+		})
 	})
 
 	// Assert
+	require.NoError(t, captureErr)
 	require.NoError(t, err)
 	require.Empty(t, carriers)
+	// No hook is loaded, so the deprecation warning about the plugin-based hooks is not logged.
+	require.NotContains(t, string(stdout), "plugin-based hooks are deprecated")
 }
 
 // Test that the custom hooks are loaded while the obsolete LDAP server hook
@@ -496,12 +506,33 @@ func TestLoadAllHooksLoadsCustomHooksAlongsideObsoleteHook(t *testing.T) {
 	}
 
 	// Act
-	carriers, err := walker.LoadAllHooks("server", "hooks", settings)
+	var (
+		carriers []hooks.CalloutCarrier
+		err      error
+	)
+	stdout, _, captureErr := testutil.CaptureOutput(func() {
+		carriers, err = walker.LoadAllHooks("server", "hooks", settings)
+	})
 
 	// Assert
+	require.NoError(t, captureErr)
 	require.NoError(t, err)
 	require.Len(t, carriers, 1)
 	require.NotNil(t, carriers[0].(*calloutCarrierMock).settings)
+
+	output := string(stdout)
+	require.Equal(t, 1, strings.Count(output, "Stork plugin-based hooks are deprecated"))
+	var deprecationLine string
+	for line := range strings.SplitSeq(output, "\n") {
+		if strings.Contains(line, "plugin-based hooks are deprecated") {
+			deprecationLine = line
+		}
+	}
+	// Only the loaded hooks are listed. The obsolete hook is reported only
+	// by its own warning.
+	require.Contains(t, deprecationLine, "stork-server-foo")
+	require.NotContains(t, deprecationLine, "stork-server-ldap")
+	require.Contains(t, output, "Skipping the obsolete hook library stork-server-ldap")
 }
 
 // Test that the CLI flags of the obsolete LDAP server hook are not collected,

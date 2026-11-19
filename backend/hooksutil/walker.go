@@ -1,6 +1,8 @@
 package hooksutil
 
 import (
+	"strings"
+
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 	"isc.org/stork"
@@ -130,6 +132,7 @@ func (w *HookWalker) LoadAllHooks(program string, directory string, allSettings 
 	var (
 		carriers   []hooks.CalloutCarrier
 		libraryErr error
+		names      []string
 	)
 
 	err := w.WalkCompatiblePluginLibraries(program, directory, func(path string, library *LibraryManager, err error) bool {
@@ -139,7 +142,8 @@ func (w *HookWalker) LoadAllHooks(program string, directory string, allSettings 
 			return false
 		}
 
-		settings := allSettings[library.GetName()]
+		name := library.GetName()
+		settings := allSettings[name]
 		carrier, err := extractCarrier(library, settings)
 		if err != nil {
 			libraryErr = err
@@ -147,10 +151,19 @@ func (w *HookWalker) LoadAllHooks(program string, directory string, allSettings 
 		}
 
 		carriers = append(carriers, carrier)
+		names = append(names, name)
 		return true
 	})
 	if err != nil {
 		return nil, err
+	}
+	if len(names) > 0 {
+		// It is very unlikely that anyone uses a custom server or agent hook;
+		// probably the only one ever used was stork-server-ldap. If it happens
+		// anyway, warn the users that the plugin-based hooks are deprecated.
+		log.
+			WithField("hooks", strings.Join(names, ", ")).
+			Warn("Stork plugin-based hooks are deprecated and will be removed in the future")
 	}
 
 	return carriers, libraryErr
