@@ -16,6 +16,9 @@ import (
 	dhcp "isc.org/stork/server/gen/restapi/operations/d_h_c_p"
 )
 
+// Compute the number of IPs between bottomStr and topStr (inclusive).
+//
+// If given 192.168.2.2 and 192.168.2.2, the number of IPs is 1.
 func findBucketSize(bottomStr, topStr string) int64 {
 	bottomIP := net.ParseIP(bottomStr)
 	topIP := net.ParseIP(topStr)
@@ -39,6 +42,8 @@ func findBucketSize(bottomStr, topStr string) int64 {
 	return int64(bucketSize)
 }
 
+// Convert the histogram buckets returned by the database into the structures
+// required by the API.
 func convertHistogramBucketsToAPI(fromModel []dbmodel.LeaseHistogramBucket) []*models.LeaseHistogramBucket {
 	result := make([]*models.LeaseHistogramBucket, 0, len(fromModel))
 	for _, modelBucket := range fromModel {
@@ -53,6 +58,8 @@ func convertHistogramBucketsToAPI(fromModel []dbmodel.LeaseHistogramBucket) []*m
 	return result
 }
 
+// Get an IP address allocation histogram for all subnets of a particular
+// address family.
 func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params dhcp.GetAllSubnetsAllocationHistogramParams) middleware.Responder {
 	if params.Family == 6 {
 		msg := "IPv6 is not supported yet."
@@ -93,6 +100,7 @@ func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params d
 	return rsp
 }
 
+// Get an IP address allocation histogram for one particular subnet.
 func (r *RestAPI) GetSubnetAllocationHistogram(ctx context.Context, params dhcp.GetSubnetAllocationHistogramParams) middleware.Responder {
 	family, err := dbmodel.GetSubnetAddressFamily(r.DB, params.SubnetID)
 	if err != nil {
