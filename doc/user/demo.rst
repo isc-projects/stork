@@ -9,8 +9,7 @@ capabilities, and can also be used for its development.
 The demo installation uses Docker and Docker Compose to set up all
 Stork services. It contains:
 
-- Stork Server
-- Stork Server LDAP Hook
+- Stork Server (with LDAP authentication enabled)
 - Stork Agent with Kea DHCPv4
 - Stork Agent with Kea DHCPv6
 - Stork Agent with Kea HA-1 (High Availability Server 1)

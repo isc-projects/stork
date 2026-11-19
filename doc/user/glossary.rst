@@ -92,7 +92,7 @@ Glossary
    |                       | daemons. There may be many Stork agents in a Stork deployment. |
    +-----------------------+----------------------------------------------------------------+
    | Stork hook            | A library (plugin) that can be attached to the Stork server,   |
-   |                       | extending its capabilities (e.g. authorization with LDAP).     |
+   |                       | extending its capabilities. Hooks are deprecated.              |
    +-----------------------+----------------------------------------------------------------+
    | Stork server          | One of the Stork programs and a central instance of the Stork  |
    |                       | deployment. It coordinates monitoring of the connected         |

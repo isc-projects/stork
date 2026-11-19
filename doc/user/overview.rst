@@ -125,10 +125,10 @@ metrics from the agent over the HTTP protocol (connection no. 6 on the diagram);
 support TLS. The metrics channel is expected not to be exposed to the public network. It is recommended to configure any
 firewall to limit access to the metrics endpoint only to the Prometheus server.
 
-The Stork server supports hooks that may be loaded to provide new authentication methods. If these authentication methods
-use a dedicated authentication service, we recommend securing the connection to this service with the SSL/TLS
-certificate if the service and hook support it. In particular, the LDAP hook may be configured to use the SSL/TLS (LDAPS)
-protocol.
+The Stork server supports external authentication methods, such as LDAP and OpenID Connect. If an authentication method
+uses a dedicated authentication service, we recommend securing the connection to this service with the SSL/TLS
+certificate if the service supports it. In particular, the LDAP authentication may be configured to use the SSL/TLS
+(LDAPS) protocol.
 
 Databases
 =========

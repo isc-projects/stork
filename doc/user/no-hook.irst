@@ -6,9 +6,10 @@
 No hook documentation has been embedded
 #######################################
 
-This Stork compilation contains no hook documentation. To embed the hook
-documentation, please re-compile Stork with the hook repositories placed in to
-the ``/hooks`` directory.
+No official hooks are distributed with Stork. LDAP authentication, formerly
+provided by the ``stork-server-ldap`` hook, is now built into the Stork server;
+see :ref:`ldap-authentication`. To embed the documentation of a custom hook,
+re-compile Stork with the hook repository placed in the ``/hooks`` directory.
 
 See the developer documentation for more information on how to build and work
 with hooks.

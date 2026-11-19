@@ -585,14 +585,14 @@ This section describes the solutions for some common issues with the Stork serve
 
               .. code-block:: text
 
-                time="2026-10-08 11:25:01" level="error" msg="Cannot authenticate a user" file="            users.go:168  " error="cannot authenticate a user: error occurred in the Authenticate callout: missing unique identifier attribute (entryUUID): LDAP user entry is missing required attribute" identifier="alice" method="ldap"
+                time="2026-10-08 11:25:01" level="error" msg="Cannot authenticate a user" file="            users.go:199  " error="cannot authenticate a user: missing unique identifier attribute (entryUUID): LDAP user entry is missing required attribute" identifier="alice" method="ldap"
 
 :Solution:    Set the ``--ldap.object-class-user-unique-identifier`` command-line
               option or the ``STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_USER_UNIQUE_IDENTIFIER``
               environment variable to a unique, immutable attribute supported by
               your LDAP server, e.g. ``objectGUID`` for Microsoft Active
               Directory, and restart the Stork server.
-:Explanation: Since version 2.5.0, the Stork LDAP hook uses the ``entryUUID``
+:Explanation: Since version 2.5.0, Stork uses the ``entryUUID``
               attribute by default to identify users. It is available in
               OpenLDAP and other servers that implement RFC 4530, but not in
               all LDAP servers. If the attribute is missing in the user entry,
@@ -613,13 +613,13 @@ This section describes the solutions for some common issues with the Stork serve
 
               .. code-block:: text
 
-                time="2026-10-08 11:25:01" level="error" msg="Internal server error after successful external authentication, cannot authenticate a user" file="            users.go:162  " error="database operation error while trying to add or update external user with ID '1234-5678': conflicting data in the database for external user with login 'alice' and email 'alice@example.org': ERROR #23505 duplicate key value violates unique constraint \"system_user_login_unique_idx\"" identifier="alice" method="ldap"
+                time="2026-10-08 11:25:01" level="error" msg="Internal server error after successful external authentication, cannot authenticate a user" file="            users.go:193  " error="database operation error while trying to add or update external user with ID '1234-5678': conflicting data in the database for external user with login 'alice' and email 'alice@example.org': ERROR #23505 duplicate key value violates unique constraint \"system_user_login_unique_idx\"" identifier="alice" method="ldap"
 
 :Solution:    Use the ``stork-tool`` command ``migrate-ldap-system-users`` to
               fetch the new unique identifiers of the users from the LDAP
               server. Use the same LDAP settings as configured for the Stork
               server, including the unique identifier attribute.
-:Explanation: Before version 2.5.0, the Stork LDAP hook used the DN
+:Explanation: Before version 2.5.0, Stork used the DN
               (distinguished name) as the unique identifier. We found that the
               DN is not suitable for this purpose because it can change, e.g.
               when users are moved between organizational units. Therefore,
@@ -638,6 +638,56 @@ This section describes the solutions for some common issues with the Stork serve
               keep the previous behavior. This is not recommended unless
               distinguished names never change and are never reused in your
               organization.
+
+---------------
+
+.. _troubleshooting-obsolete-ldap-hook:
+
+:Issue:       The Stork server logs the following warning at startup:
+
+              .. code-block:: text
+
+                time="2026-11-19 09:47:35" level="warning" msg="Skipping the obsolete hook library stork-server-ldap: LDAP authentication is now built into the Stork server, so the hook is no longer needed and can be removed" file="           walker.go:70   " path="/usr/lib/stork-server/hooks/stork-server-ldap.so"
+
+:Solution:    Uninstall the ``isc-stork-server-hook-ldap`` package, or remove
+              the ``stork-server-ldap.so`` file from the hook directory
+              (``/usr/lib/stork-server/hooks`` by default). The LDAP
+              configuration does not need to be changed.
+:Explanation: Since version 2.7.0, LDAP authentication is built into the Stork server; see
+              :ref:`ldap-authentication`. The Stork server skips the obsolete
+              LDAP hook, so it has no effect. The warning may be logged more
+              than once at startup because the hook directory is scanned
+              several times.
+
+---------------
+
+:Issue:       The Stork server logs the following warning at startup:
+
+              .. code-block:: text
+
+                time="2026-11-19 09:47:35" level="warning" msg="Stork plugin-based hooks are deprecated and will be removed in the future" file="           walker.go:166  " hooks="stork-server-custom"
+
+:Solution:    Plan to stop using the listed hooks. They still work in this
+              version of Stork.
+:Explanation: Plugin-based hooks are deprecated. The warning lists the hooks
+              loaded by the Stork server.
+
+---------------
+
+:Issue:       The Stork server logs the following warning when the login page
+              is displayed:
+
+              .. code-block:: text
+
+                time="2026-11-19 09:47:35" level="warning" msg="Detected custom authentication hook which is using authentication method ID 'ldap'. This ID is reserved for LDAP authentication handled by the Stork server. Ignoring the hook" file="            users.go:827  " name="LDAP"
+
+:Solution:    Remove the hook from the hook directory and configure the LDAP
+              authentication built into the Stork server; see
+              :ref:`ldap-authentication`.
+:Explanation: The ``ldap`` authentication method ID is reserved for the LDAP
+              authentication built into the Stork server. A hook providing the
+              same method is never used, even if the built-in LDAP
+              authentication is not configured.
 
 High Virtual Memory Usage
 =========================

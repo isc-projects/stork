@@ -6,6 +6,16 @@ Hooks
 
 Hooks are library files (plugins) extending core Stork functionalities.
 
+.. warning::
+
+   Plugin-based hooks are deprecated since Stork 2.7.0 and will be removed in the future. The
+   Stork server logs a warning when it loads any hook.
+
+   LDAP authentication, formerly provided by the ``stork-server-ldap`` hook, is
+   now built into the Stork server; see :ref:`ldap-authentication`. The Stork
+   server skips the obsolete ``stork-server-ldap`` hook if it is still present
+   in the hook directory.
+
 Using Hooks
 =====================
 
