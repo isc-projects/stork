@@ -5,6 +5,7 @@ import (
 	"sort"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/require"
@@ -1343,51 +1344,48 @@ func TestStatePullerReviewForSubsequentDaemonUpdatesWithTheSameState(t *testing.
 	defer ctrl.Finish()
 
 	fa := agentcommtest.NewFakeAgents(func(i int, cd agentcomm.ControlledDaemon, responses []any) {
-		if daemon.GetName() == daemonname.DHCPv4 {
-			// The DHCPv4 daemon with a new access point is online, so the
-			// puller should be able to retrieve its state.
-			r := responses[1].(*keactrl.Response)
-			r.Arguments = []byte(`{ "Dhcp4": {} }`)
-			return
-		}
-		require.FailNow(t, "should be never called")
+		require.Equal(t, daemonname.DHCPv4, daemon.GetName(), "should be DHCPv4 daemon")
+		// The DHCPv4 daemon with a new access point is online, so the
+		// puller should be able to retrieve its state.
+		r := responses[1].(*keactrl.Response)
+		r.Arguments = []byte(`{ "Dhcp4": {} }`)
 	}, nil)
 	fec := &storktest.FakeEventCenter{}
 
-	var wg sync.WaitGroup
-	wg.Add(1)
-	fd := NewMockDispatcher(ctrl)
-	// The review should start exactly one time.
-	fd.EXPECT().
-		BeginReview(gomock.Any(), gomock.Any(), gomock.Any()).
-		Do(func(daemon *dbmodel.Daemon, triggers configreview.Triggers, callback configreview.CallbackFunc) {
-			err := dbmodel.AddConfigReview(db, &dbmodel.ConfigReview{
-				ConfigHash: daemon.KeaDaemon.ConfigHash,
-				DaemonID:   daemon.ID,
-				CreatedAt:  time.Now(),
-				Signature:  "foo",
+	synctest.Test(t, func(t *testing.T) {
+		fd := NewMockDispatcher(ctrl)
+		// The review should start exactly one time.
+		fd.EXPECT().
+			BeginReview(gomock.Any(), gomock.Any(), gomock.Any()).
+			Do(func(daemon *dbmodel.Daemon, triggers configreview.Triggers, callback configreview.CallbackFunc) {
+				err := dbmodel.AddConfigReview(db, &dbmodel.ConfigReview{
+					ConfigHash: daemon.KeaDaemon.ConfigHash,
+					DaemonID:   daemon.ID,
+					CreatedAt:  time.Now(),
+					Signature:  "foo",
+				})
+				require.NoError(t, err)
 			})
-			require.NoError(t, err)
-			wg.Done()
+		fd.EXPECT().GetSignature().Return("foo")
+
+		statePuller, err := NewStatePuller(StatePullerState{
+			DB:                         db,
+			Agents:                     fa,
+			EventCenter:                fec,
+			ReviewDispatcher:           fd,
+			DHCPOptionDefinitionLookup: dbmodel.NewDHCPOptionDefinitionLookup(),
 		})
-	fd.EXPECT().GetSignature().Return("foo")
+		require.NoError(t, err)
+		defer statePuller.Shutdown()
 
-	statePuller, err := NewStatePuller(StatePullerState{
-		DB:                         db,
-		Agents:                     fa,
-		EventCenter:                fec,
-		ReviewDispatcher:           fd,
-		DHCPOptionDefinitionLookup: dbmodel.NewDHCPOptionDefinitionLookup(),
+		// Act
+		_, err1 := statePuller.UpdateMachineAndDaemonsState(t.Context(), daemon.MachineID)
+		synctest.Wait()
+		_, err2 := statePuller.UpdateMachineAndDaemonsState(t.Context(), daemon.MachineID)
+		synctest.Wait()
+
+		// Assert
+		require.NoError(t, err1)
+		require.NoError(t, err2)
 	})
-	require.NoError(t, err)
-	defer statePuller.Shutdown()
-
-	// Act
-	_, err1 := statePuller.UpdateMachineAndDaemonsState(t.Context(), daemon.MachineID)
-	wg.Wait()
-	_, err2 := statePuller.UpdateMachineAndDaemonsState(t.Context(), daemon.MachineID)
-
-	// Assert
-	require.NoError(t, err1)
-	require.NoError(t, err2)
 }
