@@ -23,13 +23,6 @@ variables:
   LC_ALL: C.UTF-8
   LANG: C.UTF-8
 
-  # The hooks are specified as the git submodules. It allows us to pin the
-  # specific commit to release. It is beneficial as the hook development may
-  # not be in sync with the main project development.
-  # The hooks are not needed in the most of CI tasks, so the repositories are
-  # not cloned by default.
-  GIT_SUBMODULE_STRATEGY: none
-
   # SLSA - enable artifact provenance metadata
   RUNNER_GENERATE_ARTIFACTS_METADATA: "true"
 
@@ -64,7 +57,6 @@ stages:
   - cache # this stage is used to automatically rebuild and push cache for MR branch or for the master branch
   - build
   - checks
-  - hooks
   - deploy
 
 #############################################################################
@@ -335,11 +327,6 @@ stages:
     # CGO is disabled by default in official images from Go 1.23.
     CGO_ENABLED: 1
     CACHE_POLICY: push
-    # The submodules are not included in the artifacts even if the `untracked`
-    # option is set. It is a bug in GitLab: https://gitlab.com/gitlab-org/gitlab-runner/-/issues/2457
-    # We clone the fresh copy of the submodules. As long as our hooks need only
-    # Golang to compile, it shouldn't be a problem.
-    GIT_SUBMODULE_STRATEGY: normal
   rules:
     - if: *is_mr_event
       changes:
@@ -359,7 +346,6 @@ stages:
   script:
     - rake prepare:dist
     - rake prepare:deps
-    - rake hook:prepare_deps
 
 # job template for rebuilding cache for redhat image
 .cache_job_template_redhat: &cache_job_template_redhat
@@ -393,8 +379,6 @@ rebuild_cache_amd64:
     - rake prepare
     - rake prepare:dev
     - rake prepare:deps
-    - rake hook:prepare
-    - rake hook:prepare_deps
 
 # rebuilds debian ARM caches only when needed
 rebuild_cache_arm64:
@@ -407,8 +391,6 @@ rebuild_cache_arm64:
   script:
     - rake prepare
     - rake prepare:deps
-    - rake hook:prepare
-    - rake hook:prepare_deps
 
 # rebuilds alpine caches only when needed
 rebuild_cache_amd64_alpine:
@@ -569,8 +551,6 @@ build_doc:
     - *utils_cache
   script:
     - rake build:doc
-  variables:
-    GIT_SUBMODULE_STRATEGY: normal
   artifacts:
     name: "doc"
     expire_in: 1 week
@@ -1084,189 +1064,6 @@ system_test_latest_devs:
     - rake systemtest
 
 ####################################################################################
-### STAGE hooks                                                                  ###
-####################################################################################
-
-### common parts used in stage jobs ###
-# template to be used by all jobs in the stage
-.hooks_template: &hooks_template
-  <<: *job_template
-  stage: hooks
-  needs:
-    - wait_for_cache # by default, wait until all jobs in "cache" stage are finished
-
-### jobs definitions ###
-build_hooks_amd64:
-  <<: *hooks_template
-  variables:
-    GIT_SUBMODULE_STRATEGY: normal
-  cache:
-    - *golang_cache
-  script:
-    - rake hook:build
-  artifacts:
-    untracked: true
-    expire_in: 1 hour
-
-build_hooks_arm64:
-  extends: build_hooks_amd64
-  <<: *job_template_arm
-  cache:
-    - *golang_arm_cache
-  variables:
-    ARCH: arm64
-
-build_hooks_legacy_amd64:
-  <<: *hooks_template
-  # Use image based on Debian 11. It is required to build the binaries with
-  # the older GLIBC version.
-  <<: *image_debian
-  needs:
-    - build_hooks_amd64
-  # The submodules are not included in the artifacts even if the `untracked`
-  # option is set. It is a bug in GitLab: https://gitlab.com/gitlab-org/gitlab-runner/-/issues/2457
-  # We clone the fresh copy of the submodules. As long as our hooks need only
-  # Golang to compile, it shouldn't be a problem.
-  variables:
-    GIT_SUBMODULE_STRATEGY: normal
-  script:
-    # The hook:build rebuilds the binaries every time.
-    - rake hook:build
-  artifacts:
-    paths:
-      - hooks/*.so
-    expire_in: 1 hour
-
-build_hooks_legacy_arm64:
-  extends: build_hooks_legacy_amd64
-  <<: *job_template_arm
-  needs:
-    - build_hooks_arm64
-  variables:
-    ARCH: arm64
-
-unittest_hooks:
-  <<: *hooks_template
-  cache:
-    - *golang_cache
-  variables:
-    GIT_SUBMODULE_STRATEGY: normal
-  script:
-    - rake hook:unittest
-
-tarball_hooks:
-  <<: *hooks_template
-  needs: [ ] # this job doesn't need cache, so it can start right away
-  variables:
-    GIT_SUBMODULE_STRATEGY: normal
-  script:
-    - rake hook:tarball
-  artifacts:
-    paths:
-      - stork-*-*.tar.gz
-    expire_in: 1 week
-
-build_hooks_debs_amd64:
-  <<: *hooks_template
-  variables:
-    GIT_SUBMODULE_STRATEGY: normal
-  needs:
-    # Use the binaries compiled by the legacy image.
-    - build_hooks_legacy_amd64
-  cache:
-    - *golang_cache
-    - *utils_cache
-  script:
-    - rake hook:build_pkg SUPPRESS_PREREQUISITES=true
-    - cp dist/hook-pkgs/*.deb ./
-  artifacts:
-    paths:
-      - isc-stork-*.deb
-    expire_in: 1 hour
-
-build_hooks_debs_arm64:
-  extends: build_hooks_debs_amd64
-  <<: *job_template_arm
-  needs:
-    # Use the binaries compiled by the legacy image.
-    - build_hooks_legacy_arm64
-  cache:
-    - *golang_arm_cache
-    - *utils_arm_cache
-
-build_hooks_rpms_amd64:
-  <<: *hooks_template
-  <<: *image_redhat
-  variables:
-    GIT_SUBMODULE_STRATEGY: normal
-  needs:
-    # Use the binaries compiled by the legacy image.
-    - build_hooks_legacy_amd64
-  cache:
-    - *golang_cache
-    - *utils_cache_redhat
-  script:
-    - rake hook:build_pkg SUPPRESS_PREREQUISITES=true
-    - cp dist/hook-pkgs/*.rpm ./
-  artifacts:
-    paths:
-      - isc-stork-*.rpm
-    expire_in: 1 hour
-
-build_hooks_rpms_arm64:
-  extends: build_hooks_rpms_amd64
-  <<: *job_template_arm
-  needs:
-    # Use the binaries compiled by the legacy image.
-    - build_hooks_legacy_arm64
-  cache:
-    - *golang_arm_cache
-    - *utils_arm_cache_redhat
-
-build_hooks_apks_amd64:
-  <<: *hooks_template
-  <<: *image_alpine
-  variables:
-    GIT_SUBMODULE_STRATEGY: normal
-  cache:
-    - *golang_cache_alpine
-    - *utils_cache_alpine
-  script:
-    - rake hook:build_pkg
-    - cp dist/hook-pkgs/*.apk ./
-  artifacts:
-    paths:
-      - isc-stork-*.apk
-    expire_in: 1 hour
-
-build_hooks_apks_arm64:
-  extends: build_hooks_apks_amd64
-  <<: *job_template_arm
-  cache:
-    - *golang_arm_cache_alpine
-    - *utils_arm_cache_alpine
-
-packages_hooks:
-  <<: *hooks_template
-  rules:
-    - if: *is_push_to_master_or_tag
-    - *rule_manual_allow_failure
-  needs:
-    - build_hooks_debs_amd64
-    - build_hooks_debs_arm64
-    - build_hooks_rpms_amd64
-    - build_hooks_rpms_arm64
-    - build_hooks_apks_amd64
-    - build_hooks_apks_arm64
-  script:
-    - ":"
-  artifacts:
-    paths:
-      - isc-stork-*
-    expire_in: 1 week
-
-
-####################################################################################
 ### STAGE deploy                                                                 ###
 ####################################################################################
 
@@ -1292,11 +1089,6 @@ upload_to_repo:
     expire_in: 1 week
     paths:
       - Stork-*-ReleaseNotes.txt
-
-upload_to_repo_hooks:
-  extends: upload_to_repo
-  needs:
-    - tarball_hooks
 
 ### demo deploy jobs ###
 
@@ -1354,21 +1146,7 @@ upload_packages:
     - export LANG='en_US.UTF-8' LC_ALL='en_US.UTF-8'
     - rake release:packages:upload
 
-upload_packages_hooks:
-  extends: upload_packages
-  needs:
-    - packages_hooks
-  variables:
-    # TODO: Append `isc-stork-agent-hook` after a comma when any agent hook
-    # will be ready.
-    COMPONENTS: isc-stork-server-hook
-
 upload_test_packages:
   extends: upload_packages
-  variables:
-    REPO: stork-testing
-
-upload_test_packages_hooks:
-  extends: upload_packages_hooks
   variables:
     REPO: stork-testing
