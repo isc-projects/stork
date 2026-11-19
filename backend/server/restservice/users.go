@@ -106,6 +106,11 @@ func (r *RestAPI) hookAuthentication(ctx context.Context, params users.CreateSes
 // indicates whether the LDAP server accepted the user credentials.
 func (r *RestAPI) ldapAuthentication(params users.CreateSessionParams) (*dbmodel.SystemUser, bool, error) {
 	if r.LDAPAuthenticator == nil || !r.LDAPAuthenticator.IsConfigured() {
+		// This is a corner case that is very unlikely to happen: a request with
+		// the 'ldap' authentication method ID is received while LDAP authentication
+		// is not configured. It is possible if someone sends the request to the
+		// CreateSession endpoint directly, or submits a login form that was loaded
+		// before LDAP authentication was disabled.
 		return nil, false, errors.New("cannot authenticate a user: LDAP authentication is not configured")
 	}
 
@@ -147,6 +152,9 @@ func (r *RestAPI) CreateSession(ctx context.Context, params users.CreateSessionP
 	case dbmodel.AuthenticationMethodIDLDAP:
 		systemUser, credentialsAccepted, err = r.ldapAuthentication(params)
 	default:
+		// Any other authentication method is handled by the hooks. It is very
+		// unlikely that anyone uses a custom authentication hook. If no hook
+		// provides the requested method, the authentication fails.
 		systemUser, credentialsAccepted, err = r.hookAuthentication(ctx, params)
 	}
 
@@ -811,10 +819,12 @@ func (r *RestAPI) GetAuthenticationMethods(ctx context.Context, params users.Get
 	for _, meta := range metadata {
 		id := meta.GetID()
 		if id == dbmodel.AuthenticationMethodIDLDAP {
-			// LDAP authentication is now handled by server core.
+			// LDAP authentication is now handled by server core. Skip adding authentication metadata to methods here.
 			if r.LDAPAuthenticator != nil && !r.LDAPAuthenticator.IsConfigured() {
+				// This is a specific corner case; very unlikely to happen:
+				// someone has their own custom authentication hook which is using "ldap" ID in the metadata.
 				log.WithField("name", meta.GetName()).
-					Warnf("Ignoring the hook providing the LDAP authentication method. Authentication method ID '%s' is reserved for LDAP authentication handled by the Stork server", dbmodel.AuthenticationMethodIDLDAP)
+					Warnf("Detected custom authentication hook which is using authentication method ID '%s'. This ID is reserved for LDAP authentication handled by the Stork server. Ignoring the hook", dbmodel.AuthenticationMethodIDLDAP)
 			}
 			continue
 		}
