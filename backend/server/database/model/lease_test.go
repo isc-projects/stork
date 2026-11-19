@@ -546,6 +546,25 @@ func TestAddLeaseWithUint32ValuesThatDontFitInInt32(t *testing.T) {
 
 		require.EqualValues(t, newLease.HWType, addedLease.HWType)
 	})
+	// This was previously INTEGER (int32), is now BIGINT (int64).
+	t.Run("last_seen_at", func(t *testing.T) {
+		db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+		defer teardown()
+		daemons, subnets := addTestLeaseDaemons(t, db)
+		originalLeases := testHelperAddMockLeases(t, db, daemons, subnets)
+
+		// Copy the lease so I can change bits of it and insert it.
+		newLease := *originalLeases[0]
+		newLease.LastSeenAt = int64((1 << 31) + 1)
+
+		err := AddLease(db, &newLease)
+		addedLease, err2 := GetLeaseByID(db, newLease.ID)
+
+		require.NoError(t, err)
+		require.NoError(t, err2)
+
+		require.EqualValues(t, newLease.LastSeenAt, addedLease.LastSeenAt)
+	})
 }
 
 // Confirm that [GetLeaseByID] returns an error when there is a database issue *other*
@@ -991,7 +1010,7 @@ func TestGetCurrentSeenAt(t *testing.T) {
 		daemons, _ := addTestLeaseDaemons(t, db)
 
 		// Act
-		var result uint64
+		var result int64
 		err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
 			var err error
 			result, err = GetCurrentSeenAt(tx, daemons[0].ID)
@@ -1009,7 +1028,7 @@ func TestGetCurrentSeenAt(t *testing.T) {
 		_ = testHelperAddMockLeases(t, db, daemons, subnets)
 
 		// Act
-		var result uint64
+		var result int64
 		err := db.RunInTransaction(t.Context(), func(tx *pg.Tx) error {
 			var err error
 			result, err = GetCurrentSeenAt(tx, daemons[0].ID)
@@ -1037,6 +1056,6 @@ func TestDeleteLeasesUnseenSince(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, err2)
 	for _, lease := range leases {
-		require.GreaterOrEqual(t, lease.LastSeenAt, uint64(6))
+		require.GreaterOrEqual(t, lease.LastSeenAt, int64(6))
 	}
 }

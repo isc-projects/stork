@@ -8,10 +8,10 @@ func init() {
 	migrations.MustRegisterTx(func(db migrations.DB) error {
 		_, err := db.Exec(
 			`-- Lease table: add column to track when a lease was last seen in a response from the agent, and when it was deleted.
-			ALTER TABLE public.lease ADD COLUMN last_seen_at integer;
+			ALTER TABLE public.lease ADD COLUMN last_seen_at BIGINT;
 			ALTER TABLE public.lease ADD COLUMN deleted_at TIMESTAMP WITHOUT TIME ZONE;
 			-- Lease Update table: ditto
-			ALTER TABLE public.lease_update ADD COLUMN last_seen_at integer;
+			ALTER TABLE public.lease_update ADD COLUMN last_seen_at BIGINT;
 			ALTER TABLE public.lease_update ADD COLUMN deleted_at TIMESTAMP WITHOUT TIME ZONE;
 			-- #2810: Lease structure uses uint32, but database uses int32, preventing some valid leases from being stored.
 			ALTER TABLE public.lease ALTER COLUMN valid_lifetime SET DATA TYPE BIGINT;
