@@ -16,7 +16,7 @@
 Synopsis
 ~~~~~~~~
 
-:program:`stork-server` [**-h**] [**-v**] [**-m**] [**-u**] [**--dbhost**] [**-p**] [**-d**] [**--db-sslmode**] [**--db-sslcert**] [**--db-sslkey**] [**--db-sslrootcert**] [**--db-trace-queries=**] [**--db-tls-1-2-enabled**] [**--rest-cleanup-timeout**] [**--rest-graceful-timeout**] [**--rest-max-header-size**] [**--rest-max-body-size**] [**--rest-host**] [**--rest-port**] [**--rest-listen-limit**] [**--rest-keep-alive**] [**--rest-read-timeout**] [**--rest-write-timeout**] [**--rest-tls-certificate**] [**--rest-tls-key**] [**--rest-tls-ca**] [**--rest-tls-1-2-enabled**] [**--rest-static-files-dir**] [**--rest-base-url**] [**--rest-versions-url**] [**--oidc-issuer-url**] [**--oidc-client-id**] [**--oidc-client-secret**] [**--oidc-provider-name**] [**--oidc-group-allow**] [**--oidc-map-groups**] [**--oidc-scopes**] [**--oidc-groups-claim**] [**--oidc-redirect-uri**] [**--oidc-provider-id**] [**--oidc-authorization-endpoint**] [**--oidc-token-endpoint**] [**--oidc-jwks-uri**] [**--oidc-group-admin**] [**--oidc-group-super-admin**] [**--oidc-group-read-only**]
+:program:`stork-server` [**-h**] [**-v**] [**-m**] [**-u**] [**--dbhost**] [**-p**] [**-d**] [**--db-sslmode**] [**--db-sslcert**] [**--db-sslkey**] [**--db-sslrootcert**] [**--db-trace-queries=**] [**--db-tls-1-2-enabled**] [**--rest-cleanup-timeout**] [**--rest-graceful-timeout**] [**--rest-max-header-size**] [**--rest-max-body-size**] [**--rest-host**] [**--rest-port**] [**--rest-listen-limit**] [**--rest-keep-alive**] [**--rest-read-timeout**] [**--rest-write-timeout**] [**--rest-tls-certificate**] [**--rest-tls-key**] [**--rest-tls-ca**] [**--rest-tls-1-2-enabled**] [**--rest-static-files-dir**] [**--rest-base-url**] [**--rest-versions-url**] [**--oidc-issuer-url**] [**--oidc-client-id**] [**--oidc-client-secret**] [**--oidc-provider-name**] [**--oidc-group-allow**] [**--oidc-map-groups**] [**--oidc-scopes**] [**--oidc-groups-claim**] [**--oidc-redirect-uri**] [**--oidc-provider-id**] [**--oidc-authorization-endpoint**] [**--oidc-token-endpoint**] [**--oidc-jwks-uri**] [**--oidc-group-admin**] [**--oidc-group-super-admin**] [**--oidc-group-read-only**] [**--ldap.url**] [**--ldap.root**] [**--ldap.bind-userdn**] [**--ldap.bind-password**] [**--ldap.skip-tls-server-verification**] [**--ldap.group-allow**] [**--ldap.map-groups**] [**--ldap.debug**] [**--ldap.timeout**] [**--ldap.group-admin**] [**--ldap.group-super-admin**] [**--ldap.group-read-only**] [**--ldap.object-class-group**] [**--ldap.object-class-group-member**] [**--ldap.object-class-group-common-name**] [**--ldap.object-class-user**] [**--ldap.object-class-user-id**] [**--ldap.object-class-user-first-name**] [**--ldap.object-class-user-last-name**] [**--ldap.object-class-user-email**] [**--ldap.object-class-user-unique-identifier**]
 
 Description
 ~~~~~~~~~~~
@@ -220,6 +220,69 @@ variables are listed in square brackets, where applicable):
 
 ``--oidc-group-read-only``
    The claim value returned from OIDC token endpoint that can be mapped to Stork 'read-only' group; also accepts a comma-separated list of group names (default: stork-read-only) ``[$STORK_OIDC_GROUP_READ_ONLY]``
+
+``--ldap.url``
+   The LDAP server access URL (use ldaps:// protocol to connect over TLS); LDAP authentication is disabled if not set. ``[$STORK_SERVER_HOOK_LDAP_URL]``
+
+``--ldap.root``
+   The LDAP root for login user (default: dc=example,dc=org). ``[$STORK_SERVER_HOOK_LDAP_ROOT]``
+
+``--ldap.bind-userdn``
+   The maintenance userdn used to bind to the server for reading user profiles (default: cn=admin,dc=example,dc=org). ``[$STORK_SERVER_HOOK_LDAP_BIND_USERDN]``
+
+``--ldap.bind-password``
+   The maintenance password used to bind to the server for reading user profiles (default: adminpassword). ``[$STORK_SERVER_HOOK_LDAP_BIND_PASSWORD]``
+
+``--ldap.skip-tls-server-verification``
+   Skip the TLS server certificate verification - not recommended for the production environments. ``[$STORK_SERVER_HOOK_LDAP_SKIP_SERVER_TLS_VERIFICATION]``
+
+``--ldap.group-allow``
+   The mandatory group that must be assigned to user to access Stork, empty for allow all users. ``[$STORK_SERVER_HOOK_LDAP_GROUP_ALLOW]``
+
+``--ldap.map-groups``
+   Enable mapping LDAP groups into Stork groups. ``[$STORK_SERVER_HOOK_LDAP_MAP_GROUPS]``
+
+``--ldap.debug``
+   Enable additional debug information about connection to LDAP server. ``[$STORK_SERVER_HOOK_LDAP_DEBUG]``
+
+``--ldap.timeout``
+   The LDAP server connection timeout (default: 30s). ``[$STORK_SERVER_HOOK_LDAP_TIMEOUT]``
+
+``--ldap.group-admin``
+   The LDAP group corresponding to Stork 'admin' group; also accepts a comma-separated list of group names (default: stork-admin). ``[$STORK_SERVER_HOOK_LDAP_GROUP_ADMIN]``
+
+``--ldap.group-super-admin``
+   The LDAP group corresponding to Stork 'super-admin' group; also accepts a comma-separated list of group names (default: stork-super-admin). ``[$STORK_SERVER_HOOK_LDAP_GROUP_SUPER_ADMIN]``
+
+``--ldap.group-read-only``
+   The LDAP group corresponding to Stork 'read-only' group; also accepts a comma-separated list of group names (default: stork-read-only). ``[$STORK_SERVER_HOOK_LDAP_GROUP_READ_ONLY]``
+
+``--ldap.object-class-group``
+   The name of the group object class in the group schema (preferred 'groupOfNames' or 'groupOfUniqueNames') (default: groupOfNames). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_GROUP]``
+
+``--ldap.object-class-group-member``
+   The name of the member property in the group object class (for 'groupOfUniqueNames' use 'uniqueMember') (default: member). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_GROUP_MEMBER]``
+
+``--ldap.object-class-group-common-name``
+   The name of the common name property in the group object class (default: cn). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_GROUP_COMMON_NAME]``
+
+``--ldap.object-class-user``
+   The name of the user object class in the user schema (default: organizationalPerson). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_USER]``
+
+``--ldap.object-class-user-id``
+   The name of the ID property in the user object class (default: uid). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_USER_ID]``
+
+``--ldap.object-class-user-first-name``
+   The name of the first name property in the user object class, optional (default: givenName). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_USER_FIRST_NAME]``
+
+``--ldap.object-class-user-last-name``
+   The name of the last name property in the user object class, optional (default: sn). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_USER_LAST_NAME]``
+
+``--ldap.object-class-user-email``
+   The name of the email property in the user object class, optional (default: mail). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_USER_EMAIL]``
+
+``--ldap.object-class-user-unique-identifier``
+   The name of the unique, persistent identifier property in the user object class (default: entryUUID). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_USER_UNIQUE_IDENTIFIER]``
 
 Note that there is no argument for the database password, as command-line arguments can sometimes be seen
 by other users. The password can be set using the ``STORK_DATABASE_PASSWORD`` variable.

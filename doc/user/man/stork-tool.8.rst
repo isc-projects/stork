@@ -328,11 +328,11 @@ unique identifier attribute.
 
 The command takes the database connection options described in the
 `Common Options`_ section and the following LDAP options. They are the same as
-for the Stork LDAP hook, so use the same values as configured for the Stork
-server:
+for the LDAP authentication in the Stork server, so use the same values as
+configured for the Stork server:
 
 ``--ldap.url=``
-   The LDAP server access URL (use ldaps:// protocol to connect over TLS) (default: ldap://127.0.0.1:1389). ``[$STORK_SERVER_HOOK_LDAP_URL]``
+   The LDAP server access URL (use ldaps:// protocol to connect over TLS). It is mandatory for this command. ``[$STORK_SERVER_HOOK_LDAP_URL]``
 
 ``--ldap.root=``
    The LDAP root for login user (default: dc=example,dc=org). ``[$STORK_SERVER_HOOK_LDAP_ROOT]``
@@ -361,7 +361,7 @@ server:
 ``--ldap.object-class-user-unique-identifier=``
    Property name, in the user class, for a unique and persistent identifier for the user (default: entryUUID). ``[$STORK_SERVER_HOOK_LDAP_OBJECT_CLASS_USER_UNIQUE_IDENTIFIER]``
 
-The other options of the Stork LDAP hook (e.g., the group mapping settings)
+The other LDAP options of the Stork server (e.g., the group mapping settings)
 are accepted but not used by this command.
 
 An example of the command invocation:
