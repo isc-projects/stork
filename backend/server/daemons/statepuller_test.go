@@ -1345,8 +1345,6 @@ func TestStatePullerReviewForSubsequentDaemonUpdatesWithTheSameState(t *testing.
 
 	fa := agentcommtest.NewFakeAgents(func(i int, cd agentcomm.ControlledDaemon, responses []any) {
 		require.Equal(t, daemonname.DHCPv4, daemon.GetName(), "should be DHCPv4 daemon")
-		// The DHCPv4 daemon with a new access point is online, so the
-		// puller should be able to retrieve its state.
 		r := responses[1].(*keactrl.Response)
 		r.Arguments = []byte(`{ "Dhcp4": {} }`)
 	}, nil)
