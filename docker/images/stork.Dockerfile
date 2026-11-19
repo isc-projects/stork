@@ -152,13 +152,6 @@ WORKDIR /app/backend
 COPY --from=gopath-prepare /app/backend/vendor .
 COPY backend .
 
-FROM codebase-backend AS codebase-hooks
-WORKDIR /app/hooks
-COPY hooks .
-# Remove the empty (not cloned) hook directories.
-RUN find . -type d -empty -delete
-WORKDIR /app/backend
-
 FROM codebase AS codebase-webui
 WORKDIR /app/grafana
 COPY grafana .
@@ -177,13 +170,6 @@ WORKDIR /app/webui
 COPY --from=nodemodules-prepare /app/webui .
 WORKDIR /app/webui
 COPY webui .
-
-# Build the Stork hooks
-FROM codebase-hooks AS hooks-builder
-WORKDIR /app/rakelib
-COPY rakelib/90_hooks.rake .
-WORKDIR /app/backend
-RUN rake hook:build
 
 # Build the Stork binaries
 FROM codebase-backend AS server-builder
@@ -228,7 +214,10 @@ EXPOSE 9119
 # Server containers
 FROM debian-base AS server
 COPY --from=server-builder /app/dist/server/ /
-COPY --from=hooks-builder /app/hooks/stork-server-*.so /usr/lib/stork-server/hooks/
+# The official hooks are no longer shipped. Create an empty hook directory,
+# so the server doesn't warn about a missing directory and custom hooks may
+# still be mounted there.
+RUN mkdir -p /usr/lib/stork-server/hooks
 ENTRYPOINT [ "/bin/sh", "-c", \
         "supervisord -c /etc/supervisor/supervisord.conf" ]
 EXPOSE 8080
