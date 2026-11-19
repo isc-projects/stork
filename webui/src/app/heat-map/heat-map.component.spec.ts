@@ -44,7 +44,7 @@ describe('HeatMapComponent', () => {
         )
         spyOn(msgService, 'add')
 
-        fixture.componentRef.setInput('subnetID', 1)
+        componentRef.setInput('subnetID', 1)
         tick()
         fixture.detectChanges()
 

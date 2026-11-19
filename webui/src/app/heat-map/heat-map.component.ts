@@ -82,7 +82,7 @@ export class HeatMapComponent implements OnInit, OnDestroy {
      * A description of the boundaries and bucket size for the chart.
      */
     private chartDescription$ = this.apiRequest$.pipe(
-        catchError((err, caught) => {
+        catchError((_err, _caught) => {
             return 'Request failed.'
         }),
         map(this.describeHistogramParams)
