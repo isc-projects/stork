@@ -13,6 +13,17 @@ with new, optional features.
 The basis of the Stork hook solution has been discussed in
 `this design <https://gitlab.isc.org/isc-projects/stork/-/wikis/designs/Hooks>`_.
 
+.. warning::
+
+   Plugin-based hooks are deprecated since Stork 2.7.0 and will be removed in the future. They
+   are still supported, but new features should be implemented in the Stork
+   core instead. The Stork server logs a warning when it loads any hook.
+
+   There are no official hooks anymore. LDAP authentication, formerly provided
+   by the ``stork-server-ldap`` hook, is built into the Stork server. The hook
+   walker skips the obsolete ``stork-server-ldap`` hook library if it is present
+   in the hook directory.
+
 How to use the hooks?
 =====================
 
@@ -310,9 +321,10 @@ All Stork hooks must be built using the same Stork core version, compilation
 flags, and directory structure. The Stork build system provides some tasks
 to help with this.
 
-The ``hook:sync`` Rake task clones all official Stork hooks into the ``hooks``
-directory and checks out them on proper commits. Any third-party hooks should be
-placed in the ``hooks`` directory manually.
+There are no official Stork hooks, so the ``hooks`` directory is empty by
+default. Any third-party hooks should be placed in the ``hooks`` directory
+manually. The ``hook:prepare`` and ``hook:sync`` Rake tasks fetch and update
+the hooks registered as git submodules, if any.
 
 The ``hook:lint`` Rake task runs the linter on all hooks using the rules of the
 Stork core project. The ``hook:unittest`` task runs the unit tests of all hooks
