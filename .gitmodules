@@ -1,3 +1,0 @@
-[submodule "hooks/ldap"]
-	path = hooks/stork-server-ldap
-	url = ../../isc-projects/stork-hook-ldap.git
