@@ -143,20 +143,20 @@ This section describes the solutions for some common issues with the Stork agent
 --------------
 
 :Issue:       ``stork-agent`` starts but returns the
-              ``loaded server cert: /var/lib/stork-agent/certs/cert.pem and key: /var/lib/stork-agent/certs/key.pem`` message.
+              ``loaded server cert: /var/lib/stork-agent/server-cert.pem and key: /var/lib/stork-agent/server-key.pem`` message.
 :Description: ``stork-agent`` runs correctly and its registration is successful.
               After the ``started serving Stork Agent`` message, the agent prints the recurring message about loading server certs.
               The network traffic analysis to the server reveals that it rejects all packets from the agent
               (TLS HELLO handshake failed).
 :Solution:    Re-register the agent to regenerate the certificates, using the ``stork-agent register`` command.
-:Explanation: The ``/var/lib/stork-agent/certs/ca.pem`` file is missing or corrupted.
+:Explanation: The ``/var/lib/stork-agent/root-cert.pem`` file is missing or corrupted.
               The re-registration removes old files and creates new ones.
 
 --------------
 
 :Issue:       The cert PEM file is not loaded.
-:Description: The agent fails to start and prints an ``open /var/lib/stork-agent/certs/cert.pem: no such file or directory
-              could not load cert PEM file: /var/lib/stork-agent/certs/cert.pem`` error message.
+:Description: The agent fails to start and prints an ``open /var/lib/stork-agent/server-cert.pem: no such file or directory
+              could not load cert PEM file: /var/lib/stork-agent/server-cert.pem`` error message.
 :Solution:    Re-register the agent to regenerate the certificates, using the ``stork-agent register`` command.
 
 --------------
