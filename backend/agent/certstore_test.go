@@ -582,7 +582,7 @@ func TestInspectNotMovedPaths(t *testing.T) {
 		requireLink(stdout)
 		requirePaths(stdout, nil, &invalidPaths)
 		// Detect the 'old' cert set.
-		require.Contains(t, stdout, "There are the 'old' certificate files")
+		require.Contains(t, stdout, "The 'old' certificate files")
 		// Notice that they are invalid.
 		require.Contains(t, stdout, "They are no longer used and are incomplete.")
 		// Recommend to remove them.
@@ -669,7 +669,7 @@ func TestInspectNotMovedPaths(t *testing.T) {
 		requireLink(stdout)
 		requirePaths(stdout, &emptyPaths, &validPaths)
 		// Detect the old set.
-		require.Contains(t, stdout, "There are the 'old' certificate files")
+		require.Contains(t, stdout, "The 'old' certificate files")
 		// Recommend to move the files.
 		require.Contains(t, stdout, "please move them into the 'new' locations")
 	})
@@ -686,7 +686,7 @@ func TestInspectNotMovedPaths(t *testing.T) {
 		requireLink(stdout)
 		requirePaths(stdout, nil, &invalidPaths)
 		// Detect the old set.
-		require.Contains(t, stdout, "There are the 'old' certificate files")
+		require.Contains(t, stdout, "The 'old' certificate files")
 		// Notice that it is invalid.
 		require.Contains(t, stdout, "they are incomplete or invalid")
 		// Recommend to remove it.
@@ -865,7 +865,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 		stdout := string(stdoutRaw)
 
 		// Detect the old set.
-		require.Contains(t, stdout, "There are the 'old' certificate files")
+		require.Contains(t, stdout, "The 'old' certificate files")
 		// Recommend to move the files.
 		require.Contains(t, stdout, "please move them into the 'new' locations")
 	})
