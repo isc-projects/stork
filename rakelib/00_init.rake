@@ -61,6 +61,47 @@ def report_tool_version(cmd, label: nil, version_flag: '--version', version_patt
     end
 end
 
+# Prints the version of the task or a not-found message if it is a prerequisite.
+# missing_message - optional custom text when the tool is not in PATH (useful for
+# optional tools that should not tell the user they "must" install it).
+def report_task_version(task_name, label: nil, version_flag: '--version', version_pattern:, missing_message: nil)
+    if !Rake::Task.task_defined? task_name
+        fail "Unknown task #{task_name}"
+    end
+
+    Rake::Task[task_name].tap do |task|
+        # The functions or methods defined in other functions don't have
+        # an access to the variables from the outer scope in Ruby.
+        task.instance_variable_set(:@label, label)
+        task.instance_variable_set(:@version_flag, version_flag)
+        task.instance_variable_set(:@pattern_label, version_pattern)
+        task.instance_variable_set(:@missing_message, missing_message)
+
+        # The version check is running only once.
+        task.instance_variable_set(:@first_time, true)
+
+        def task.needed?
+            if self.instance_variable_get(:@first_time)
+                self.instance_variable_set(:@first_time, false)
+            else
+                # The version was already reported.
+                # Call the original needed? implementation.
+                return super
+            end
+
+            label = self.instance_variable_get(:@label)
+            version_flag = self.instance_variable_get(:@version_flag)
+            version_pattern = self.instance_variable_get(:@pattern_label)
+            missing_message = self.instance_variable_get(:@missing_message)
+
+            report_tool_version(self.name, label: label, version_flag: version_flag, version_pattern: version_pattern, missing_message: missing_message)
+
+            # Call the original Task.needed? implementation.
+            super
+        end
+    end
+end
+
 # Returns true if the libc-musl variant of the libc library is used. Otherwise,
 # returns false (the standard variant is used).
 def detect_libc_musl()
@@ -712,14 +753,6 @@ end
 tools_dir = File.expand_path('tools')
 directory tools_dir
 
-report_tool_version("node", label: "Node.js", version_pattern: /^v(\d+\.\d+(?:\.\d+)?)/)
-report_tool_version("npm", label: "npm", version_pattern: /^(\d+\.\d+(?:\.\d+)?)/)
-report_tool_version("go", label: "Go", version_flag: "version", version_pattern: /go version go(\d+\.\d+(?:\.\d+)?)/)
-# Syft is optional: SBOM generation is skipped when it is not on PATH.
-report_tool_version("syft", label: "Syft", version_flag: "version",
-                    version_pattern: /Version:\s+(\d+\.\d+(?:\.\d+)?)/,
-                    missing_message: "Syft not found; SBOM generation will be skipped")
-
 node_dir = tool_command_output("npm", "config", "get", "prefix")
 
 go_tools_dir = File.join(tools_dir, "golang")
@@ -816,11 +849,15 @@ DOCKER_COMPOSE = docker_plugin("docker-compose", "compose")
 DOCKER_BUILDX = docker_plugin("docker-buildx", "buildx")
 
 # Toolkits
-NODE = require_manual_install_on("node", any_system)
+node = require_manual_install_on("node", any_system)
+report_task_version(node, label: "Node.js", version_pattern: /^v(\d+\.\d+(?:\.\d+)?)/)
 
 NPM = require_manual_install_on("npm", any_system)
+Rake::Task[NPM].enhance [node]
+report_task_version(NPM, label: "npm", version_pattern: /^(\d+\.\d+(?:\.\d+)?)/)
 
 NPX = require_manual_install_on("npx", any_system)
+Rake::Task[NPX].enhance [NPM]
 
 OPENAPI_GENERATOR = File.join(java_tools_dir, "openapi-generator-cli.jar")
 file OPENAPI_GENERATOR => [WGET, java_tools_dir] do
@@ -830,9 +867,13 @@ end
 add_version_guard(OPENAPI_GENERATOR, openapi_generator_ver)
 
 GO = require_manual_install_on("go", any_system)
+report_task_version(GO, label: "Go", version_flag: "version", version_pattern: /go version go(\d+\.\d+(?:\.\d+)?)/)
 
-# Optional OS tool (unlike NODE/NPM/GO). Nil when Syft is not on PATH.
-SYFT = which("syft")
+# Optional OS tool (unlike NODE/NPM/GO).
+SYFT = require_manual_install_on("syft", any_system)
+report_task_version(SYFT, label: "Syft", version_flag: "version",
+                    version_pattern: /Version:\s+(\d+\.\d+(?:\.\d+)?)/,
+                    missing_message: "Syft not found; SBOM generation will be skipped")
 
 GOSWAGGER = File.join(go_tools_dir, "goswagger")
 file GOSWAGGER => [WGET, GO, TAR, go_tools_dir] do
