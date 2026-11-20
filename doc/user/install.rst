@@ -1438,9 +1438,16 @@ the Stork server skips it and logs a warning if it is still present in the hook 
 ``isc-stork-server-hook-ldap`` package or remove the ``stork-server-ldap.so`` file from the hook directory
 (``/usr/lib/stork-server/hooks`` by default).
 
-The configuration options keep the same names as in the hook, so the existing configuration works without changes:
-the command-line options have the ``--ldap.`` prefix, and the environment variables have the
-``STORK_SERVER_HOOK_LDAP_`` prefix.
+The configuration options keep the same names as in the hook: the command-line options have the ``--ldap.``
+prefix, and the environment variables have the ``STORK_SERVER_HOOK_LDAP_`` prefix.
+
+.. warning::
+
+   This change is not backward compatible. In the hook, the LDAP server URL (``STORK_SERVER_HOOK_LDAP_URL`` or
+   ``--ldap.url``) defaulted to ``ldap://127.0.0.1:1389``. Since version 2.7.0, it has no default value, and LDAP
+   authentication is disabled if it is not set. If your configuration relied on the old default, set the URL
+   explicitly, e.g., ``STORK_SERVER_HOOK_LDAP_URL=ldap://127.0.0.1:1389``. Otherwise, the LDAP option disappears from
+   the login page after the upgrade; see :ref:`troubleshooting-ldap-disabled-after-upgrade`.
 
 LDAP Configuration
 ------------------

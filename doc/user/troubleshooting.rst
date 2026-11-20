@@ -661,11 +661,29 @@ This section describes the solutions for some common issues with the Stork serve
 
 ---------------
 
+.. _troubleshooting-ldap-disabled-after-upgrade:
+
+:Issue:       After upgrading the Stork server to version 2.7.0 or later,
+              LDAP authentication stopped working. The LDAP option is no
+              longer available on the login page.
+:Solution:    Set the ``--ldap.url`` command-line option or the
+              ``STORK_SERVER_HOOK_LDAP_URL`` environment variable to the
+              LDAP server URL. To keep the behavior of earlier versions,
+              use the old default value: ``ldap://127.0.0.1:1389``.
+:Explanation: Before version 2.7.0, the ``stork-server-ldap`` hook provided
+              LDAP authentication, and the LDAP server URL defaulted to
+              ``ldap://127.0.0.1:1389``. LDAP authentication is now built
+              into the Stork server, and the URL has no default value. LDAP
+              authentication is disabled if the URL is not set; see
+              :ref:`ldap-authentication`.
+
+---------------
+
 :Issue:       The Stork server logs the following warning at startup:
 
               .. code-block:: text
 
-                time="2026-11-19 09:47:35" level="warning" msg="Stork plugin-based hooks are deprecated and will be removed in the future" file="           walker.go:166  " hooks="stork-server-custom"
+                time="2026-11-19 09:47:35" level="warning" msg="Stork plugin-based hooks are deprecated and will be removed in the future; the loaded hooks are listed in the 'hooks' field" file="           walker.go:166  " hooks="stork-server-custom"
 
 :Solution:    Plan to stop using the listed hooks. They still work in this
               version of Stork.
