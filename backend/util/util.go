@@ -571,8 +571,3 @@ func SplitByComma(value string) []string {
 	}
 	return result
 }
-
-// From the given file path, returns filename without an extension.
-func GetBaseName(path string) string {
-	return strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-}

@@ -159,7 +159,7 @@ func (m *Metadata) GetID() string {
 // GetIcon implements [authdata.AuthenticationMetadata].
 func (m *Metadata) GetIcon() (io.ReadCloser, error) {
 	// While LDAP auth method is implemented in server core code, we don't need to provide
-	// the icon using AuthenticationMetadata interface.
+	// the icon using AuthenticationMetadata interface, because it is never called.
 	return nil, errors.New("no icon provided by LDAP auth method implemented in server core")
 }
 

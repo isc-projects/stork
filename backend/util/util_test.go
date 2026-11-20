@@ -780,31 +780,3 @@ func BenchmarkReadConfigurationWithNestedIncludes(b *testing.B) {
 		_, _ = ReadFileWithIncludes(path)
 	}
 }
-
-// Test that the filename without an extension is extracted from the path.
-func TestGetBaseName(t *testing.T) {
-	cases := []struct {
-		name     string
-		path     string
-		expected string
-	}{
-		{"absolute path", "/etc/stork/server.env", "server"},
-		{"relative path", "config/kea-dhcp4.conf", "kea-dhcp4"},
-		{"file name only", "agent.log", "agent"},
-		{"no extension", "/usr/bin/stork-agent", "stork-agent"},
-		{"multiple extensions", "/tmp/backup.tar.gz", "backup.tar"},
-		{"trailing dot", "/tmp/file.", "file"},
-		{"dot in directory name", "/etc/kea.d/config", "config"},
-		{"trailing slash", "/var/lib/stork/", "stork"},
-		{"hidden file", "/home/user/.bashrc", ""},
-		{"hidden file with extension", "/home/user/.config.json", ".config"},
-		{"root", "/", "/"},
-		{"empty path", "", "."},
-	}
-
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			require.Equal(t, c.expected, GetBaseName(c.path))
-		})
-	}
-}

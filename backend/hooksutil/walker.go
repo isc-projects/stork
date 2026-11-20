@@ -163,7 +163,7 @@ func (w *HookWalker) LoadAllHooks(program string, directory string, allSettings 
 		// anyway, warn the users that the plugin-based hooks are deprecated.
 		log.
 			WithField("hooks", strings.Join(names, ", ")).
-			Warn("Stork plugin-based hooks are deprecated and will be removed in the future")
+			Warn("Stork plugin-based hooks are deprecated and will be removed in the future; the loaded hooks are listed in the 'hooks' field")
 	}
 
 	return carriers, libraryErr

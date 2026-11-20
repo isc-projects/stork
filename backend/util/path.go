@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/pkg/errors"
 )
@@ -68,4 +69,9 @@ func GetFirstExistingPathOrDefault(defaultPath string, paths ...string) string {
 		}
 	}
 	return defaultPath
+}
+
+// From the given file path, returns filename without an extension.
+func GetBaseName(path string) string {
+	return strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 }
