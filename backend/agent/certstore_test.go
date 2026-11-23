@@ -551,14 +551,17 @@ func TestInspectNotMovedPaths(t *testing.T) {
 		}
 	}
 
+	var ok bool
+
 	t.Run("actual valid, legacy valid", func(t *testing.T) {
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(validPaths, validPaths)
+			ok = inspectNotMovedPaths(validPaths, validPaths)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 		requireLink(stdout)
 		requirePaths(stdout, &validPaths, &validPaths)
@@ -573,11 +576,12 @@ func TestInspectNotMovedPaths(t *testing.T) {
 	t.Run("actual valid, legacy invalid", func(t *testing.T) {
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(validPaths, invalidPaths)
+			ok = inspectNotMovedPaths(validPaths, invalidPaths)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 		requireLink(stdout)
 		requirePaths(stdout, nil, &invalidPaths)
@@ -592,11 +596,12 @@ func TestInspectNotMovedPaths(t *testing.T) {
 	t.Run("actual valid, legacy empty", func(t *testing.T) {
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(validPaths, emptyPaths)
+			ok = inspectNotMovedPaths(validPaths, emptyPaths)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 		// Print nothing.
 		require.Empty(t, stdout)
@@ -605,11 +610,12 @@ func TestInspectNotMovedPaths(t *testing.T) {
 	t.Run("actual invalid, legacy valid", func(t *testing.T) {
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(invalidPaths, validPaths)
+			ok = inspectNotMovedPaths(invalidPaths, validPaths)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.False(t, ok)
 		stdout := string(stdoutRaw)
 		requireLink(stdout)
 		requirePaths(stdout, &invalidPaths, &validPaths)
@@ -626,11 +632,12 @@ func TestInspectNotMovedPaths(t *testing.T) {
 	t.Run("actual invalid, legacy invalid", func(t *testing.T) {
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(invalidPaths, invalidPaths)
+			ok = inspectNotMovedPaths(invalidPaths, invalidPaths)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 		requireLink(stdout)
 		requirePaths(stdout, &invalidPaths, &invalidPaths)
@@ -647,11 +654,12 @@ func TestInspectNotMovedPaths(t *testing.T) {
 	t.Run("actual invalid, legacy empty", func(t *testing.T) {
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(invalidPaths, emptyPaths)
+			ok = inspectNotMovedPaths(invalidPaths, emptyPaths)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 		// Print nothing.
 		require.Empty(t, stdout)
@@ -660,11 +668,12 @@ func TestInspectNotMovedPaths(t *testing.T) {
 	t.Run("actual empty, legacy valid", func(t *testing.T) {
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(emptyPaths, validPaths)
+			ok = inspectNotMovedPaths(emptyPaths, validPaths)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.False(t, ok)
 		stdout := string(stdoutRaw)
 		requireLink(stdout)
 		requirePaths(stdout, &emptyPaths, &validPaths)
@@ -677,11 +686,12 @@ func TestInspectNotMovedPaths(t *testing.T) {
 	t.Run("actual empty, legacy invalid", func(t *testing.T) {
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(emptyPaths, invalidPaths)
+			ok = inspectNotMovedPaths(emptyPaths, invalidPaths)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 		requireLink(stdout)
 		requirePaths(stdout, nil, &invalidPaths)
@@ -703,6 +713,7 @@ func TestInspectNotMovedPaths(t *testing.T) {
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 		// Print nothing.
 		require.Empty(t, stdout)
@@ -723,6 +734,8 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 
 	validPaths, teardown, _ := GenerateSelfSignedCerts()
 	defer teardown()
+
+	var ok bool
 
 	// User upgrades 2.4.x -> 2.5.1 and renames certs and moves them to new
 	// location and deletes not needed paths certs/ and tokens/. After that
@@ -749,11 +762,12 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
+			ok = inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 
 		// No recommendations are produced.
@@ -786,11 +800,12 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
+			ok = inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 		// Detect two cert sets.
 		require.Contains(t, stdout, "You have two sets of certificates on the disk.")
@@ -823,11 +838,12 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
+			ok = inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.True(t, ok)
 		stdout := string(stdoutRaw)
 
 		// No recommendations are produced.
@@ -857,11 +873,12 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
+			ok = inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.False(t, ok)
 		stdout := string(stdoutRaw)
 
 		// Detect the old set.
@@ -902,11 +919,12 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 
 		// Act
 		stdoutRaw, _, err := testutil.CaptureOutput(func() {
-			inspectNotMovedPaths(paths2_5_1, paths2_4_0)
+			ok = inspectNotMovedPaths(paths2_5_1, paths2_4_0)
 		})
 
 		// Assert
 		require.NoError(t, err)
+		require.False(t, ok)
 		stdout := string(stdoutRaw)
 		// Detect two cert sets.
 		require.Contains(t, stdout, "You have two sets of certificates on the disk.")
