@@ -18,20 +18,22 @@ import (
 	dhcp "isc.org/stork/server/gen/restapi/operations/d_h_c_p"
 )
 
-// Compute the number of IPs between bottomStr and topStr (inclusive).
+// Compute the power-of-two bucket size which matches the number of IPv4
+// addresses between bottomStr and topStr (inclusive). Histogram bucket sizes
+// are always a power of two for the heat maps.
 //
-// If given 192.168.2.2 and 192.168.2.2, the number of IPs is 1.
-func findBucketSize(bottomStr, topStr string) int64 {
+// If given 192.168.2.2 and 192.168.2.2, the number of IPs is 1. If either input
+// is not a valid IP address, the number of IPs is also 1 (as a reasonable
+// fallback). This implementation uses binary math that only works for IPv4.
+func findBucketSizeIPv4(bottomStr, topStr string) int64 {
 	bottomIP := net.ParseIP(bottomStr)
 	topIP := net.ParseIP(topStr)
 	if bottomIP == nil || topIP == nil {
 		return 1
 	}
 
-	// Go internally represents IPv4 addresses as IPv6-mapped addresses, with the
-	// relevant data in the last four bytes.
-	bottomBinary := binary.BigEndian.Uint32(bottomIP[12:16])
-	topBinary := binary.BigEndian.Uint32(topIP[12:16])
+	bottomBinary := binary.BigEndian.Uint32(bottomIP.To4())
+	topBinary := binary.BigEndian.Uint32(topIP.To4())
 
 	mask := bottomBinary ^ topBinary
 	leadingZeroes := bits.LeadingZeros32(mask)
@@ -92,7 +94,7 @@ func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params d
 		// The chart layout requires that all the buckets be the same size, so any
 		// bucket is suitable to determine how big the bucket size is.
 		firstBucket := buckets[0]
-		legendMax = findBucketSize(firstBucket.BucketBottom, firstBucket.BucketTop)
+		legendMax = findBucketSizeIPv4(firstBucket.BucketBottom, firstBucket.BucketTop)
 	}
 	histogram := models.LeaseHistogram{
 		Buckets:   buckets,
@@ -132,7 +134,7 @@ func (r *RestAPI) GetSubnetAllocationHistogram(ctx context.Context, params dhcp.
 		// The chart layout requires that all the buckets be the same size, so any
 		// bucket is suitable to determine how big the bucket size is.
 		firstBucket := buckets[0]
-		legendMax = findBucketSize(firstBucket.BucketBottom, firstBucket.BucketTop)
+		legendMax = findBucketSizeIPv4(firstBucket.BucketBottom, firstBucket.BucketTop)
 	}
 	histogram := models.LeaseHistogram{
 		Buckets:   buckets,

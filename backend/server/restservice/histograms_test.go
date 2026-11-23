@@ -42,9 +42,9 @@ func TestConvertHistogramBucketsToAPI(t *testing.T) {
 	}
 }
 
-// Test the happy path for [findBucketSize]: valid IP addresses differing by 0
-// through 32 bits.
-func TestFindBucketSizeHappyPath(t *testing.T) {
+// Test the happy path for [findBucketSizeIPv4]: valid IPv4 addresses differing
+// by 0 through 32 bits.
+func TestFindBucketSizeIPv4HappyPath(t *testing.T) {
 	for bucketSizeExponent := range uint32(32) {
 		bucketSize := uint32(1) << bucketSizeExponent
 		t.Run(fmt.Sprintf("bucketSize=%d", bucketSize), func(t *testing.T) {
@@ -61,7 +61,7 @@ func TestFindBucketSizeHappyPath(t *testing.T) {
 			require.Greater(t, bucketSize, uint32(0))
 
 			// Act
-			calculatedSize := findBucketSize(bucketBottom, bucketTop)
+			calculatedSize := findBucketSizeIPv4(bucketBottom, bucketTop)
 
 			// Assert
 			require.Equal(t, int64(bucketSize), calculatedSize)
@@ -73,7 +73,7 @@ func TestFindBucketSizeHappyPath(t *testing.T) {
 // panicing).
 func TestFindBucketSizeEmptyString(t *testing.T) {
 	// Act
-	calculatedSize := findBucketSize("", "")
+	calculatedSize := findBucketSizeIPv4("", "")
 
 	// Assert
 	//
