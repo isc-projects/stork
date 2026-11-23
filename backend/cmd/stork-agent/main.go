@@ -41,6 +41,18 @@ func (e *ctrlcError) Error() string {
 	return "received Ctrl-C signal"
 }
 
+// Creates and prepares a cert store for the agent purposes.
+//
+// This function constructs a cert store that reads the files from the fixed
+// paths. These paths were accidentally changed in Stork 2.5.1. This function
+// inspects the files created under old and new paths and produces some
+// recommendations in case of the old files still exist on the disk.
+func setupCertStore() *agent.CertStore {
+	certStore := agent.NewCertStoreDefault()
+	agent.InspectCertStoreFiles()
+	return certStore
+}
+
 // Helper function that starts agent, daemons monitor and prometheus exporters
 // if they are enabled.
 func runAgent(ctx context.Context, settings *generalSettings, reload bool) error {
@@ -87,7 +99,7 @@ func runAgent(ctx context.Context, settings *generalSettings, reload bool) error
 		SkipTLSVerification: settings.SkipTLSCertVerification,
 	})
 
-	certStore := agent.NewCertStoreDefault()
+	certStore := setupCertStore()
 
 	// Try registering the agent in the server using the agent token.
 	if settings.ServerURL != "" {
@@ -95,12 +107,6 @@ func runAgent(ctx context.Context, settings *generalSettings, reload bool) error
 			log.WithError(err).Fatalf("Problem with agent registration in Stork Server, exiting")
 		}
 	}
-
-	// The cert and token paths were accidentally changed in Stork 2.5.1.
-	// This function inspects the files created under old and new paths and
-	// produces some recommendations in case of the old files still exist on the
-	// disk.
-	agent.InspectCertStoreFiles()
 
 	// Create BIND9 stats client.
 	bind9StatsClient := agent.NewBind9StatsClient()
@@ -330,20 +336,13 @@ func runRegister(ctx context.Context, settings *registerSettings) {
 	httpClient := agent.NewHTTPClient(agent.HTTPClientConfig{
 		SkipTLSVerification: settings.SkipTLSCertVerification,
 	})
-
-	certStore := agent.NewCertStoreDefault()
+	certStore := setupCertStore()
 
 	if err := agent.Register(ctx, settings.ServerURL, settings.ServerToken, host, port, true, false, httpClient, certStore); err != nil {
 		log.WithError(err).Fatalf("Registration failed")
 	} else {
 		log.Println("Registration completed successfully")
 	}
-
-	// The cert and token paths were accidentally changed in Stork 2.5.1.
-	// This function inspects the files created under old and new paths and
-	// produces some recommendations in case of the old files still exist on the
-	// disk.
-	agent.InspectCertStoreFiles()
 }
 
 // General Stork Agent settings. They are used when no command is specified.
