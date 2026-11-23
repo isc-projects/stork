@@ -1,4 +1,5 @@
 import functools
+import warnings
 from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 from typing import Callable, List, Optional, TypeVar
@@ -731,6 +732,10 @@ class Server(ComposeServiceWrapper):  # pylint: disable=too-many-public-methods)
             if wait_for_daemons and len(state.daemons) == 0:
                 raise NoSuccessException("the daemons are missing")
             states.append(state)
+            if len(state.daemons) > 2:
+                warnings.warn(
+                    "Duplicated daemons detected (race condition from #583). Test may be flaky."
+                )
         return states
 
     def wait_for_failed_ca_communication(self, check_unauthorized=True):
