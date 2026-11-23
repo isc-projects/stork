@@ -593,7 +593,7 @@ func TestGetSubnetAllocationHistogram(t *testing.T) {
 		rsp404 := rsp.(*dhcp.GetSubnetAllocationHistogramNotFound)
 		require.NotNil(t, rsp404.Payload)
 		require.NotNil(t, rsp404.Payload.Message)
-		require.Contains(t, *rsp404.Payload.Message, "not known to Stork")		
+		require.Contains(t, *rsp404.Payload.Message, "not known to Stork")
 	})
 	// It should respond with an error when the subnet is IPv6.
 	t.Run("v6 subnet", func(t *testing.T) {

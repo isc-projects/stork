@@ -314,16 +314,16 @@ type LeaseHistogramBucket struct {
 // has fewer addresses than a /24. Calling this function on an IPv6 subnet
 // returns an error.
 func GetLeaseAllocationHistogramForIPv4Subnet(db *pg.DB, subnetID int64) ([]LeaseHistogramBucket, error) {
-  family, err := GetSubnetAddressFamily(db, subnetID)
-  if err != nil {
+	family, err := GetSubnetAddressFamily(db, subnetID)
+	if err != nil {
 		return nil, err
-  }
-  if family != 4 {
+	}
+	if family != 4 {
 		return nil, pkgerrors.Wrapf(ErrIPv4Only, "Subnet ID %d is an IPv%d subnet", subnetID, family)
-  }
-  dataCTE := getLeaseIPsForSubnet(db, subnetID)
-  bucketSettingsCTE := getBucketSettingsForOneSubnet(db, subnetID)
-  return getLeaseAllocationHistogram(db, dataCTE, bucketSettingsCTE)
+	}
+	dataCTE := getLeaseIPsForSubnet(db, subnetID)
+	bucketSettingsCTE := getBucketSettingsForOneSubnet(db, subnetID)
+	return getLeaseAllocationHistogram(db, dataCTE, bucketSettingsCTE)
 }
 
 // Get a histogram of lease allocations in all known IPv4 subnets at this moment.

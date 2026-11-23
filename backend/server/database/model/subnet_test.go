@@ -1428,18 +1428,18 @@ func TestGetSubnetFamily(t *testing.T) {
 func TestGetSubnetAddressFamily(t *testing.T) {
 	testCases := []struct {
 		Description string
-		Prefix string
-		Expected int
+		Prefix      string
+		Expected    int
 	}{
 		{
 			Description: "IPv4",
-			Prefix: "192.0.2.0/24",
-			Expected: 4,
+			Prefix:      "192.0.2.0/24",
+			Expected:    4,
 		},
 		{
 			Description: "IPv6",
-			Prefix: "2001:db8:0:67::0/64",
-			Expected: 6,
+			Prefix:      "2001:db8:0:67::0/64",
+			Expected:    6,
 		},
 	}
 	for _, tc := range testCases {
