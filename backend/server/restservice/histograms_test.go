@@ -564,7 +564,36 @@ func TestGetSubnetAllocationHistogram(t *testing.T) {
 		rsp500 := rsp.(*dhcp.GetSubnetAllocationHistogramDefault)
 		require.NotNil(t, rsp500.Payload)
 		require.NotNil(t, rsp500.Payload.Message)
-		require.Contains(t, *rsp500.Payload.Message, "Problem fetching address family")
+		require.Contains(t, *rsp500.Payload.Message, "Problem fetching histogram data")
+	})
+	// It should respond with 404 when the requested subnet does not exist.
+	t.Run("nonexistent subnet", func(t *testing.T) {
+		// Arrange
+		db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
+		defer teardown()
+
+		dbData := helperSetUpLeasesForHistogram(t, db)
+		ctx := t.Context()
+		fec := &storktest.FakeEventCenter{}
+		rapi, err := NewRestAPI(dbSettings, db, fec)
+		require.NoError(t, err)
+
+		// Invent a subnet ID that is unlikely to be included in the test data in
+		// the future.
+		params := dhcp.GetSubnetAllocationHistogramParams{
+			SubnetID: dbData.V6Subnets[1].ID + 1000,
+		}
+
+		// Act
+		rsp := rapi.GetSubnetAllocationHistogram(ctx, params)
+
+		// Assert
+		require.IsType(t, &dhcp.GetSubnetAllocationHistogramNotFound{}, rsp)
+		require.NotNil(t, rsp)
+		rsp404 := rsp.(*dhcp.GetSubnetAllocationHistogramNotFound)
+		require.NotNil(t, rsp404.Payload)
+		require.NotNil(t, rsp404.Payload.Message)
+		require.Contains(t, *rsp404.Payload.Message, "not known to Stork")		
 	})
 	// It should respond with an error when the subnet is IPv6.
 	t.Run("v6 subnet", func(t *testing.T) {
@@ -591,7 +620,7 @@ func TestGetSubnetAllocationHistogram(t *testing.T) {
 		rsp500 := rsp.(*dhcp.GetSubnetAllocationHistogramDefault)
 		require.NotNil(t, rsp500.Payload)
 		require.NotNil(t, rsp500.Payload.Message)
-		require.Contains(t, *rsp500.Payload.Message, "IPv6")
+		require.Contains(t, *rsp500.Payload.Message, "not an IPv4 subnet")
 	})
 	// It should obtain a valid histogram when requested for an IPv4 subnet.
 	t.Run("v4 subnet", func(t *testing.T) {

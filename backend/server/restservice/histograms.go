@@ -9,6 +9,8 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime/middleware"
+	"github.com/go-pg/pg/v10"
+	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
 	dbmodel "isc.org/stork/server/database/model"
@@ -102,22 +104,20 @@ func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params d
 
 // Get an IP address allocation histogram for one particular subnet.
 func (r *RestAPI) GetSubnetAllocationHistogram(ctx context.Context, params dhcp.GetSubnetAllocationHistogramParams) middleware.Responder {
-	family, err := dbmodel.GetSubnetAddressFamily(r.DB, params.SubnetID)
-	if err != nil {
-		msg := fmt.Sprintf("Problem fetching address family for subnet with ID %d from DB", params.SubnetID)
-		log.WithError(err).Warn(msg)
-		return dhcp.NewGetSubnetAllocationHistogramDefault(http.StatusInternalServerError).WithPayload(&models.APIError{
-			Message: &msg,
-		})
-	}
-	if family != 4 {
-		msg := fmt.Sprintf("Subnet ID %d is an IPv%d subnet. This API only supports IPv4 subnets.", params.SubnetID, family)
-		return dhcp.NewGetSubnetAllocationHistogramDefault(http.StatusUnprocessableEntity).WithPayload(&models.APIError{
-			Message: &msg,
-		})
-	}
 	histogramData, err := dbmodel.GetLeaseAllocationHistogramForIPv4Subnet(r.DB, params.SubnetID)
-	if err != nil {
+  if err != nil {
+		if errors.Is(err, dbmodel.ErrIPv4Only) {
+		msg := fmt.Sprintf("Subnet ID %d is not an IPv4 subnet. This API only supports IPv4 subnets.", params.SubnetID)
+			return dhcp.NewGetSubnetAllocationHistogramDefault(http.StatusUnprocessableEntity).WithPayload(&models.APIError{
+				Message: &msg,
+			})
+		}
+		if errors.Is(err, pg.ErrNoRows) {
+			msg := fmt.Sprintf("Subnet ID %d is not known to Stork.", params.SubnetID)
+			return dhcp.NewGetSubnetAllocationHistogramNotFound().WithPayload(&models.APIError{
+				Message: &msg,
+			})
+		}
 		msg := fmt.Sprintf("Problem fetching histogram data for subnet with ID %d from DB", params.SubnetID)
 		log.WithError(err).Warn(msg)
 		return dhcp.NewGetSubnetAllocationHistogramDefault(http.StatusInternalServerError).WithPayload(&models.APIError{

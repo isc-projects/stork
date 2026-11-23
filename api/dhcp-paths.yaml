@@ -665,6 +665,10 @@
             which have allocated leases.
           schema:
             $ref: "#/definitions/LeaseHistogram"
+        404:
+          description: The requested subnet is not known to Stork.
+          schema:
+            $ref: "#/definitions/ApiError"
         422:
           description: Unsupported family. This will be returned for any request asking for histogram data for an IPv6 subnet.
           schema:

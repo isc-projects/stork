@@ -16,6 +16,8 @@ import (
 	storkutil "isc.org/stork/util"
 )
 
+var ErrIPv4Only = pkgerrors.New("This API only works with IPv4 subnets, but it was called with a non-IPv4 subnet.")
+
 // Extends basic Lease information with database specific information.
 type Lease struct {
 	ID int64
@@ -309,12 +311,19 @@ type LeaseHistogramBucket struct {
 // bucket, and the percentage of IPs in the bucket with an active lease (range
 // 0-1). The histogram will always have 256 equally-sized buckets. The histogram
 // will always show at least a /24, even if the subnet referred to by subnetID
-// has fewer addresses than a /24. The behavior of this function is undefined if
-// called on an IPv6 subnet.
+// has fewer addresses than a /24. Calling this function on an IPv6 subnet
+// returns an error.
 func GetLeaseAllocationHistogramForIPv4Subnet(db *pg.DB, subnetID int64) ([]LeaseHistogramBucket, error) {
-	dataCTE := getLeaseIPsForSubnet(db, subnetID)
-	bucketSettingsCTE := getBucketSettingsForOneSubnet(db, subnetID)
-	return getLeaseAllocationHistogram(db, dataCTE, bucketSettingsCTE)
+  family, err := GetSubnetAddressFamily(db, subnetID)
+  if err != nil {
+		return nil, err
+  }
+  if family != 4 {
+		return nil, pkgerrors.Wrapf(ErrIPv4Only, "Subnet ID %d is an IPv%d subnet", subnetID, family)
+  }
+  dataCTE := getLeaseIPsForSubnet(db, subnetID)
+  bucketSettingsCTE := getBucketSettingsForOneSubnet(db, subnetID)
+  return getLeaseAllocationHistogram(db, dataCTE, bucketSettingsCTE)
 }
 
 // Get a histogram of lease allocations in all known IPv4 subnets at this moment.
