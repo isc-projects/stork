@@ -89,6 +89,8 @@ func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params d
 	buckets := convertHistogramBucketsToAPI(histogramData)
 	legendMax := int64(1)
 	if len(buckets) > 0 {
+		// The chart layout requires that all the buckets be the same size, so any
+		// bucket is suitable to determine how big the bucket size is.
 		firstBucket := buckets[0]
 		legendMax = findBucketSize(firstBucket.BucketBottom, firstBucket.BucketTop)
 	}
@@ -127,6 +129,8 @@ func (r *RestAPI) GetSubnetAllocationHistogram(ctx context.Context, params dhcp.
 	buckets := convertHistogramBucketsToAPI(histogramData)
 	legendMax := int64(1)
 	if len(buckets) > 0 {
+		// The chart layout requires that all the buckets be the same size, so any
+		// bucket is suitable to determine how big the bucket size is.
 		firstBucket := buckets[0]
 		legendMax = findBucketSize(firstBucket.BucketBottom, firstBucket.BucketTop)
 	}
