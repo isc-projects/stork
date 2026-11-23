@@ -959,7 +959,7 @@ page in the Stork UI, and click the ``Unauthorized`` button located above the li
 on the right side. This list contains all machines pending registration approval.
 Before authorizing a machine, ensure that the agent token displayed on this
 list is the same as the agent token in the agent's logs or the
-``/var/lib/stork-agent/tokens/agent-token.txt`` file. If they match,
+``/var/lib/stork-agent/token.txt`` file. If they match,
 click on the ``Action`` button and select ``Authorize``. The machine
 should now be visible on the list of authorized machines.
 
