@@ -109,7 +109,7 @@
         type: string
       bucketTop:
         type: string
-      frequency:
+      count:
         type: integer
         x-omitempty: false
 

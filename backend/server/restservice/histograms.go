@@ -51,7 +51,7 @@ func convertHistogramBucketsToAPI(fromModel []dbmodel.LeaseHistogramBucket) []*m
 			Bucket:       int64(modelBucket.Bucket),
 			BucketBottom: modelBucket.BucketBottom,
 			BucketTop:    modelBucket.BucketTop,
-			Frequency:    int64(modelBucket.Frequency),
+			Count:    int64(modelBucket.Count),
 		}
 		result = append(result, &apiBucket)
 	}

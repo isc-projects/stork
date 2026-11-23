@@ -24,8 +24,8 @@ import (
 func TestConvertHistogramBucketsToAPI(t *testing.T) {
 	// Arrange
 	input := []dbmodel.LeaseHistogramBucket{
-		{Bucket: 1, BucketBottom: "192.168.1.0", BucketTop: "192.168.1.127", Frequency: 1},
-		{Bucket: 2, BucketBottom: "192.168.1.128", BucketTop: "192.168.1.255", Frequency: 0},
+		{Bucket: 1, BucketBottom: "192.168.1.0", BucketTop: "192.168.1.127", Count: 1},
+		{Bucket: 2, BucketBottom: "192.168.1.128", BucketTop: "192.168.1.255", Count: 0},
 	}
 
 	// Act
@@ -38,7 +38,7 @@ func TestConvertHistogramBucketsToAPI(t *testing.T) {
 		require.EqualValues(t, input[idx].Bucket, resultBucket.Bucket)
 		require.EqualValues(t, input[idx].BucketBottom, resultBucket.BucketBottom)
 		require.EqualValues(t, input[idx].BucketTop, resultBucket.BucketTop)
-		require.EqualValues(t, input[idx].Frequency, resultBucket.Frequency)
+		require.EqualValues(t, input[idx].Count, resultBucket.Count)
 	}
 }
 
@@ -524,9 +524,9 @@ func TestGetAllSubnetsAllocationHistogram(t *testing.T) {
 				require.Equal(t, "192.168.2.1", bucket.BucketTop)
 			}
 			if idx == 4 || idx == 64 || idx == 125 || idx == 141 {
-				require.EqualValues(t, 1, bucket.Frequency, "problem in bucket %d", idx)
+				require.EqualValues(t, 1, bucket.Count, "problem in bucket %d", idx)
 			} else {
-				require.EqualValues(t, 0, bucket.Frequency, "problem in bucket %d", idx)
+				require.EqualValues(t, 0, bucket.Count, "problem in bucket %d", idx)
 			}
 			if idx == 255 {
 				require.Equal(t, "192.168.3.254", bucket.BucketBottom)
@@ -627,9 +627,9 @@ func TestGetSubnetAllocationHistogram(t *testing.T) {
 				require.Equal(t, "192.168.2.0", bucket.BucketTop)
 			}
 			if idx == 8 || idx == 129 || idx == 250 {
-				require.EqualValues(t, 1, bucket.Frequency, "problem in bucket %d", idx)
+				require.EqualValues(t, 1, bucket.Count, "problem in bucket %d", idx)
 			} else {
-				require.EqualValues(t, 0, bucket.Frequency, "problem in bucket %d", idx)
+				require.EqualValues(t, 0, bucket.Count, "problem in bucket %d", idx)
 			}
 			if idx == 255 {
 				require.Equal(t, "192.168.2.255", bucket.BucketBottom)

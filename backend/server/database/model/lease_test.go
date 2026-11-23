@@ -1078,9 +1078,9 @@ func TestGetLeaseAllocationHistogramForIPv4Subnet(t *testing.T) {
 		// Only buckets 9 and 11 should have a frequency of 1 (one lease); all
 		// others should be empty (frequency of 0, zero leases)
 		if idx == 9 || idx == 11 {
-			require.EqualValues(t, 1, bucket.Frequency, "bucket %d (%s to %s) should have frequency 1", idx, bucket.BucketBottom, bucket.BucketTop)
+			require.EqualValues(t, 1, bucket.Count, "bucket %d (%s to %s) should have frequency 1", idx, bucket.BucketBottom, bucket.BucketTop)
 		} else {
-			require.EqualValues(t, 0, bucket.Frequency, "bucket %d (%s to %s) should have frequency 0", idx, bucket.BucketBottom, bucket.BucketTop)
+			require.EqualValues(t, 0, bucket.Count, "bucket %d (%s to %s) should have frequency 0", idx, bucket.BucketBottom, bucket.BucketTop)
 		}
 	}
 }
@@ -1102,9 +1102,9 @@ func TestGetLeaseAllocationHistogramForAllIPv4Subnets(t *testing.T) {
 		// Only buckets 9 and 11 should have a frequency of 1 (one lease); all
 		// others should be empty (frequency of 0, zero leases)
 		if idx == 9 || idx == 11 {
-			require.EqualValues(t, 1, bucket.Frequency, "bucket %d (%s to %s) should have frequency 1", idx, bucket.BucketBottom, bucket.BucketTop)
+			require.EqualValues(t, 1, bucket.Count, "bucket %d (%s to %s) should have frequency 1", idx, bucket.BucketBottom, bucket.BucketTop)
 		} else {
-			require.EqualValues(t, 0, bucket.Frequency, "bucket %d (%s to %s) should have frequency 0", idx, bucket.BucketBottom, bucket.BucketTop)
+			require.EqualValues(t, 0, bucket.Count, "bucket %d (%s to %s) should have frequency 0", idx, bucket.BucketBottom, bucket.BucketTop)
 		}
 	}
 }

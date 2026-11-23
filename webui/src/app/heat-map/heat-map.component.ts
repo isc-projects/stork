@@ -302,7 +302,7 @@ export class HeatMapComponent implements OnInit, OnDestroy {
             const bucketCol = bucketIdx % bucketsPerRow
             const bucketOriginX = horizontalMargin + bucketCol * squareSize + bucketCol * squareGap
             const bucketOriginY = verticalLeadingMargin + bucketRow * squareSize + bucketRow * squareGap
-            const colorMixPercentages = this.sampleGradientAt(this.gradientStops, bucket.frequency / legendMax)
+            const colorMixPercentages = this.sampleGradientAt(this.gradientStops, bucket.count / legendMax)
             const colorStr = colorMixPercentages.map(([stop, percent]) => `${stop} ${percent}%`).join(', ')
             ctx.fillStyle = `color-mix(in oklch, ${colorStr})`
             ctx.fillRect(bucketOriginX, bucketOriginY, squareSize, squareSize)

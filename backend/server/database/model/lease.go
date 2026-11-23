@@ -297,7 +297,7 @@ type LeaseHistogramBucket struct {
 	// - the number of active leases to IPs in the range right now
 	// In the future, it might be:
 	// - the number of lease allocations to IPs the range in the past 24h
-	Frequency int
+	Count int `pg:"count_value"`
 }
 
 // Get a histogram of lease allocations in a particular IPv4 subnet at this
@@ -356,7 +356,7 @@ func getLeaseAllocationHistogram(db *pg.DB, dataCTE *pg.Query, bucketSettingsCTE
 		// and the static bucket count.
 		ColumnExpr("WIDTH_BUCKET(inet4_to_bigint(ip_address), bucket_settings.min_value, bucket_settings.max_value, (SELECT bucket_count FROM bucket_settings)) AS bucket").
 		// Aggregate the results by counting unique IPs per bucket.
-		ColumnExpr("COUNT(ip_address) AS frequency").
+		ColumnExpr("COUNT(ip_address) AS count_value").
 		Group("bucket").
 		Order("bucket")
 
@@ -389,7 +389,7 @@ bucket_settings.max_value - bucket_settings.min_value
 		ColumnExpr("all_buckets.bucket AS bucket").
 		ColumnExpr("bigint_to_inet4(all_buckets.min_value) AS bucket_bottom").
 		ColumnExpr("bigint_to_inet4(all_buckets.max_value) AS bucket_top").
-		ColumnExpr("SUM(COALESCE(histogram.frequency, 0)) AS frequency").
+		ColumnExpr("SUM(COALESCE(histogram.count_value, 0)) AS count_value").
 		// Simpler variation of the table trick above, for when there's just one
 		// table name rather than a full expression.
 		Table("all_buckets").
