@@ -67,12 +67,14 @@ func convertHistogramBucketsToAPI(fromModel []dbmodel.LeaseHistogramBucket) []*m
 func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params dhcp.GetAllSubnetsAllocationHistogramParams) middleware.Responder {
 	if params.Family == 6 {
 		msg := "IPv6 is not supported yet."
+		log.WithField("msg", msg).Info("Rejecting request for all subnet allocation histogram")
 		return dhcp.NewGetAllSubnetsAllocationHistogramUnprocessableEntity().WithPayload(&models.APIError{
 			Message: &msg,
 		})
 	}
 	if params.Family != 4 {
 		msg := fmt.Sprintf("Unknown address family: %d", params.Family)
+		log.WithField("msg", msg).Info("Rejecting request for all subnet allocation histogram")
 		return dhcp.NewGetAllSubnetsAllocationHistogramUnprocessableEntity().WithPayload(&models.APIError{
 			Message: &msg,
 		})
@@ -111,13 +113,21 @@ func (r *RestAPI) GetSubnetAllocationHistogram(ctx context.Context, params dhcp.
 	histogramData, err := dbmodel.GetLeaseAllocationHistogramForIPv4Subnet(r.DB, params.SubnetID)
   if err != nil {
 		if errors.Is(err, dbmodel.ErrIPv4Only) {
-		msg := fmt.Sprintf("Subnet ID %d is not an IPv4 subnet. This API only supports IPv4 subnets.", params.SubnetID)
+			msg := fmt.Sprintf("Subnet ID %d is not an IPv4 subnet. This API only supports IPv4 subnets.", params.SubnetID)
+			log.WithFields(log.Fields{
+				"msg": msg,
+				"subnetID": params.SubnetID,
+			}).Info("Rejecting request for single subnet allocation histogram")
 			return dhcp.NewGetSubnetAllocationHistogramDefault(http.StatusUnprocessableEntity).WithPayload(&models.APIError{
 				Message: &msg,
 			})
 		}
 		if errors.Is(err, pg.ErrNoRows) {
 			msg := fmt.Sprintf("Subnet ID %d is not known to Stork.", params.SubnetID)
+			log.WithFields(log.Fields{
+				"msg": msg,
+				"subnetID": params.SubnetID,
+			}).Info("Rejecting request for single subnet allocation histogram")
 			return dhcp.NewGetSubnetAllocationHistogramNotFound().WithPayload(&models.APIError{
 				Message: &msg,
 			})
