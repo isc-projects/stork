@@ -519,7 +519,7 @@ func TestInspectNotMovedPaths(t *testing.T) {
 		caPath:          filepath.Join(sb.BasePath, "invalid", "ca.pem"),
 		certPath:        filepath.Join(sb.BasePath, "invalid", "cert.pem"),
 		keyPath:         filepath.Join(sb.BasePath, "invalid", "key.pem"),
-		tokenPath:       mustWrite(filepath.Join("invalid", "token.sha256"), "invalid-token"),
+		tokenPath:       mustWrite(filepath.Join("invalid", "token.txt"), "invalid-token"),
 		fingerprintPath: filepath.Join(sb.BasePath, "invalid", "fingerprint.sha256"),
 	}
 
@@ -527,7 +527,7 @@ func TestInspectNotMovedPaths(t *testing.T) {
 		caPath:          filepath.Join(sb.BasePath, "empty", "ca.pem"),
 		certPath:        filepath.Join(sb.BasePath, "empty", "cert.pem"),
 		keyPath:         filepath.Join(sb.BasePath, "empty", "key.pem"),
-		tokenPath:       filepath.Join(sb.BasePath, "empty", "token.sha256"),
+		tokenPath:       filepath.Join(sb.BasePath, "empty", "token.txt"),
 		fingerprintPath: filepath.Join(sb.BasePath, "empty", "fingerprint.sha256"),
 	}
 
@@ -748,7 +748,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          filepath.Join(sb.BasePath, "2.4.0", "certs", "ca.pem"),
 			certPath:        filepath.Join(sb.BasePath, "2.4.0", "certs", "cert.pem"),
 			keyPath:         filepath.Join(sb.BasePath, "2.4.0", "certs", "key.pem"),
-			tokenPath:       filepath.Join(sb.BasePath, "2.4.0", "tokens", "token.sha256"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.4.0", "tokens", "token.txt"),
 			fingerprintPath: filepath.Join(sb.BasePath, "2.4.0", "tokens", "fingerprint.sha256"),
 		}
 
@@ -756,7 +756,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.5.1", "ca.pem")),
 			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.5.1", "cert.pem")),
 			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.5.1", "key.pem")),
-			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.5.1", "token.sha256")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.5.1", "token.txt")),
 			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.5.1", "fingerprint.sha256")),
 		}
 
@@ -786,7 +786,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          mustCopy(sb, validPreviousPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem")),
 			certPath:        mustCopy(sb, validPreviousPaths.certPath, filepath.Join("2.4.0", "certs", "cert.pem")),
 			keyPath:         mustCopy(sb, validPreviousPaths.keyPath, filepath.Join("2.4.0", "certs", "key.pem")),
-			tokenPath:       mustCopy(sb, validPreviousPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.sha256")),
+			tokenPath:       mustCopy(sb, validPreviousPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.txt")),
 			fingerprintPath: mustCopy(sb, validPreviousPaths.fingerprintPath, filepath.Join("2.4.0", "tokens", "fingerprint.sha256")),
 		}
 
@@ -794,7 +794,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.5.1", "ca.pem")),
 			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.5.1", "cert.pem")),
 			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.5.1", "key.pem")),
-			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.5.1", "token.sha256")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.5.1", "token.txt")),
 			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.5.1", "fingerprint.sha256")),
 		}
 
@@ -824,7 +824,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          filepath.Join(sb.BasePath, "2.4.0", "certs", "ca.pem"),
 			certPath:        filepath.Join(sb.BasePath, "2.4.0", "certs", "cert.pem"),
 			keyPath:         filepath.Join(sb.BasePath, "2.4.0", "certs", "key.pem"),
-			tokenPath:       filepath.Join(sb.BasePath, "2.4.0", "tokens", "token.sha256"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.4.0", "tokens", "token.txt"),
 			fingerprintPath: filepath.Join(sb.BasePath, "2.4.0", "tokens", "fingerprint.sha256"),
 		}
 
@@ -832,7 +832,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          filepath.Join(sb.BasePath, "2.5.1", "ca.pem"),
 			certPath:        filepath.Join(sb.BasePath, "2.5.1", "cert.pem"),
 			keyPath:         filepath.Join(sb.BasePath, "2.5.1", "key.pem"),
-			tokenPath:       filepath.Join(sb.BasePath, "2.5.1", "token.sha256"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.5.1", "token.txt"),
 			fingerprintPath: filepath.Join(sb.BasePath, "2.5.1", "fingerprint.sha256"),
 		}
 
@@ -859,7 +859,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          mustCopy(sb, validPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem")),
 			certPath:        mustCopy(sb, validPaths.certPath, filepath.Join("2.4.0", "certs", "cert.pem")),
 			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.4.0", "certs", "key.pem")),
-			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.sha256")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.txt")),
 			fingerprintPath: mustCopy(sb, validPaths.fingerprintPath, filepath.Join("2.4.0", "tokens", "fingerprint.sha256")),
 		}
 
@@ -867,7 +867,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          filepath.Join(sb.BasePath, "2.5.1", "ca.pem"),
 			certPath:        filepath.Join(sb.BasePath, "2.5.1", "cert.pem"),
 			keyPath:         filepath.Join(sb.BasePath, "2.5.1", "key.pem"),
-			tokenPath:       filepath.Join(sb.BasePath, "2.5.1", "token.sha256"),
+			tokenPath:       filepath.Join(sb.BasePath, "2.5.1", "token.txt"),
 			fingerprintPath: filepath.Join(sb.BasePath, "2.5.1", "fingerprint.sha256"),
 		}
 
@@ -904,7 +904,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          mustCopy(sb, validPreviousPaths.caPath, filepath.Join("2.4.0", "certs", "ca.pem")),
 			certPath:        mustCopy(sb, validPreviousPaths.certPath, filepath.Join("2.4.0", "certs", "cert.pem")),
 			keyPath:         mustCopy(sb, validPreviousPaths.keyPath, filepath.Join("2.4.0", "certs", "key.pem")),
-			tokenPath:       mustCopy(sb, validPreviousPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.sha256")),
+			tokenPath:       mustCopy(sb, validPreviousPaths.tokenPath, filepath.Join("2.4.0", "tokens", "token.txt")),
 			fingerprintPath: mustCopy(sb, validPreviousPaths.fingerprintPath, filepath.Join("2.4.0", "tokens", "fingerprint.sha256")),
 		}
 
@@ -913,7 +913,7 @@ func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 			caPath:          filepath.Join(sb.BasePath, "2.5.1", "ca.pem"),
 			certPath:        filepath.Join(sb.BasePath, "2.5.1", "cert.pem"),
 			keyPath:         mustCopy(sb, validPaths.keyPath, filepath.Join("2.5.1", "key.pem")),
-			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.5.1", "token.sha256")),
+			tokenPath:       mustCopy(sb, validPaths.tokenPath, filepath.Join("2.5.1", "token.txt")),
 			fingerprintPath: filepath.Join(sb.BasePath, "2.5.1", "fingerprint.sha256"),
 		}
 
