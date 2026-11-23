@@ -487,8 +487,10 @@ func (s *CertStore) ReadRootCAFingerprint() ([32]byte, error) {
 
 // Performs some checks on the cert store files and produce recommendations
 // as log messages if any issues are found.
-func InspectCertStoreFiles() {
-	inspectNotMovedPaths(
+// Returns true if the agent can continue. Returns false if the cert store is
+// in a state that requires manual action by an administrator.
+func InspectCertStoreFiles() bool {
+	return inspectNotMovedPaths(
 		newCertPaths2_5_1(),
 		newCertPathsLegacy(),
 	)
@@ -497,13 +499,14 @@ func InspectCertStoreFiles() {
 // In Stork 2.5.1, we accidentally changed the paths to the cert files. It
 // detects that the cert files are still saved in the old locations and
 // produces some hints how to move them.
-func inspectNotMovedPaths(actualPaths certPaths, legacyPaths certPaths) {
+// Returns a boolean flag indicating if the execution should be continued.
+func inspectNotMovedPaths(actualPaths certPaths, legacyPaths certPaths) bool {
 	legacyCertStore := newCertStore(legacyPaths)
 
 	if empty, err := legacyCertStore.IsEmpty(); err != nil || empty {
 		// The legacy files are missing or unavailable. No extra actions
 		// are needed.
-		return
+		return true
 	}
 
 	actualCertStore := newCertStore(actualPaths)
@@ -556,6 +559,10 @@ func inspectNotMovedPaths(actualPaths certPaths, legacyPaths certPaths) {
 					" agent." +
 					" See: https://kb.isc.org/stork-cert-paths",
 			)
+			// The administrator probably moved the files but it doesn't rename
+			// files correctly. Instruct the caller to terminate running the
+			// agent and allow user to rename the files.
+			return false
 		} else {
 			// The actual and legacy files exist but they are broken.
 			// The administrator should remove all files and re-register.
@@ -587,6 +594,9 @@ func inspectNotMovedPaths(actualPaths certPaths, legacyPaths certPaths) {
 					" locations." +
 					" See: https://kb.isc.org/stork-cert-paths",
 			)
+			// Instruct the caller to terminate running the agent and allow
+			// user to move the files.
+			return false
 		} else {
 			// Only the legacy files exist but they are invalid.
 			// The administrator should remove the legacy files and re-register.
@@ -600,4 +610,5 @@ func inspectNotMovedPaths(actualPaths certPaths, legacyPaths certPaths) {
 			)
 		}
 	}
+	return true
 }
