@@ -1423,29 +1423,49 @@ func TestGetSubnetFamily(t *testing.T) {
 	require.EqualValues(t, 6, s6.GetFamily())
 }
 
-// Check that [GetSubnetAddressFamily] can get just the address family
-// for a subnet by ID.
+// Check that [GetSubnetAddressFamily] can get just the address family for a
+// subnet by ID.
 func TestGetSubnetAddressFamily(t *testing.T) {
-	// Arrange
-	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
-	defer teardown()
-
-	daemons := addTestSubnetDaemons(t, db)
-	require.Len(t, daemons, 4)
-
-	subnet := &Subnet{
-		Prefix: "192.0.2.0/24",
+	testCases := []struct {
+		Description string
+		Prefix string
+		Expected int
+	}{
+		{
+			Description: "IPv4",
+			Prefix: "192.0.2.0/24",
+			Expected: 4,
+		},
+		{
+			Description: "IPv6",
+			Prefix: "2001:db8:0:67::0/64",
+			Expected: 6,
+		},
 	}
-	err := AddSubnet(db, subnet)
-	require.NoError(t, err)
-	require.NotZero(t, subnet.ID)
+	for _, tc := range testCases {
+		t.Run(tc.Description, func(t *testing.T) {
+			// Arrange
+			db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+			defer teardown()
 
-	// Act
-	family, err := GetSubnetAddressFamily(db, subnet.ID)
+			daemons := addTestSubnetDaemons(t, db)
+			require.Len(t, daemons, 4)
 
-	// Assert
-	require.NoError(t, err)
-	require.Equal(t, 4, family)
+			subnet := &Subnet{
+				Prefix: tc.Prefix,
+			}
+			err := AddSubnet(db, subnet)
+			require.NoError(t, err)
+			require.NotZero(t, subnet.ID)
+
+			// Act
+			family, err := GetSubnetAddressFamily(db, subnet.ID)
+
+			// Assert
+			require.NoError(t, err)
+			require.Equal(t, tc.Expected, family)
+		})
+	}
 }
 
 // Check getting subnets with local subnets.
