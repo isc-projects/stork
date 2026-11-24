@@ -23,6 +23,11 @@ export class HeatMapComponent implements OnInit, OnDestroy {
     canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('heatmapCanvas')
 
     /**
+     * The button to download the chart image.
+     */
+    downloadButton = viewChild.required<ElementRef<HTMLAnchorElement>>('downloadButton')
+
+    /**
      * The histogram bucket data.
      */
     buckets = input<LeaseHistogramBucket[] | null | undefined>()
@@ -44,6 +49,24 @@ export class HeatMapComponent implements OnInit, OnDestroy {
      * displays more than one kind of chart, it will matter.
      */
     chartTitle = signal('Allocation Heat Map')
+
+    /**
+     * The current blob: URL for the chart contents.
+     */
+    private _chartBlobURL: string | null = null
+
+    get chartBlobURL(): string {
+        return this._chartBlobURL
+    }
+
+    set chartBlobURL(newURL: string) {
+        if (this._chartBlobURL === null) {
+            // Allow the browser to clean up the internal resources it allocated
+            // to store the prior blob and its mapping to a URL.
+            URL.revokeObjectURL(this._chartBlobURL)
+        }
+        this._chartBlobURL = newURL
+    }
 
     /**
      * Merge the two inputs into one observable.
@@ -218,6 +241,7 @@ export class HeatMapComponent implements OnInit, OnDestroy {
         // ctx.strokeRect(0, 0, ctx.canvas.width, ctx.canvas.height)
         this.renderLegend(ctx, histogram.legendMin, histogram.legendMax)
         this.renderGrid(ctx, histogram)
+        this.updateChartBlobURL()
     }
 
     /**
@@ -329,12 +353,18 @@ export class HeatMapComponent implements OnInit, OnDestroy {
     }
 
     /**
-     * Copy the Canvas contents to the clipboard as a PNG image.
+     * Create a blob: URL for the chart image and set as the href for the "Save
+     * Image" button.
      */
-    copyChartToClipboard() {
+    updateChartBlobURL() {
         this.canvas().nativeElement.toBlob((blob) => {
-            const item = new ClipboardItem({ 'image/png': blob })
-            navigator.clipboard.write([item])
+            const blobURL = URL.createObjectURL(blob)
+            const downloadButton = this.downloadButton().nativeElement
+            downloadButton.href = blobURL
+            const now = new Date()
+            const dateStr = now.toISOString()
+            const fsSafeDateStr = dateStr.replaceAll(/[:\.]/g, '-')
+            downloadButton.download = `stork-heatmap-${fsSafeDateStr}.png`
         })
     }
 
@@ -360,5 +390,8 @@ export class HeatMapComponent implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this._subscriptions.unsubscribe()
+        // The setter for this property releases the blob URL, so this has an
+        // important side effect.
+        this.chartBlobURL = null
     }
 }
