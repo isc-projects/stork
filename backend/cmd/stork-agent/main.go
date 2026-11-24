@@ -52,7 +52,11 @@ func (e *ctrlcError) Error() string {
 func mustSetupCertStore() *agent.CertStore {
 	certStore := agent.NewCertStoreDefault()
 	if !agent.InspectCertStoreFiles() {
-		log.Fatal("The certificate files are in an invalid state; manual action is required.")
+		log.Fatal("The Stork agent cannot start until the certificate files are" +
+			" moved to the new locations, as described in the warning above." +
+			" Alternatively, run 'stork-agent register' to obtain new certificates;" +
+			" the machine will need to be authorized again." +
+			" See: https://kb.isc.org/stork-cert-paths")
 	}
 	return certStore
 }
