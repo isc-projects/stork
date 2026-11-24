@@ -36,8 +36,9 @@ We're also on [GitHub](https://github.com/isc-projects/stork).
 If you have a patch to send, by far the best way is to submit a
 [merge request (MR) on GitLab](https://gitlab.isc.org/isc-projects/stork/-/merge_requests).
 Stork developers use this system daily and you may expect a reasonably quick response.
-The second alternative is to submit a [pull request (PR) on GitHub](https://github.com/isc-projects/stork/pulls).
-This will also work, but this system is not monitored, so expect a delayed response.
+We no longer accept pull requests on [GitHub](https://github.com/isc-projects/stork); it is a mirror
+that is not regularly monitored. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the other ways to
+submit a patch if you can't use a GitLab MR.
 
 Please ensure you read the [Code of Conduct](code_of_conduct.md) before contributing.
 

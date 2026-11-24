@@ -29,12 +29,12 @@ For a much more detailed description with details, see the text below.
 
 Before you start working on a patch or a new feature, it is a good idea to discuss it first with
 the Stork developers. Opening an issue and explaining what you want to change and why is a great
-discussion starter. Devs looks at the new tickets daily. This is a great environment for having
+discussion starter. Devs look at the new tickets daily. This is a great environment for having
 discussions, with threads, easy to use pointers to code, issues, MRs, etc. It's also natural
 environment for the devs' interactions. The [stork-dev](https://lists.isc.org/mailman/listinfo/stork-dev) mailing list
 is a second best place to ask your questions, if you can't use GitLab.
 
-The patch should be reasonably small, focused and well described well. A brief description that explains
+The patch should be reasonably small, focused and well described. A brief description that explains
 the goal well is better than a wall of text. Large, generic patches that just improve things are unlikely
 to get any traction.
 
@@ -132,7 +132,9 @@ We no longer accept PRs on github.
 ## If You Can't Do an MR on GitLab
 
 Well, you are out of luck. There are other ways, but they're really awkward and the chances of
-your patch being ignored are really high. Anyway, here they are:
+your patch being ignored are really high. Anyway, here they are. Note that we no longer accept
+patches sent as a tarball, for the same reasons we no longer accept GitHub PRs: it's too hard for
+Stork developers to track against the right base version and have a proper review discussion.
 
 - [Create an issue in the Stork GitLab](https://gitlab.isc.org/isc-projects/stork/issues/new) and
   attach your patch to it. However, if you don't
@@ -150,7 +152,7 @@ your patch being ignored are really high. Anyway, here they are:
   announce the issue number.
 
 - Send a patch to the stork-dev list. This is the third-best method, if you can't or don't want
-  to use GitLab or GitHub. If you send a patch to the mailing list at an inconvenient time, e.g. shortly
+  to use GitLab. If you send a patch to the mailing list at an inconvenient time, e.g. shortly
   before a release, the Stork developers may miss it, or they may see it but not have time to
   look at it. Nevertheless, it is still doable and we have successfully accepted patches that way in other
   projects. It just takes more time from everyone involved, so it's a slower process in general.
@@ -165,7 +167,7 @@ that should be remembered:
 - Lengthy descriptions are harmful. AI can easily generate wall of text with intricate details, but getting through
   it takes valuable developer's time. Detailed descriptions are OK as long as they they're really needed and
   start with a brief overview of what the problem is and what the patch is trying to achieve. If you can't explain
-  the problem in a paragraph of two, perhaps you need to rethink why are you contributing in the first place?
+  the problem in a paragraph or two, perhaps you need to rethink why are you contributing in the first place?
 - The use of AI or LLM models must be disclosed clearly. In particular, it is useful to get the information which model
   or models were used.
 - LLMs tend to generate a lot of code. It's cheap to generate a lot of code, the real cost is in maintaining
