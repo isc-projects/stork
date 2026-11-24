@@ -6,7 +6,6 @@ import (
 	"net"
 	"testing"
 
-	log "github.com/sirupsen/logrus"
 	require "github.com/stretchr/testify/require"
 
 	keaconfig "isc.org/stork/daemoncfg/kea"
@@ -55,7 +54,6 @@ func TestFindBucketSizeIPv4HappyPath(t *testing.T) {
 			bucketBottom := bucketBottomIP.String()
 			bucketTop := bucketTopIP.String()
 			// Verify preconditions: these can't be empty.
-			log.WithField("bucketBottom", bucketBottom).WithField("bucketTop", bucketTop).Warn("test IPs")
 			require.NotEmpty(t, bucketBottom)
 			require.NotEmpty(t, bucketTop)
 			require.Greater(t, bucketSize, uint32(0))
@@ -122,7 +120,7 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 		"Dhcp4": {
 			"subnet4": [
 				{ "id": 123, "subnet": "192.168.2.0/24" },
-        { "id": 124, "subnet": "192.168.3.0/24" }
+				{ "id": 124, "subnet": "192.168.3.0/24" }
 			]
 		}
 	}`
@@ -142,7 +140,7 @@ func helperSetUpLeasesForHistogram(t *testing.T, db *dbops.PgDB) testData {
 		"Dhcp6": {
 			"subnet6": [
 				{ "id": 121, "subnet": "2001:db8:0:1/64" },
-        { "id": 122, "subnet": "2001:db8:0:2/64" }
+				{ "id": 122, "subnet": "2001:db8:0:2/64" }
 			]
 		}
 	}`
