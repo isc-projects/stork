@@ -357,13 +357,20 @@ func getLeaseAllocationHistogram(db *pg.DB, dataCTE *pg.Query, bucketSettingsCTE
 	// is "to help you write SQL, not to hide or replace it with custom dialect."
 	// As you can see below, they have not met this goal, particularly when you do
 	// anything that strays from the beaten path.
+	//
+	// Also I tried to use CREATE FUNCTION to make some of this easier to
+	// understand, but defining leakproof functions requires superuser privileges
+	// in PostgreSQL, and many administrators do not deploy Stork with those
+	// privileges enabled for the Stork user (sensibly). Without leakproof, the
+	// query planner can't correctly evaluate the performance implications of the
+	// functions, so it's not a good idea to use them.
 	histogramCTE := db.Model().
 		// This is how you get GoPG to let you specify a "FROM" clause for "tables"
 		// that are defined as Common Table Expressions.
 		TableExpr("formatted_data, bucket_settings").
 		// Do the histogram bucket size computation based on the IP, the chart area,
 		// and the static bucket count.
-		ColumnExpr("WIDTH_BUCKET(inet4_to_bigint(ip_address), bucket_settings.min_value, bucket_settings.max_value, (SELECT bucket_count FROM bucket_settings)) AS bucket").
+		ColumnExpr("WIDTH_BUCKET(ip_address - '0.0.0.0'::inet, bucket_settings.min_value, bucket_settings.max_value, (SELECT bucket_count FROM bucket_settings)) AS bucket").
 		// Aggregate the results by counting unique IPs per bucket.
 		ColumnExpr("COUNT(ip_address) AS count_value").
 		Group("bucket").
@@ -396,8 +403,15 @@ bucket_settings.max_value - bucket_settings.min_value
 		With("all_buckets", allBucketsCTE).
 		// Final query which assembles all the pieces from above into a useful result.
 		ColumnExpr("all_buckets.bucket AS bucket").
-		ColumnExpr("bigint_to_inet4(all_buckets.min_value) AS bucket_bottom").
-		ColumnExpr("bigint_to_inet4(all_buckets.max_value) AS bucket_top").
+		// Convert the bucket IPs from BIGINT back to INET by adding them to
+		// 0.0.0.0, undoing the conversion made in the dataCTE. Imagine that there
+		// is a function BIGINT_TO_INET4(mangled_ip) which expands to
+		//
+		//    mangled_ip + '0.0.0.0'::inet
+		//
+		// in use here.
+		ColumnExpr("(all_buckets.min_value + '0.0.0.0'::inet) AS bucket_bottom").
+		ColumnExpr("(all_buckets.max_value + '0.0.0.0'::inet) AS bucket_top").
 		ColumnExpr("SUM(COALESCE(histogram.count_value, 0)) AS count_value").
 		// Simpler variation of the table trick above, for when there's just one
 		// table name rather than a full expression.
@@ -442,9 +456,23 @@ func getBucketSettingsForOneSubnet(db *pg.DB, subnetID int64) *pg.Query {
 		Where("id = ?", subnetID).
 		// Always show 256 buckets.
 		ColumnExpr("256 AS bucket_count").
-		// Ensure that the smallest possible chart area is a /24 (with 256 addresses in it).
-		ColumnExpr("inet4_to_bigint(NETWORK(clamp_cidr(?, 24))) AS min_value", pg.Ident("prefix")).
-		ColumnExpr("inet4_to_bigint(BROADCAST(clamp_cidr(?, 24))) AS max_value", pg.Ident("prefix")).
+		// Ensure that the smallest possible chart area is a /24 (with 256 addresses
+		// in it) by capping the length of the subnet mask at 24 bits. Also convert
+		// the IP address into a BIGINT by subtracting 0.0.0.0 from it, because the
+		// histogram bucket function in PostgreSQL only works with numeric types and
+		// INET is not a numeric type.
+		//
+		// Imagine that there is a function CLAMP_CIDR(subnet, n) which expands to
+		//
+		//   SET_MASKLEN(subnet, LEAST(n, MASKLEN(subnet)))
+		//
+		// and another function INET4_TO_BIGINT(ip_address) which expands to
+		//
+		//   ip_address - '0.0.0.0'::inet
+		//
+		// in use here.
+		ColumnExpr("(NETWORK(SET_MASKLEN(?0, LEAST(24, MASKLEN(?0)))) - '0.0.0.0'::inet) AS min_value", pg.Ident("prefix")).
+		ColumnExpr("(BROADCAST(SET_MASKLEN(?0, LEAST(24, MASKLEN(?0)))) - '0.0.0.0'::inet) AS max_value", pg.Ident("prefix")).
 		// Compute the size of each bucket (the number of IP addresses in it), which
 		// is easy to do for this case because it's always a power of two, and the
 		// exponent is derived from the netmask length!
@@ -464,10 +492,17 @@ func getBucketSettingsForAllIPv4Subnets(db *pg.DB) *pg.Query {
 		ColumnExpr("256 AS bucket_count").
 		// Ensure that the smallest possible chart area is a /24 (with 256 addresses
 		// in it) *and* that the chart area covers the smallest subnet (down to /24)
-		// that contains every other IPv4 sunbet known to Stork.
-		ColumnExpr("inet4_to_bigint(NETWORK(clamp_cidr(INET_MERGE(MIN(?0), MAX(?0)), 24))) AS min_value", pg.Ident("prefix")).
-		ColumnExpr("inet4_to_bigint(BROADCAST(clamp_cidr(INET_MERGE(MIN(?0), MAX(?0)), 24))) AS max_value", pg.Ident("prefix")).
+		// that contains every other IPv4 sunbet known to Stork. This uses the same
+		// trick as above by capping the subnet mask length at 24 bits and
+		// subtracting 0.0.0.0. Referring to the same function definitions from
+		// above, this could be rewritten as:
+		//
+		//   INET4_TO_BIGINT(NETWORK(CLAMP_CIDR(INET_MERGE(MIN(?0), MAX(?0)), 24)))
+		//
+		ColumnExpr("(NETWORK(SET_MASKLEN(INET_MERGE(MIN(?0), MAX(?0)), LEAST(24, MASKLEN(INET_MERGE(MIN(?0), MAX(?0)))))) - '0.0.0.0'::inet) AS min_value", pg.Ident("prefix")).
+		ColumnExpr("(BROADCAST(SET_MASKLEN(INET_MERGE(MIN(?0), MAX(?0)), LEAST(24, MASKLEN(INET_MERGE(MIN(?0), MAX(?0)))))) - '0.0.0.0'::inet) AS max_value", pg.Ident("prefix")).
 		// Same bucket size computation as above, but now with the
-		// smallest-covering-subnet expression used in the previous two lines.
+		// smallest-covering-subnet expression used in the previous two column
+		// expressions.
 		ColumnExpr("POWER(2, 24 - LEAST(MASKLEN(inet_merge(MIN(?0), MAX(?0))), 24)) AS bucket_size", pg.Ident("prefix"))
 }
