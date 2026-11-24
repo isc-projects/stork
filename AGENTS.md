@@ -10,24 +10,26 @@ anything not covered here, rather than guessing:
 
 ## Project at a glance
 
-Stork is an ISC monitoring platform for Kea DHCP and BIND 9. The backend (server + agent) is
+Stork is an ISC monitoring platform for Kea DHCP, BIND 9, and PowerDNS. The backend (server + agent) is
 Go, the UI is Angular/TypeScript, storage is PostgreSQL, and the whole build is orchestrated by
 `rake` (`Rakefile` + `rakelib/`). See `README.md` for the full picture.
 
+The project contains some auto-generated files. They include a "DO NOT EDIT" comment on their first line. Never modify them.  
+
 ## Issue and MR shorthand
 
-In commit messages, comments, and chat, Stork developers refer to GitLab issues and merge
+In commit messages and comments, Stork developers refer to GitLab issues and merge
 requests with these short forms:
 
-- `S#1234`, `stork#1234`, or just `#1234` — Stork issue (work item) 1234:
+- `#1234` — Stork issue (work item) 1234:
   `https://gitlab.isc.org/isc-projects/stork/-/work_items/1234`
-- `MR!1234` or `!1234` — Stork merge request 1234:
+- `!1234` — Stork merge request 1234:
   `https://gitlab.isc.org/isc-projects/stork/-/merge_requests/1234`
 
 Both are on the `isc-projects/stork` project at `gitlab.isc.org`. Use the `glab` CLI or the
 GitLab API against that project to fetch details.
 
-If you push commits, your commit message must start with [#<item-id>].
+If you push commits, your commit message must start with [#<item-id>], have up to 50 characters, and cannot end with a dot.
 
 ## Build & test quick reference
 
@@ -52,15 +54,15 @@ suggestion.
 Stork gets a growing number of bug reports generated or drafted by LLMs, and a disproportionate
 number turn out to be duplicates of existing issues. Before opening a new one:
 
-1. Search both open and closed issues at
+1. Please follow `SECURITY.md` for reporting security issues.
+2. Search both open and closed issues at
    `https://gitlab.isc.org/isc-projects/stork/-/issues/?sort=created_date&state=all&search=<keywords>`
    using the error message, affected component, or symptom as keywords.
-2. Check [`ChangeLog.md`](ChangeLog.md) — the bug may already be fixed in a newer release than the
+3. Check [`ChangeLog.md`](ChangeLog.md) — the bug may already be fixed in a newer release than the
    one being used.
-3. If you are an agent filing a report on a user's behalf, actually run the search yourself first
+4. If you are an agent filing a report on a user's behalf, actually run the search yourself first
    and list in the report which existing issue numbers you checked and ruled out, not just that you
    "checked for duplicates."
-4. Please follow `SECURITY.md` for reporting security issues.
 
 Use the existing GitLab issue template fields; don't skip the "Environment" section.
 
@@ -80,6 +82,19 @@ restating for AI-assisted contributions in particular:
 - You, the human submitter, should be able to explain and have tested every part of what you
   submit. An agent can draft a patch, but it shouldn't be the one deciding the patch is ready and
   submitting it unsupervised.
+
+## Changelog
+
+Add an entry for **bug fixes** and **user-visible changes**. Create a new Markdown file in `changelog_unreleased/` named after the current branch (e.g. `1234-fix-login.md`). Validate it with `rake lint:changelog`.
+
+Format:
+  - **Line 1**: `[<category>] ! <author>`
+    - Category: `bug`, `func`, `ui`, `doc`, `sec`, `build`, or `perf`.
+    - `!` marks a breaking change; omit it otherwise.
+    - Author: local part of `git config user.email` (before `@`).
+  - **Line 2**: blank.
+  - **Lines 3+**: short, comprehensive description, indented 4 spaces, **wrapped at 72 characters**.
+  - **Last line**: `    (Gitlab #<ticket>)`, ticket number from the branch name.
 
 ## Growing internal skills
 
