@@ -1,4 +1,14 @@
-import { Component, viewChild, ElementRef, OnInit, OnDestroy, input, signal, inject } from '@angular/core'
+import {
+    Component,
+    viewChild,
+    ElementRef,
+    OnInit,
+    OnDestroy,
+    input,
+    signal,
+    inject,
+    WritableSignal,
+} from '@angular/core'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
 import { merge, map, switchMap, tap, of, share, filter, catchError, Observable, Subscription } from 'rxjs'
 import { MessageService } from '@openng/optimus-ui/api'
@@ -8,6 +18,34 @@ import { LeaseHistogramBucket } from '../backend/model/leaseHistogramBucket'
 import { humanCount, getErrorMessage } from '../utils'
 import { DHCPService } from '../backend'
 
+/**
+ * Type for representing the post-processed input data for a subnet.
+ */
+interface SubnetInput {
+    subnetID: NonNullable<number>
+}
+
+/**
+ * Type for representing the post-processed input data for an address family.
+ */
+interface AddrFamilyInput {
+    addressFamily: NonNullable<number>
+}
+
+/**
+ * Render a heat map with 256 buckets, representing something about IP addresses
+ * in subnets. Currently, this only supports an allocation heat map, showing
+ * which IP addresses in which subnets are allocated at the current moment.
+ *
+ * Users of this component should provide either:
+ * - a subnetID to obtain a heat map for a specific subnet
+ * - an addressFamily to obtain a heat map for all subnets of that family
+ *
+ * Providing both is a usage error; the component will display whichever one was
+ * set most recently.
+ *
+ * This component does not support IPv6 yet.
+ */
 @Component({
     selector: 'app-heat-map',
     imports: [ButtonModule],
@@ -55,12 +93,12 @@ export class HeatMapComponent implements OnInit, OnDestroy {
      */
     private _chartBlobURL: string | null = null
 
-    get chartBlobURL(): string {
+    get chartBlobURL(): string | null {
         return this._chartBlobURL
     }
 
-    set chartBlobURL(newURL: string) {
-        if (this._chartBlobURL === null) {
+    set chartBlobURL(newURL: string | null) {
+        if (this._chartBlobURL != null) {
             // Allow the browser to clean up the internal resources it allocated
             // to store the prior blob and its mapping to a URL.
             URL.revokeObjectURL(this._chartBlobURL)
@@ -75,13 +113,13 @@ export class HeatMapComponent implements OnInit, OnDestroy {
         this.subnetID$.pipe(
             // Remove `undefined` or `null` values from the stream.
             filter((value) => !!value),
-            map((id) => {
+            map(function (id: number): SubnetInput {
                 return { subnetID: id }
             })
         ),
         this.addressFamily$.pipe(
             filter((value) => !!value),
-            map((family) => {
+            map(function (family: number): AddrFamilyInput {
                 return { addressFamily: family }
             })
         )
@@ -113,6 +151,11 @@ export class HeatMapComponent implements OnInit, OnDestroy {
     chartDescription = toSignal(this.chartDescription$, { initialValue: null })
 
     /**
+     * A warning about something having gone wrong with the chart.
+     */
+    warning: WritableSignal<string | null> = signal(null)
+
+    /**
      * Hold all the subscriptions so that they can be unsubscribed onDestroy.
      */
     private _subscriptions: Subscription = new Subscription()
@@ -128,7 +171,7 @@ export class HeatMapComponent implements OnInit, OnDestroy {
      *
      * If the input data is not valid, provide error text for the component instead.
      */
-    private toAPIRequest(value: { subnetID: number } | { addressFamily: number }): Observable<any> {
+    private toAPIRequest(value: SubnetInput | AddrFamilyInput): Observable<any> {
         if ('subnetID' in value && value.subnetID) {
             return this.dhcpApi.getSubnetAllocationHistogram(value.subnetID)
         } else if ('addressFamily' in value && value.addressFamily) {
@@ -224,6 +267,10 @@ export class HeatMapComponent implements OnInit, OnDestroy {
      */
     private render(histogram: LeaseHistogram | string | null | undefined) {
         const ctx = this.canvas().nativeElement.getContext('2d')
+        if (!ctx) {
+            this.warning.set('This browser does not support 2D canvas rendering, so no chart can be displayed here.')
+            return
+        }
         ctx.reset()
         if (!histogram) {
             this.renderLegend(ctx, null, null)
@@ -310,7 +357,7 @@ export class HeatMapComponent implements OnInit, OnDestroy {
     /**
      * Render the grid of buckets.
      */
-    private renderGrid(ctx: CanvasRenderingContext2D, histogram: LeaseHistogram) {
+    private renderGrid(ctx: CanvasRenderingContext2D, histogram: NonNullable<LeaseHistogram>) {
         // Layout constants for easy fiddling.
         const verticalLeadingMargin = 50
         const squareSize = 32
@@ -319,14 +366,18 @@ export class HeatMapComponent implements OnInit, OnDestroy {
         // Computed values based on the above constants.
         const gridSize = squareSize * bucketsPerRow + squareGap * (bucketsPerRow - 1)
         const horizontalMargin = (ctx.canvas.width - gridSize) / 2
-        const legendMax = histogram.legendMax < 1 ? 1 : histogram.legendMax
-        for (const bucket of histogram.buckets) {
-            const bucketIdx = bucket.bucket - 1
+
+        const legendMax = !histogram.legendMax || histogram.legendMax < 1 ? 1 : histogram.legendMax
+        for (const [bucketIdx, bucket] of (histogram.buckets || []).entries()) {
+            // If the count is null, assume that means 0. The server should
+            // never send a null count, but just in case, this is a sensible
+            // fallback.
+            const bucketCount = bucket.count ? bucket.count : 0
             const bucketRow = Math.floor(bucketIdx / bucketsPerRow)
             const bucketCol = bucketIdx % bucketsPerRow
             const bucketOriginX = horizontalMargin + bucketCol * squareSize + bucketCol * squareGap
             const bucketOriginY = verticalLeadingMargin + bucketRow * squareSize + bucketRow * squareGap
-            const colorMixPercentages = this.sampleGradientAt(this.gradientStops, bucket.count / legendMax)
+            const colorMixPercentages = this.sampleGradientAt(this.gradientStops, bucketCount / legendMax)
             const colorStr = colorMixPercentages.map(([stop, percent]) => `${stop} ${percent}%`).join(', ')
             ctx.fillStyle = `color-mix(in oklch, ${colorStr})`
             ctx.fillRect(bucketOriginX, bucketOriginY, squareSize, squareSize)
@@ -358,6 +409,15 @@ export class HeatMapComponent implements OnInit, OnDestroy {
      */
     updateChartBlobURL() {
         this.canvas().nativeElement.toBlob((blob) => {
+            if (!blob) {
+                this.messageService.add({
+                    severity: 'error',
+                    summary: 'Cannot prepare image for saving',
+                    detail: 'The browser did not answer the request for a PNG version of the heat map.',
+                    life: 10_000,
+                })
+                return
+            }
             const blobURL = URL.createObjectURL(blob)
             const downloadButton = this.downloadButton().nativeElement
             downloadButton.href = blobURL

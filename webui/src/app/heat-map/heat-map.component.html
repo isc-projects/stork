@@ -1,7 +1,10 @@
 <div class="flex flex-column align-items-center chart__container">
     <div class="text-center">{{ chartTitle() }}</div>
     <a #downloadButton pButton class="p-button-text" size="small" download>Save Image <i class="pi pi-download"></i></a>
-    <figure>
+    <figure class="relative">
+        @if (warning()) {
+            <p class="absolute text-red-500">{{ warning() }}</p>
+        }
         <canvas #heatmapCanvas width="600" height="600" class="self-center"> todo: accessible text </canvas>
         <figcaption>{{ chartDescription() }}</figcaption>
     </figure>
