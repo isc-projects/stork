@@ -1,6 +1,6 @@
 If you believe your bug report is a security issue (e.g. a packet that can kill the server), DO NOT
 REPORT IT HERE. Please use https://www.isc.org/community/report-bug/ instead or send mail to
-security-office(at)isc(dot)org.
+security-officer(at)isc(dot)org.
 
 Before filing, please search [open and closed issues](https://gitlab.isc.org/isc-projects/stork/-/issues/?sort=created_date&state=all)
 for an existing report of the same problem — including if you're an AI assistant filing this on
