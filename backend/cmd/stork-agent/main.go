@@ -41,26 +41,6 @@ func (e *ctrlcError) Error() string {
 	return "received Ctrl-C signal"
 }
 
-// Creates and prepares a cert store for the agent purposes.
-//
-// This function constructs a cert store that reads the files from the fixed
-// paths. These paths were accidentally changed in Stork 2.5.1. This function
-// inspects the files created under old and new paths and produces some
-// recommendations in case of the old files still exist on the disk.
-//
-// Fails if the manual actions must be done by the administrator.
-func mustSetupCertStore() *agent.CertStore {
-	certStore := agent.NewCertStoreDefault()
-	if !agent.InspectCertStoreFiles() {
-		log.Fatal("The Stork agent cannot start until the certificate files are" +
-			" moved to the new locations, as described in the warning above." +
-			" Alternatively, run 'stork-agent register' to obtain new certificates;" +
-			" the machine will need to be authorized again." +
-			" See: https://kb.isc.org/stork-cert-paths")
-	}
-	return certStore
-}
-
 // Helper function that starts agent, daemons monitor and prometheus exporters
 // if they are enabled.
 func runAgent(ctx context.Context, settings *generalSettings, reload bool) error {
@@ -107,7 +87,14 @@ func runAgent(ctx context.Context, settings *generalSettings, reload bool) error
 		SkipTLSVerification: settings.SkipTLSCertVerification,
 	})
 
-	certStore := mustSetupCertStore()
+	certStore := agent.NewCertStoreDefault()
+	if !agent.InspectCertStoreFiles() {
+		log.Fatal("The Stork agent cannot start until the certificate files are" +
+			" moved to the new locations, as described in the warning above." +
+			" Alternatively, run 'stork-agent register' to obtain new certificates;" +
+			" the machine will need to be authorized again." +
+			" See: https://kb.isc.org/stork-cert-paths")
+	}
 
 	// Try registering the agent in the server using the agent token.
 	if settings.ServerURL != "" {
@@ -344,13 +331,16 @@ func runRegister(ctx context.Context, settings *registerSettings) {
 	httpClient := agent.NewHTTPClient(agent.HTTPClientConfig{
 		SkipTLSVerification: settings.SkipTLSCertVerification,
 	})
-	certStore := mustSetupCertStore()
+	certStore := agent.NewCertStoreDefault()
 
 	if err := agent.Register(ctx, settings.ServerURL, settings.ServerToken, host, port, true, false, httpClient, certStore); err != nil {
 		log.WithError(err).Fatalf("Registration failed")
 	} else {
 		log.Println("Registration completed successfully")
 	}
+
+	// Inspect the cert store after the registration.
+	_ = agent.InspectCertStoreFiles()
 }
 
 // General Stork Agent settings. They are used when no command is specified.
