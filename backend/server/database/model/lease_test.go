@@ -1109,6 +1109,16 @@ func TestGetLeaseAllocationHistogramForAllIPv4Subnets(t *testing.T) {
 	}
 }
 
+// Validate that [ErrIPv4Only] works properly as an error.
+func TestNewErrIPv4OnlyWorks(t *testing.T) {
+	// Act
+	err := NewErrIPv4Only(67, 8)
+
+	// Assert
+	require.ErrorContains(t, err, "IPv8")
+	require.ErrorContains(t, err, "Subnet ID 67")
+}
+
 // TODO: tests for:
 // - subnet smaller than /24 is expanded to /24 for histogram
 // - histogram bucket IPs cover the whole subnet with no gaps or overlaps

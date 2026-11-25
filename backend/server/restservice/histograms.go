@@ -26,14 +26,14 @@ import (
 // is not a valid IP address, the number of IPs is also 1 (as a reasonable
 // fallback). This implementation uses binary math that only works for IPv4.
 func findBucketSizeIPv4(bottomStr, topStr string) int64 {
-	bottomIP := net.ParseIP(bottomStr)
-	topIP := net.ParseIP(topStr)
+	bottomIP := net.ParseIP(bottomStr).To4()
+	topIP := net.ParseIP(topStr).To4()
 	if bottomIP == nil || topIP == nil {
 		return 1
 	}
 
-	bottomBinary := binary.BigEndian.Uint32(bottomIP.To4())
-	topBinary := binary.BigEndian.Uint32(topIP.To4())
+	bottomBinary := binary.BigEndian.Uint32(bottomIP)
+	topBinary := binary.BigEndian.Uint32(topIP)
 
 	mask := bottomBinary ^ topBinary
 	leadingZeroes := bits.LeadingZeros32(mask)
@@ -55,7 +55,7 @@ func convertHistogramBucketsToAPI(fromModel []dbmodel.LeaseHistogramBucket) []*m
 			Bucket:       int64(modelBucket.Bucket),
 			BucketBottom: modelBucket.BucketBottom,
 			BucketTop:    modelBucket.BucketTop,
-			Count:        int64(modelBucket.Count),
+			Count:        modelBucket.Count,
 		}
 		result = append(result, &apiBucket)
 	}
@@ -112,8 +112,9 @@ func (r *RestAPI) GetAllSubnetsAllocationHistogram(ctx context.Context, params d
 func (r *RestAPI) GetSubnetAllocationHistogram(ctx context.Context, params dhcp.GetSubnetAllocationHistogramParams) middleware.Responder {
 	histogramData, err := dbmodel.GetLeaseAllocationHistogramForIPv4Subnet(r.DB, params.SubnetID)
 	if err != nil {
-		if errors.Is(err, dbmodel.ErrIPv4Only) {
-			msg := fmt.Sprintf("Subnet ID %d is not an IPv4 subnet. This API only supports IPv4 subnets.", params.SubnetID)
+		v4OnlyError := &dbmodel.ErrIPv4Only{}
+		if errors.As(err, &v4OnlyError) {
+			msg := fmt.Sprintf("Subnet ID %d is an IPv%d subnet, not an IPv4 subnet. This API only supports IPv4 subnets.", v4OnlyError.SubnetID, v4OnlyError.Family)
 			log.WithFields(log.Fields{
 				"msg":      msg,
 				"subnetID": params.SubnetID,

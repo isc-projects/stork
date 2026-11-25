@@ -86,7 +86,7 @@ export class HeatMapComponent implements OnInit, OnDestroy {
      * The title of the chart. Hard-coded for now, but when this component
      * displays more than one kind of chart, it will matter.
      */
-    chartTitle = signal('Allocation Heat Map')
+    chartTitle: WritableSignal<string | null> = signal(null)
 
     /**
      * The current blob: URL for the chart contents.
@@ -400,7 +400,7 @@ export class HeatMapComponent implements OnInit, OnDestroy {
         if (histogram.legendMax === 1) {
             plural = ''
         }
-        return `Each bucket covers ${histogram.legendMax} IP${plural} and the chart spans from ${bottom} (upper left) to ${top} (lower right).`
+        return `Each bucket covers ${histogram.legendMax} IP${plural} and the chart shows leased IPs from ${bottom} (upper left) to ${top} (lower right).`
     }
 
     /**
@@ -421,6 +421,7 @@ export class HeatMapComponent implements OnInit, OnDestroy {
             const blobURL = URL.createObjectURL(blob)
             const downloadButton = this.downloadButton().nativeElement
             downloadButton.href = blobURL
+            this.chartBlobURL = blobURL
             const now = new Date()
             const dateStr = now.toISOString()
             const fsSafeDateStr = dateStr.replaceAll(/[:\.]/g, '-')

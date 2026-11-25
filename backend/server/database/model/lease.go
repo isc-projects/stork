@@ -3,6 +3,7 @@ package dbmodel
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"strings"
 
@@ -16,7 +17,18 @@ import (
 	storkutil "isc.org/stork/util"
 )
 
-var ErrIPv4Only = pkgerrors.New("This API only works with IPv4 subnets, but it was called with a non-IPv4 subnet.")
+type ErrIPv4Only struct {
+	SubnetID int64
+	Family   int
+}
+
+func NewErrIPv4Only(subnetID int64, family int) *ErrIPv4Only {
+	return &ErrIPv4Only{SubnetID: subnetID, Family: family}
+}
+
+func (e *ErrIPv4Only) Error() string {
+	return fmt.Sprintf("Subnet ID %d is an IPv%d subnet, not IPv4", e.SubnetID, e.Family)
+}
 
 // Extends basic Lease information with database specific information.
 type Lease struct {
@@ -299,7 +311,7 @@ type LeaseHistogramBucket struct {
 	// - the number of active leases to IPs in the range right now
 	// In the future, it might be:
 	// - the number of lease allocations to IPs the range in the past 24h
-	Count int `pg:"count_value"`
+	Count int64 `pg:"count_value"`
 }
 
 // Get a histogram of lease allocations in a particular IPv4 subnet at this
@@ -319,7 +331,7 @@ func GetLeaseAllocationHistogramForIPv4Subnet(db *pg.DB, subnetID int64) ([]Leas
 		return nil, err
 	}
 	if family != 4 {
-		return nil, pkgerrors.Wrapf(ErrIPv4Only, "Subnet ID %d is an IPv%d subnet", subnetID, family)
+		return nil, pkgerrors.Wrapf(NewErrIPv4Only(subnetID, family), "This function only supports IPv4 addresses")
 	}
 	dataCTE := getLeaseIPsForSubnet(db, subnetID)
 	bucketSettingsCTE := getBucketSettingsForOneSubnet(db, subnetID)
@@ -356,7 +368,10 @@ func getLeaseAllocationHistogram(db *pg.DB, dataCTE *pg.Query, bucketSettingsCTE
 	// I am sorry that this is incomprehensible. GoPG claims that its design goal
 	// is "to help you write SQL, not to hide or replace it with custom dialect."
 	// As you can see below, they have not met this goal, particularly when you do
-	// anything that strays from the beaten path.
+	// anything that strays from the beaten path. The original, un-mangled,
+	// queries as they were first conceived are written here:
+	//
+	// https://gitlab.isc.org/isc-projects/stork/-/wikis/Lease-Tracking-Histogram-Queries
 	//
 	// Also I tried to use CREATE FUNCTION to make some of this easier to
 	// understand, but defining leakproof functions requires superuser privileges
