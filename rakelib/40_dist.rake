@@ -6,19 +6,6 @@
 ### Common ###
 ##############
 
-# Establish Stork version
-stork_version = '0.0.0'
-version_file = 'backend/version.go'
-text = File.open(version_file).read
-text.each_line do |line|
-    if line.start_with? 'const Version'
-        parts = line.split('"')
-        stork_version = parts[1]
-    end
-end
-STORK_VERSION = stork_version
-
-
 # Determines available package managers.
 def get_package_manager_types()
     # Mapping between the package type and a command to check if the type is supported.
@@ -87,6 +74,20 @@ def get_package_manager_type(allow_unknown = false)
     return supported_types[0]
 end
 
+# Returns a path to the last created package.
+def get_last_package()
+    packages = Dir.glob(
+        File.join("dist/pkgs/isc-stork-*")
+    ).sort_by {|filename| File.mtime(filename) }
+
+    if packages.empty?
+        return nil
+    end
+
+    last_package = packages[-1]
+    return last_package
+end
+
 
 pkgs_dir = "dist/pkgs"
 directory pkgs_dir
@@ -113,6 +114,14 @@ sed_regex_to_expand_the_relative_path_to_executable_in_systemd_service_file =
 ##############
 ### Agent ###
 ##############
+
+agent_doc_dir = "dist/agent/usr/share/doc/isc-stork-agent"
+directory agent_doc_dir
+agent_sbom_dist_file = File.join(agent_doc_dir, "sbom.spdx.json")
+file agent_sbom_dist_file => [AGENT_SBOM_FILE, agent_doc_dir] do
+    FileUtils.cp AGENT_SBOM_FILE, agent_sbom_dist_file
+    sh "touch", "-c", agent_sbom_dist_file
+end
 
 agent_dist_bin_dir = File.join("dist/agent", default_os_binary_directory)
 directory agent_dist_bin_dir
@@ -158,7 +167,7 @@ end
 
 agent_dist_dir = "dist/agent"
 directory agent_dist_dir
-file agent_dist_dir => [agent_dist_bin_file, agent_dist_man_file, agent_dist_system_service_file, agent_dist_etc_dir]
+file agent_dist_dir => [agent_dist_bin_file, agent_dist_man_file, agent_dist_system_service_file, agent_dist_etc_dir, agent_sbom_dist_file]
 
 agent_hooks = FileList["etc/hooks/**/isc-stork-agent.post*", "etc/hooks/**/isc-stork-agent.pre*"]
 
@@ -166,7 +175,7 @@ agent_nfpm_config_file = "etc/dist/agent.yaml"
 
 AGENT_PACKAGE_STUB_FILE = File.join(pkgs_dir, "agent-built.pkg")
 file AGENT_PACKAGE_STUB_FILE => [
-    NFPM, agent_nfpm_config_file, agent_dist_dir, pkgs_dir, AGENT_BINARY_FILE, AGENT_EMBEDDED_SBOM_FILE
+    NFPM, agent_nfpm_config_file, agent_dist_dir, pkgs_dir, AGENT_BINARY_FILE
 ] + agent_hooks do
     ENV["PKG_NAME"] = "agent"
     Rake::Task["clean:pkgs"].invoke()
@@ -175,11 +184,12 @@ file AGENT_PACKAGE_STUB_FILE => [
     ENV["STORK_NFPM_ARCH"] = get_target_go_arch()
 
     sh NFPM, "package",
-        "--config", nfpm_config_for_package(agent_nfpm_config_file, "agent"),
+        "--config", agent_nfpm_config_file,
         "--packager", get_package_manager_type(),
         "--target", pkgs_dir
 
-    attach_package_sbom_sidecars("agent")
+    package_path = get_last_package
+    FileUtils.cp(agent_sbom_dist_file, "#{package_path}.spdx.json")
 
     sh "touch", AGENT_PACKAGE_STUB_FILE
 end
@@ -187,6 +197,14 @@ end
 ##############
 ### Server ###
 ##############
+
+server_doc_dir = "dist/server/usr/share/doc/isc-stork-server"
+directory server_doc_dir
+server_sbom_dist_file = File.join(server_doc_dir, "sbom.spdx.json")
+file server_sbom_dist_file => [SERVER_SBOM_FILE, server_doc_dir] do
+    FileUtils.cp SERVER_SBOM_FILE, server_sbom_dist_file
+    sh "touch", "-c", server_sbom_dist_file
+end
 
 server_dist_bin_dir = File.join("dist/server", default_os_binary_directory)
 directory server_dist_bin_dir
@@ -262,7 +280,7 @@ end
 
 server_dist_dir_tool_part = [tool_dist_bin_file]
 server_dist_dir_man_part = [tool_dist_man_file, server_dist_man_file]
-server_dist_dir_server_part = [server_dist_bin_file, server_dist_system_service_file, server_dist_etc_dir]
+server_dist_dir_server_part = [server_dist_bin_file, server_dist_system_service_file, server_dist_etc_dir, server_sbom_dist_file]
 server_dist_dir_webui_part = [server_nginx_example_file, server_grafana_examples_dir, server_www_dir]
 
 server_dist_dir = "dist/server"
@@ -276,8 +294,7 @@ server_nfpm_config_file = "etc/dist/server.yaml"
 SERVER_PACKAGE_STUB_FILE = File.join(pkgs_dir, "server-built.pkg")
 file SERVER_PACKAGE_STUB_FILE => [
     NFPM, server_nfpm_config_file, server_dist_dir, pkgs_dir,
-    SERVER_BINARY_FILE, TOOL_BINARY_FILE, "webui/package.json", "webui/package-lock.json",
-    SERVER_EMBEDDED_SBOM_FILE
+    SERVER_BINARY_FILE, TOOL_BINARY_FILE, "webui/package.json", "webui/package-lock.json"
 ] + server_hooks do
     ENV["PKG_NAME"] = "server"
     Rake::Task["clean:pkgs"].invoke()
@@ -286,11 +303,12 @@ file SERVER_PACKAGE_STUB_FILE => [
     ENV["STORK_NFPM_ARCH"] = get_target_go_arch()
 
     sh NFPM, "package",
-        "--config", nfpm_config_for_package(server_nfpm_config_file, "server"),
+        "--config", server_nfpm_config_file,
         "--packager", get_package_manager_type(),
         "--target", pkgs_dir
 
-    attach_package_sbom_sidecars("server")
+    package_path = get_last_package
+    FileUtils.cp(server_sbom_dist_file, "#{package_path}.spdx.json")
 
     sh "touch", SERVER_PACKAGE_STUB_FILE
 end
@@ -327,15 +345,11 @@ namespace :utils do
 
     desc "Remove the suffix from the last created package"
     task :remove_last_package_suffix do
-        packages = Dir.glob(
-            File.join(pkgs_dir, "isc-stork-*")
-        ).sort_by {|filename| File.mtime(filename) }
-
-        if packages.empty?
+        last_package = get_last_package
+        if last_package.nil?
             fail "Missing packages"
         end
 
-        last_package = packages[-1]
 
         prefix = last_package[/^.*isc-stork-[a-z]+/]
         _, dot, extension = last_package.rpartition(".")
