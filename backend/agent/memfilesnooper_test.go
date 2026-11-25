@@ -1434,24 +1434,50 @@ func TestMemfileSnooperGetSnapshotRemovesExpiredLeases(t *testing.T) {
 	})
 }
 
-// mockEmitRowsWithLFCSwap writes one set of rows into the output channel, one
-// at a time, waits for a signal, writes the second set of rows all at once into
-// the afterLFCChannel, and then writes the third set of rows one at a time into
-// the output channel. It signals the wait group when complete.
+// A bundle of rows to be sent either one at a time via the regular
+// channel, or all at once via the LFC channel. Only set one of the fields.
+type rowBundle struct {
+	RegularRows [][]string
+	LFCRows [][]string
+}
+
+// mockEmitRowsWithArbitraryLFCSequence accepts a list of rowBundles and writes
+// them one at a time into the regular/LFC channels.
 //
-// This mimics the behavior of kea-lfc, which occasionally swaps the lease file
-// for one which has been processed to remove old or duplicated rows.
-func mockEmitRowsWithLFCSwap(beforeRows, lfcRows, afterRows [][]string, wg *sync.WaitGroup) func() (chan []string, chan [][]string) {
+// This allows tests to simulate any arbitrary sequence of memfile writes and
+// LFC changes. Only one of the two fields in any rowBundle struct should be
+// non-nil. Setting both of them will result in only the RegularRows being sent
+// to the channel. Setting neither will have no effect.
+//
+// Example: say we want to test the following sequence of events:
+// 1. Rows A, B, C are written to the memfile
+// 2. Rows A, B, C are preserved after an LFC run
+// 3. Expiration records for A, B are written to the memfile
+// 4. Row C and expiration records A, B are preserved after an LFC run
+// 5. Row C is preserved after an LFC run
+//
+// This can be accomplished with this input:
+//
+//   []rowBundle{
+//     {RegularRows: {A, B, C}},
+//     {LFCRows: {A, B, C}},
+//     {RegularRows: {Aexp, Bexp}},
+//     {LFCRows: {C, Aexp, Bexp}},
+//     {LFCRows: {C}},
+//  }
+func mockEmitRowsWithArbitraryLFCSequence(rowSequence []rowBundle, wg *sync.WaitGroup) func() (chan []string, chan [][]string) {
 	return func() (chan []string, chan [][]string) {
 		channel := make(chan []string)
 		afterLFCChan := make(chan [][]string)
 		go func() {
-			for _, row := range beforeRows {
-				channel <- row
-			}
-			afterLFCChan <- lfcRows
-			for _, row := range afterRows {
-				channel <- row
+			for _, bundle := range rowSequence {
+				if bundle.RegularRows != nil {
+					for _, row := range bundle.RegularRows {
+						channel <- row
+					}
+				} else if bundle.LFCRows != nil {
+					afterLFCChan <- bundle.LFCRows
+				}
 			}
 			wg.Done()
 		}()
@@ -1463,10 +1489,27 @@ func mockEmitRowsWithLFCSwap(beforeRows, lfcRows, afterRows [][]string, wg *sync
 // into the channel when started, pausing between each group until signaled via
 // the readCh. It will signal the wait group when this is all complete.
 func makeMockRowSourceWithLFCSwap(ctrl *gomock.Controller, beforeRows, lfcRows, afterRows [][]string) (RowSource, *sync.WaitGroup) {
+	return makeMockRowSourceWithArbitraryLFCSequence(ctrl,
+		[]rowBundle{
+			{RegularRows: beforeRows},
+			{LFCRows: lfcRows},
+			{RegularRows: afterRows},
+		})
+}
+
+// Create a mock RowSource which will emit the rows from rowSequence one at a
+// time into the appropriate regular or LFC channel. It will signal the
+// WaitGroup when this is all complete. See
+// [mockEmitRowsWithArbitraryLFCSequence] for an explanation of what goes in
+// rowSequence.
+func makeMockRowSourceWithArbitraryLFCSequence(ctrl *gomock.Controller, rowSequence []rowBundle) (RowSource, *sync.WaitGroup) {
 	rowSource := NewMockRowSource(ctrl)
 	wg := sync.WaitGroup{}
 	wg.Add(1)
-	rowSource.EXPECT().Start().DoAndReturn(mockEmitRowsWithLFCSwap(beforeRows, lfcRows, afterRows, &wg))
+	rowSource.
+		EXPECT().
+		Start().
+		DoAndReturn(mockEmitRowsWithArbitraryLFCSequence(rowSequence, &wg))
 	rowSource.EXPECT().Stop()
 	return rowSource, &wg
 }
@@ -1588,4 +1631,72 @@ func TestMemfileSnooperGetSnapshotPreservesLeasesThatWereDeletedThenReplaced(t *
 	snapshot := memfileSnooper.GetSnapshot()
 	require.Len(t, snapshot, 1)
 	require.Equal(t, keadata.LeaseStateDefault, snapshot[0].State)
+}
+
+// Verify that the [GetSnapshot] function doesn't include leases that
+// are in the expired-reclaimed state in particular circumstances
+// identified here:
+// https://gitlab.isc.org/isc-projects/stork/-/merge_requests/1548#note_788807
+func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
+	exampleRow := func(state uint32, lifetime uint64) []string {
+		return []string{
+			"192.168.50.231",
+			"00:00:5E:00:53:01",
+			"A7:5D:28:76:32:49:16",
+			fmt.Sprintf("%d", lifetime),
+			"1795643019",
+			"4",
+			"0",
+			"0",
+			"",
+			fmt.Sprintf("%d", state),
+			"",
+			"0",
+		}
+	}
+	rowSequence := []rowBundle{
+		{RegularRows: [][]string{exampleRow(keadata.LeaseStateDefault, 72)}},
+		{LFCRows: [][]string{exampleRow(keadata.LeaseStateDefault, 72)}},
+		{LFCRows: [][]string{exampleRow(keadata.LeaseStateExpiredReclaimed, 72)}},
+		{RegularRows: [][]string{exampleRow(keadata.LeaseStateExpiredReclaimed, 0)}},
+		{LFCRows: [][]string{}},
+	}
+	for limit := 1; limit <= len(rowSequence); limit++ {
+		synctest.Test(t, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
+			rowSource, wg := makeMockRowSourceWithArbitraryLFCSequence(ctrl, rowSequence[:limit])
+
+			memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
+			require.NoError(t, err)
+
+			// Act
+			err = memfileSnooper.Start()
+			require.NoError(t, err)
+
+			wg.Wait()
+			// Require that all of the goroutines in this bubble become blocked on
+			// channel reads, ensuring that the postLFCChan message is handled prior to
+			// taking the snapshot.
+			synctest.Wait()
+
+			finalSnapshot := memfileSnooper.GetSnapshot()
+			memfileSnooper.Stop()
+
+			// Assert
+			switch limit {
+			case 1:
+				require.Len(t, finalSnapshot, 1, "Incorrect results after limit %d", limit)
+			case 2:
+				require.Len(t, finalSnapshot, 1, "Incorrect results after limit %d", limit)
+			case 3:
+				require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
+			case 4:
+				require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
+			case 5:
+				require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
+			}
+		})
+		
+	}
 }

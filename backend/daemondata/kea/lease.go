@@ -17,7 +17,7 @@ const (
 	// A valid (non-expired) lease.
 	LeaseStateDefault uint32 = 0
 	// A lease where a client sent a decline message because it detected another client using the address already.
-	LeaseStateDeclined = 1
+	LeaseStateDeclined uint32 = 1
 	// A lease where the valid lifetime has elapsed, but which is retained so that if the same client returns, they can get the same address.
 	LeaseStateExpiredReclaimed uint32 = 2
 	// A lease where a client sent a release message, but which is retained so that if they ask again, they can get the same address.

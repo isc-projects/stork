@@ -782,8 +782,8 @@ func (ms *RealMemfileSnooper) processLFCSnapshot(snapshot [][]string) {
 			continue
 		}
 		key := newLeaseKey(update)
-		_, isStillInLeasefile := leasesInSnapshot[key]
-		if !isStillInLeasefile {
+		snapshotLease, isStillInLeasefile := leasesInSnapshot[key]
+		if !isStillInLeasefile || snapshotLease.State == keadata.LeaseStateExpiredReclaimed {
 			update.DeletedAt = deletedNow
 		}
 	}
