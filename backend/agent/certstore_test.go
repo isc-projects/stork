@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"fmt"
 	"os"
 	"path"
 	"path/filepath"
@@ -41,10 +42,10 @@ func TestCertPathsGetAll(t *testing.T) {
 	require.Equal(t, []string{"ca", "cert", "key", "token", "fingerprint"}, pathSlice)
 }
 
-// Test that the default cert pats are correct.
-func TestNewCertPathsDefault(t *testing.T) {
+// Test that the legacy cert pats are correct.
+func TestNewCertPathsLegacy(t *testing.T) {
 	// Arrange & Act
-	paths := newCertPathsDefault()
+	paths := newCertPathsLegacy()
 
 	// Assert
 	// Warning: If you must change these paths, you probably do something wrong.
@@ -78,7 +79,7 @@ func TestNewCertStoreDefault(t *testing.T) {
 
 	// Assert
 	require.NotNil(t, store)
-	paths := newCertPathsDefault()
+	paths := newCertPaths2_6_0()
 	require.Equal(t, paths, store.certPaths)
 }
 
@@ -498,8 +499,9 @@ func TestIsServerCertFingerprintFileExist(t *testing.T) {
 	})
 }
 
-// Test that the paths are moved properly.
-func TestMovePaths(t *testing.T) {
+// Test that the legacy and actual paths are inspected and some recommendations
+// how to manage them are produced.
+func TestInspectNotMovedPaths(t *testing.T) {
 	// Arrange
 	sb := testutil.NewSandbox()
 	defer sb.Close()
@@ -510,21 +512,10 @@ func TestMovePaths(t *testing.T) {
 		return path
 	}
 
-	validSecondaryPaths, teardown, _ := GenerateSelfSignedCerts()
+	validPaths, teardown, _ := GenerateSelfSignedCerts()
 	defer teardown()
 
-	validCABytes, err := os.ReadFile(validSecondaryPaths.caPath)
-	require.NoError(t, err)
-	validCertBytes, err := os.ReadFile(validSecondaryPaths.certPath)
-	require.NoError(t, err)
-	validKeyBytes, err := os.ReadFile(validSecondaryPaths.keyPath)
-	require.NoError(t, err)
-	validTokenBytes, err := os.ReadFile(validSecondaryPaths.tokenPath)
-	require.NoError(t, err)
-	validFingerprintBytes, err := os.ReadFile(validSecondaryPaths.fingerprintPath)
-	require.NoError(t, err)
-
-	invalidSecondaryPaths := certPaths{
+	invalidPaths := certPaths{
 		caPath:          filepath.Join(sb.BasePath, "invalid", "ca.pem"),
 		certPath:        filepath.Join(sb.BasePath, "invalid", "cert.pem"),
 		keyPath:         filepath.Join(sb.BasePath, "invalid", "key.pem"),
@@ -532,7 +523,7 @@ func TestMovePaths(t *testing.T) {
 		fingerprintPath: filepath.Join(sb.BasePath, "invalid", "fingerprint.sha256"),
 	}
 
-	emptySecondaryPaths := certPaths{
+	emptyPaths := certPaths{
 		caPath:          filepath.Join(sb.BasePath, "empty", "ca.pem"),
 		certPath:        filepath.Join(sb.BasePath, "empty", "cert.pem"),
 		keyPath:         filepath.Join(sb.BasePath, "empty", "key.pem"),
@@ -540,56 +531,188 @@ func TestMovePaths(t *testing.T) {
 		fingerprintPath: filepath.Join(sb.BasePath, "empty", "fingerprint.sha256"),
 	}
 
-	primaryPaths := certPaths{
-		caPath:          mustWrite(filepath.Join("primary", "certs", "ca.pem"), "ca"),
-		certPath:        filepath.Join(sb.BasePath, "primary", "certs", "cert.pem"),
-		keyPath:         filepath.Join(sb.BasePath, "primary", "certs", "key.pem"),
-		tokenPath:       filepath.Join(sb.BasePath, "primary", "tokens", "token.sha256"),
-		fingerprintPath: filepath.Join(sb.BasePath, "primary", "tokens", "fingerprint.sha256"),
+	// Asserts the link presence.
+	requireLink := func(stdout string) {
+		require.Contains(t, stdout, "See: https://kb.isc.org/stork-cert-paths")
 	}
 
-	// Act
-	for _, secondaryPaths := range []certPaths{validSecondaryPaths, invalidSecondaryPaths, emptySecondaryPaths} {
-		err = movePaths(primaryPaths, secondaryPaths)
+	// Asserts the paths presence. If the path set is nil, it is expected that
+	// it is not present.
+	requirePaths := func(stdout string, new, old *certPaths) {
+		if new != nil {
+			require.Contains(t, stdout, fmt.Sprintf("new=\"%s\"", new.getAll()))
+		} else {
+			require.NotContains(t, stdout, "new=")
+		}
+		if old != nil {
+			require.Contains(t, stdout, fmt.Sprintf("old=\"%s\"", old.getAll()))
+		} else {
+			require.NotContains(t, stdout, "old=")
+		}
+	}
+
+	t.Run("actual valid, legacy valid", func(t *testing.T) {
+		// Act
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(validPaths, validPaths)
+		})
 
 		// Assert
 		require.NoError(t, err)
-	}
+		stdout := string(stdoutRaw)
+		requireLink(stdout)
+		requirePaths(stdout, &validPaths, &validPaths)
+		// Detect two cert sets.
+		require.Contains(t, stdout, "You have two sets of certificates on the disk.")
+		// Recommend overwrite the actual by legacy ones.
+		require.Contains(t, stdout, "you can try to move the 'old' files into 'new' paths")
+		// Signal the Stork can be re-registered.
+		require.Contains(t, stdout, "or re-register the Stork agent")
 
-	requireContent := func(path string, content []byte) {
-		bytes, err := os.ReadFile(path)
+	})
+
+	t.Run("actual valid, legacy invalid", func(t *testing.T) {
+		// Act
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(validPaths, invalidPaths)
+		})
+
+		// Assert
 		require.NoError(t, err)
-		require.Equal(t, content, bytes)
-	}
+		stdout := string(stdoutRaw)
+		requireLink(stdout)
+		requirePaths(stdout, nil, &invalidPaths)
+		// Detect the 'old' cert set.
+		require.Contains(t, stdout, "There are the 'old' certificate files")
+		// Notice that they are invalid.
+		require.Contains(t, stdout, "They are no longer used and are incomplete.")
+		// Recommend to remove them.
+		require.Contains(t, stdout, "You should remove them.")
+	})
 
-	requireContent(primaryPaths.caPath, validCABytes)
-	requireContent(primaryPaths.certPath, validCertBytes)
-	requireContent(primaryPaths.keyPath, validKeyBytes)
-	requireContent(primaryPaths.tokenPath, validTokenBytes)
-	requireContent(primaryPaths.fingerprintPath, validFingerprintBytes)
+	t.Run("actual valid, legacy empty", func(t *testing.T) {
+		// Act
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(validPaths, emptyPaths)
+		})
 
-	require.NoFileExists(t, validSecondaryPaths.caPath)
-	require.NoFileExists(t, validSecondaryPaths.certPath)
-	require.NoFileExists(t, validSecondaryPaths.keyPath)
-	require.NoFileExists(t, validSecondaryPaths.tokenPath)
-	require.NoFileExists(t, validSecondaryPaths.fingerprintPath)
+		// Assert
+		require.NoError(t, err)
+		stdout := string(stdoutRaw)
+		// Print nothing.
+		require.Empty(t, stdout)
+	})
 
-	require.NoFileExists(t, invalidSecondaryPaths.caPath)
-	require.NoFileExists(t, invalidSecondaryPaths.certPath)
-	require.NoFileExists(t, invalidSecondaryPaths.keyPath)
-	require.NoFileExists(t, invalidSecondaryPaths.tokenPath)
-	require.NoFileExists(t, invalidSecondaryPaths.fingerprintPath)
+	t.Run("actual invalid, legacy valid", func(t *testing.T) {
+		// Act
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(invalidPaths, validPaths)
+		})
 
-	require.NoFileExists(t, emptySecondaryPaths.caPath)
-	require.NoFileExists(t, emptySecondaryPaths.certPath)
-	require.NoFileExists(t, emptySecondaryPaths.keyPath)
-	require.NoFileExists(t, emptySecondaryPaths.tokenPath)
-	require.NoFileExists(t, emptySecondaryPaths.fingerprintPath)
+		// Assert
+		require.NoError(t, err)
+		stdout := string(stdoutRaw)
+		requireLink(stdout)
+		requirePaths(stdout, &invalidPaths, &validPaths)
+		// Detect two cert sets.
+		require.Contains(t, stdout, "You have two sets of certificates on the disk.")
+		// The actual files are broken.
+		require.Contains(t, stdout, "the 'new' ones but they are incomplete or invalid")
+		// Recommend moving the legacy files to the actual locations.
+		require.Contains(t, stdout, "You can try to move the 'old' files into the 'new' paths")
+		// Recommend to re-register.
+		require.Contains(t, stdout, "or re-register the Stork agent")
+	})
+
+	t.Run("actual invalid, legacy invalid", func(t *testing.T) {
+		// Act
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(invalidPaths, invalidPaths)
+		})
+
+		// Assert
+		require.NoError(t, err)
+		stdout := string(stdoutRaw)
+		requireLink(stdout)
+		requirePaths(stdout, &invalidPaths, &invalidPaths)
+		// Detect two cert sets.
+		require.Contains(t, stdout, "You have two sets of certificates on the disk")
+		// All sets are broken.
+		require.Contains(t, stdout, "both are incomplete or invalid")
+		// Recommend removing all files.
+		require.Contains(t, stdout, "remove them all")
+		// Recommend to re-register.
+		require.Contains(t, stdout, "and re-register the Stork agent")
+	})
+
+	t.Run("actual invalid, legacy empty", func(t *testing.T) {
+		// Act
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(invalidPaths, emptyPaths)
+		})
+
+		// Assert
+		require.NoError(t, err)
+		stdout := string(stdoutRaw)
+		// Print nothing.
+		require.Empty(t, stdout)
+	})
+
+	t.Run("actual empty, legacy valid", func(t *testing.T) {
+		// Act
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(emptyPaths, validPaths)
+		})
+
+		// Assert
+		require.NoError(t, err)
+		stdout := string(stdoutRaw)
+		requireLink(stdout)
+		requirePaths(stdout, &emptyPaths, &validPaths)
+		// Detect the old set.
+		require.Contains(t, stdout, "There are the 'old' certificate files")
+		// Recommend to move the files.
+		require.Contains(t, stdout, "please move them into the 'new' locations")
+	})
+
+	t.Run("actual empty, legacy invalid", func(t *testing.T) {
+		// Act
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(emptyPaths, invalidPaths)
+		})
+
+		// Assert
+		require.NoError(t, err)
+		stdout := string(stdoutRaw)
+		requireLink(stdout)
+		requirePaths(stdout, nil, &invalidPaths)
+		// Detect the old set.
+		require.Contains(t, stdout, "There are the 'old' certificate files")
+		// Notice that it is invalid.
+		require.Contains(t, stdout, "they are incomplete or invalid")
+		// Recommend to remove it.
+		require.Contains(t, stdout, "Please remove them")
+		// Recommend to re-register.
+		require.Contains(t, stdout, "re-register the Stork agent")
+	})
+
+	t.Run("actual empty, legacy empty", func(t *testing.T) {
+		// Act
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(emptyPaths, emptyPaths)
+		})
+
+		// Assert
+		require.NoError(t, err)
+		stdout := string(stdoutRaw)
+		// Print nothing.
+		require.Empty(t, stdout)
+	})
 }
 
-// Test the move paths algorithm for some real-world scenarios of updating
+// Test the inspect paths algorithm for some real-world scenarios of updating
 // the agent.
-func TestMovePathsOnUpdate(t *testing.T) {
+func TestInspectNotMovedPathsOnUpdate(t *testing.T) {
 	// Arrange
 	mustCopy := func(sb *testutil.Sandbox, sourcePath, targetName string) string {
 		targetPath, err := sb.Join(targetName)
@@ -597,14 +720,6 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		err = storkutil.CopyFile(targetPath, sourcePath)
 		require.NoError(t, err)
 		return targetPath
-	}
-
-	requireContent := func(expectedPath, actualPath string) {
-		expectedBytes, err := os.ReadFile(expectedPath)
-		require.NoError(t, err)
-		actualBytes, err := os.ReadFile(actualPath)
-		require.NoError(t, err)
-		require.Equal(t, expectedBytes, actualBytes)
 	}
 
 	validPaths, teardown, _ := GenerateSelfSignedCerts()
@@ -634,25 +749,19 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		}
 
 		// Act
-		err := movePaths(paths2_4_0, paths2_6_0)
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+		})
 
 		// Assert
 		require.NoError(t, err)
+		stdout := string(stdoutRaw)
 
-		requireContent(validPaths.caPath, paths2_4_0.caPath)
-		requireContent(validPaths.certPath, paths2_4_0.certPath)
-		requireContent(validPaths.keyPath, paths2_4_0.keyPath)
-		requireContent(validPaths.tokenPath, paths2_4_0.tokenPath)
-		requireContent(validPaths.fingerprintPath, paths2_4_0.fingerprintPath)
-
-		require.NoFileExists(t, paths2_6_0.caPath)
-		require.NoFileExists(t, paths2_6_0.certPath)
-		require.NoFileExists(t, paths2_6_0.keyPath)
-		require.NoFileExists(t, paths2_6_0.tokenPath)
-		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+		// No recommendations are produced.
+		require.Empty(t, stdout)
 	})
 
-	// Same as A but user leaves the paths certs/ and tokens/ empty. After that upgrade to 2.7.0.
+	// Same as A but user leaves the paths certs/ and tokens/ untouched. After that upgrade to 2.7.0.
 	t.Run("update 2.4.0 -> 2.6.0; update to 2.7.0", func(t *testing.T) {
 		validPreviousPaths, teardown, _ := GenerateSelfSignedCerts()
 		defer teardown()
@@ -677,22 +786,19 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		}
 
 		// Act
-		err := movePaths(paths2_4_0, paths2_6_0)
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+		})
 
 		// Assert
 		require.NoError(t, err)
-
-		requireContent(validPaths.caPath, paths2_4_0.caPath)
-		requireContent(validPaths.certPath, paths2_4_0.certPath)
-		requireContent(validPaths.keyPath, paths2_4_0.keyPath)
-		requireContent(validPaths.tokenPath, paths2_4_0.tokenPath)
-		requireContent(validPaths.fingerprintPath, paths2_4_0.fingerprintPath)
-
-		require.NoFileExists(t, paths2_6_0.caPath)
-		require.NoFileExists(t, paths2_6_0.certPath)
-		require.NoFileExists(t, paths2_6_0.keyPath)
-		require.NoFileExists(t, paths2_6_0.tokenPath)
-		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+		stdout := string(stdoutRaw)
+		// Detect two cert sets.
+		require.Contains(t, stdout, "You have two sets of certificates on the disk.")
+		// Recommend overwrite the actual by legacy ones.
+		require.Contains(t, stdout, "you can try to move the 'old' files into 'new' paths")
+		// Signal the Stork can be re-registered.
+		require.Contains(t, stdout, "or re-register the Stork agent")
 	})
 
 	// Fresh install of Stork 2.6.0. After that upgrade to this MR.
@@ -717,22 +823,16 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		}
 
 		// Act
-		err := movePaths(paths2_4_0, paths2_6_0)
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+		})
 
 		// Assert
 		require.NoError(t, err)
+		stdout := string(stdoutRaw)
 
-		require.NoFileExists(t, paths2_4_0.caPath)
-		require.NoFileExists(t, paths2_4_0.certPath)
-		require.NoFileExists(t, paths2_4_0.keyPath)
-		require.NoFileExists(t, paths2_4_0.tokenPath)
-		require.NoFileExists(t, paths2_4_0.fingerprintPath)
-
-		require.NoFileExists(t, paths2_6_0.caPath)
-		require.NoFileExists(t, paths2_6_0.certPath)
-		require.NoFileExists(t, paths2_6_0.keyPath)
-		require.NoFileExists(t, paths2_6_0.tokenPath)
-		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+		// No recommendations are produced.
+		require.Empty(t, stdout)
 	})
 
 	//  User upgrades 2.4.x -> 2.7.0 directly.
@@ -757,22 +857,18 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		}
 
 		// Act
-		err := movePaths(paths2_4_0, paths2_6_0)
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+		})
 
 		// Assert
 		require.NoError(t, err)
+		stdout := string(stdoutRaw)
 
-		requireContent(validPaths.caPath, paths2_4_0.caPath)
-		requireContent(validPaths.certPath, paths2_4_0.certPath)
-		requireContent(validPaths.keyPath, paths2_4_0.keyPath)
-		requireContent(validPaths.tokenPath, paths2_4_0.tokenPath)
-		requireContent(validPaths.fingerprintPath, paths2_4_0.fingerprintPath)
-
-		require.NoFileExists(t, paths2_6_0.caPath)
-		require.NoFileExists(t, paths2_6_0.certPath)
-		require.NoFileExists(t, paths2_6_0.keyPath)
-		require.NoFileExists(t, paths2_6_0.tokenPath)
-		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+		// Detect the old set.
+		require.Contains(t, stdout, "There are the 'old' certificate files")
+		// Recommend to move the files.
+		require.Contains(t, stdout, "please move them into the 'new' locations")
 	})
 
 	// Let's assume that after 2.4.x -> 2.6.0 upgrade the agent's first
@@ -806,22 +902,20 @@ func TestMovePathsOnUpdate(t *testing.T) {
 		}
 
 		// Act
-		err := movePaths(paths2_4_0, paths2_6_0)
+		stdoutRaw, _, err := testutil.CaptureOutput(func() {
+			inspectNotMovedPaths(paths2_6_0, paths2_4_0)
+		})
 
 		// Assert
 		require.NoError(t, err)
-
-		// The certificate files are not moved.
-		requireContent(validPreviousPaths.caPath, paths2_4_0.caPath)
-		requireContent(validPreviousPaths.certPath, paths2_4_0.certPath)
-		requireContent(validPreviousPaths.keyPath, paths2_4_0.keyPath)
-		requireContent(validPreviousPaths.tokenPath, paths2_4_0.tokenPath)
-		requireContent(validPreviousPaths.fingerprintPath, paths2_4_0.fingerprintPath)
-
-		require.NoFileExists(t, paths2_6_0.caPath)
-		require.NoFileExists(t, paths2_6_0.certPath)
-		require.NoFileExists(t, paths2_6_0.keyPath)
-		require.NoFileExists(t, paths2_6_0.tokenPath)
-		require.NoFileExists(t, paths2_6_0.fingerprintPath)
+		stdout := string(stdoutRaw)
+		// Detect two cert sets.
+		require.Contains(t, stdout, "You have two sets of certificates on the disk.")
+		// The actual files are broken.
+		require.Contains(t, stdout, "the 'new' ones but they are incomplete or invalid")
+		// Recommend moving the legacy files to the actual locations.
+		require.Contains(t, stdout, "You can try to move the 'old' files into the 'new' paths")
+		// Recommend to re-register.
+		require.Contains(t, stdout, "or re-register the Stork agent")
 	})
 }

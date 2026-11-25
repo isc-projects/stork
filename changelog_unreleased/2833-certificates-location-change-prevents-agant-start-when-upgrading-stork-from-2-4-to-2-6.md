@@ -1,6 +1,7 @@
-[bug] ! slawek
+[bug] slawek
 
-    Reverted the certificate and token paths that were changed
-    unintentionally in the 2.5.1 release. The files already saved in the
-    changed locations are moved to the original ones.
+    Added more verbose and descriptive logging around the Stork agent
+    certificate and token paths that changed unintentionally in the
+    2.5.1 release. It is up to the user to move the files or re-register
+    the agent.
     (Gitlab #2833)
