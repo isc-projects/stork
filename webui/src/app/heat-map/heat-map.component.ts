@@ -112,13 +112,13 @@ export class HeatMapComponent implements OnInit, OnDestroy {
     private inputData$ = merge(
         this.subnetID$.pipe(
             // Remove `undefined` or `null` values from the stream.
-            filter((value) => !!value),
+            filter((value): value is number => !!value),
             map(function (id: number): SubnetInput {
                 return { subnetID: id }
             })
         ),
         this.addressFamily$.pipe(
-            filter((value) => !!value),
+            filter((value): value is number => !!value),
             map(function (family: number): AddrFamilyInput {
                 return { addressFamily: family }
             })
