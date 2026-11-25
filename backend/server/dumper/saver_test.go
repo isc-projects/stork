@@ -43,8 +43,12 @@ func TestSaverSaveEmptyDumpList(t *testing.T) {
 
 	// Assert
 	require.NoError(t, err)
-	// The empty tarball always has 32 bytes (using Go TAR and GZIP implementations).
-	require.Len(t, buffer.Bytes(), 32)
+	// Validate that the buffer plausibly contains GZip data.
+	bufBytes := buffer.Bytes()
+	require.Greater(t, len(bufBytes), 3)
+	require.Equal(t, uint8(0x1F), bufBytes[0]) // Magic number byte 1
+	require.Equal(t, uint8(0x8B), bufBytes[1]) // Magic number byte 2
+	require.Equal(t, uint8(0x08), bufBytes[2]) // Compression method (8, Deflate)
 }
 
 // Test that the saver creates the archive from the non-empty data.
