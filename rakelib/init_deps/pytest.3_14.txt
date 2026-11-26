@@ -20,21 +20,21 @@ iniconfig==2.3.1
     # via pytest
 multidict==7.2.1
     # via grpclib
-narwhals==2.28.0
+narwhals==2.29.0
     # via plotly
-packaging==26.3
+packaging==26.4
     # via
     #   plotly
     #   pytest
-plotly==7.1.0
+plotly==7.2.0
     # via -r rakelib/init_deps/pytest.in
 pluggy==1.7.0
     # via pytest
 protobuf==7.36.2
     # via -r rakelib/init_deps/pytest.in
-pydantic==2.14.2
+pydantic==2.14.4
     # via -r rakelib/init_deps/pytest.in
-pydantic-core==2.50.2
+pydantic-core==2.50.5
     # via pydantic
 pygments==2.21.0
     # via pytest
@@ -46,14 +46,14 @@ pytest-timeout==2.4.0
     # via -r rakelib/init_deps/pytest.in
 python-dateutil==4.0.0
     # via -r rakelib/init_deps/pytest.in
-pyyaml==6.0.3
+pyyaml==6.0.4
     # via -r rakelib/init_deps/pytest.in
 typing-extensions==4.16.0
     # via
     #   pydantic
     #   pydantic-core
     #   typing-inspection
-typing-inspection==0.4.4
+typing-inspection==0.4.5
     # via pydantic
 tzdata==2026.6
     # via python-dateutil
