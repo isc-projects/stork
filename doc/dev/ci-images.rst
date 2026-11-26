@@ -172,6 +172,34 @@ Changelog
 
 Below is the list of changes of CI images for particular tags.
 
+**Tag: 24**
+
+    - ``ci-base``:
+
+        Introduced in the #2824 ticket, used in the #2779 ticket. Upgrades
+        Golang to 1.26.11 and the base image to Debian 13.7.
+
+    - ``pkgs-alpine``:
+
+        Introduced in the #2824 ticket, used in the #2779 ticket. Upgrades
+        Golang to 1.26.11 and NodeJS to 24.22.
+
+    - ``pkgs-compose-ubuntu``:
+
+        Introduced in the #2824 ticket, used in the #2779 ticket. Upgrades
+        the base image to Ubuntu 24.04 (Noble) with Docker 29.8.2. Frozen
+        the dependency versions.
+
+    - ``pkgs-debian-old-glibc``:
+
+        Introduced in the #2824 ticket, used in the #2779 ticket. Upgrades
+        the Ruby base image to 3.3.9.
+
+    - ``pkgs-redhat-ubi``:
+
+        Introduced in the #2824 ticket, used in the #2779 ticket. Upgrades
+        Golang to 1.26.11 and the base image to UBI 10.3.
+
 **Tag: 23**
 
     - ``ci-base``:
