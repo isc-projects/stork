@@ -212,6 +212,10 @@
   // wrapper (.p-overlay), which collapses to zero height because its only content is itself
   // absolutely positioned. Both have to be re-anchored to the input's top edge, or the panel
   // ends up flush with the wrapper's (unflipped) position below the input, covering it.
+  // The !important is required (not just defensive): OptimusUI's overlay positioning helper
+  // (absolutePosition/relativePosition in @openng/optimus-ui-utils) sets top/insetInlineStart
+  // directly as a plain inline style on these elements every time the panel opens, and only an
+  // !important rule in an external stylesheet can out-rank a plain inline style.
   .p-password .p-overlay
     top: auto !important
     bottom: 100% !important
@@ -251,10 +255,13 @@
 
 // Reserve empty space above a "new password" field so its floating password-strength overlay
 // (shown above the input, see the .p-password-overlay rule above) never overlaps whatever is
-// rendered above it in the form. Apply this class next to .max-w-form on any p-password that
-// has feedback enabled (stork#2507).
-.password-feedback-offset
+// rendered above it in the form. Bind this class to the p-password's own `overlayVisible` state
+// (e.g. [class.password-feedback-spacer]="pwRef.overlayVisible") next to .max-w-form, so the gap
+// only appears while the strength panel is actually shown, instead of being permanently reserved
+// (stork#2507).
+.password-feedback-spacer
   margin-top: 4.5rem
+  transition: margin-top 150ms ease-out
 
 // Prevent the content from growing too wide on larger displays.
 // These classes mimic Primeflex utility classes (that end at 30rem max-width).
