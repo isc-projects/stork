@@ -19,7 +19,6 @@ src/assets/stork-title.svg
 documentation.json
 src/app/*.ts.template
 .npmrc
-.browserlistrc
 junit.xml
 storybook-static
 .DS_Store
