@@ -24,8 +24,7 @@
             <p>
                 This page displays details about {{ !!activeTabMachine()?.authorized === false ? 'un' : '' }}authorized
                 machine
-                <span class="font-semibold">{{ activeTabMachine()?.hostname || activeTabMachine()?.address }}</span
-                >.
+                <span class="font-semibold">{{ activeTabMachine()?.hostname || activeTabMachine()?.address }}</span>.
             </p>
             @if (activeTabMachine()?.authorized) {
                 <p>
