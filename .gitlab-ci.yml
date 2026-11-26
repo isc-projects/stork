@@ -100,7 +100,7 @@ stages:
   needs: []
   rules:
     - when: always
-  image: registry.gitlab.isc.org/isc-projects/stork/pkgs-alpine:23
+  image: registry.gitlab.isc.org/isc-projects/stork/pkgs-alpine:24
   tags:
     - linux
     - aws
