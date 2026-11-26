@@ -1060,6 +1060,8 @@ func TestDeleteLeasesUnseenSince(t *testing.T) {
 	}
 }
 
+// Verify that [GetLeaseAllocationHistogramForIPv4Subnet] is able to obtain a
+// correct histogram for a specific IPv4 subnet.
 func TestGetLeaseAllocationHistogramForIPv4Subnet(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
@@ -1085,6 +1087,27 @@ func TestGetLeaseAllocationHistogramForIPv4Subnet(t *testing.T) {
 	}
 }
 
+// Verify that [GetLeaseAllocationHistogramForIPv4Subnet] returns the expected
+// error when called with the ID of an IPv6 subnet.
+func TestGetLeaseAllocationHistogramForIPv4SubnetFailsWithIPv6Subnet(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+	_, subnets := addTestLeaseDaemons(t, db)
+
+	// Act
+	buckets, err := GetLeaseAllocationHistogramForIPv4Subnet(db, subnets[1].ID)
+
+	// Assert
+	v4Only := &ErrIPv4Only{}
+	require.ErrorAs(t, err, &v4Only)
+	require.Equal(t, 6, v4Only.Family)
+	require.Equal(t, subnets[1].ID, v4Only.SubnetID)
+	require.Nil(t, buckets)
+}
+
+// Validate that [GetLeaseAllocationHistogramForAllIPv4Subnets] is able to
+// obtain a correct histogram for all IPv4 subnets.
 func TestGetLeaseAllocationHistogramForAllIPv4Subnets(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)

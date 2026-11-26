@@ -17,15 +17,23 @@ import (
 	storkutil "isc.org/stork/util"
 )
 
+// Error indicating that the called function only supports IPv4 subnets, but was
+// called with a subnet of some other address family.
 type ErrIPv4Only struct {
+	// The ID of the subnet which was requested.
 	SubnetID int64
-	Family   int
+	// The address family of that subnet.
+	Family int
 }
 
+// Create a new [ErrIPv4Only] indicating that a request for subnetID could not
+// be fulfilled because it's a family subnet rather than IPv4.
 func NewErrIPv4Only(subnetID int64, family int) *ErrIPv4Only {
 	return &ErrIPv4Only{SubnetID: subnetID, Family: family}
 }
 
+// Implement the [error] interface for [ErrIPv4Only] with an error message that
+// describes the problem succinctly.
 func (e *ErrIPv4Only) Error() string {
 	return fmt.Sprintf("Subnet ID %d is an IPv%d subnet, not IPv4", e.SubnetID, e.Family)
 }
