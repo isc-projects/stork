@@ -145,6 +145,12 @@ Changelog
 
 Below is the list of changes of CI images for particular tags.
 
+**Tag: 24**
+
+    - ``pkgs-alpine``:
+
+        Introduced in the #2824 ticket, used in the #2780 ticket. Upgrades Golang to 1.26.11 and NodeJS to 24.22.
+
 **Tag: 23**
 
     - ``pkgs-alpine``:
