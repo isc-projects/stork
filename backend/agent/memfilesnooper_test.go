@@ -1438,7 +1438,7 @@ func TestMemfileSnooperGetSnapshotRemovesExpiredLeases(t *testing.T) {
 // channel, or all at once via the LFC channel. Only set one of the fields.
 type rowBundle struct {
 	RegularRows [][]string
-	LFCRows [][]string
+	LFCRows     [][]string
 }
 
 // mockEmitRowsWithArbitraryLFCSequence accepts a list of rowBundles and writes
@@ -1458,13 +1458,13 @@ type rowBundle struct {
 //
 // This can be accomplished with this input:
 //
-//   []rowBundle{
-//     {RegularRows: {A, B, C}},
-//     {LFCRows: {A, B, C}},
-//     {RegularRows: {Aexp, Bexp}},
-//     {LFCRows: {C, Aexp, Bexp}},
-//     {LFCRows: {C}},
-//  }
+//	[]rowBundle{
+//	  {RegularRows: {A, B, C}},
+//	  {LFCRows: {A, B, C}},
+//	  {RegularRows: {Aexp, Bexp}},
+//	  {LFCRows: {C, Aexp, Bexp}},
+//	  {LFCRows: {C}},
+//	}
 func mockEmitRowsWithArbitraryLFCSequence(rowSequence []rowBundle, wg *sync.WaitGroup) func() (chan []string, chan [][]string) {
 	return func() (chan []string, chan [][]string) {
 		channel := make(chan []string)
@@ -1697,6 +1697,5 @@ func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
 				require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
 			}
 		})
-		
 	}
 }
