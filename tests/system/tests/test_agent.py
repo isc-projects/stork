@@ -167,8 +167,6 @@ def test_agent_kea_integer_overflow_in_statistics(kea_service: Kea):
 
     We cannot work around this issue in the Stork Agent. The Kea doesn't
     provide the possibility to omit the statistics that are too big.
-
-    The big numbers support was added in Kea 2.5.3.
     """
     kea_service.wait_for_detect_kea_daemons()
     metrics = kea_service.read_prometheus_metrics()
