@@ -615,8 +615,8 @@ nfpm_ver = 'v2.47.0'
 golangcilint_ver = '2.12.2'
 
 # UI-related
-node_ver = '20.20.2'
-npm_ver = '11.13.0'
+node_ver = '24.22.3'
+npm_ver = '11.21.3'
 yamlinc_ver = '0.1.10'
 openapi_generator_ver = '7.24.0'
 

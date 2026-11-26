@@ -26,8 +26,7 @@
             <p>
                 This page displays details about {{ !!activeTabMachine()?.authorized === false ? 'un' : '' }}authorized
                 machine
-                <span class="font-semibold">{{ activeTabMachine()?.hostname || activeTabMachine()?.address }}</span
-                >.
+                <span class="font-semibold">{{ activeTabMachine()?.hostname || activeTabMachine()?.address }}</span>.
             </p>
             <p *ngIf="activeTabMachine()?.authorized">
                 You can retrieve the latest machine's data from the Stork server by clicking
@@ -136,8 +135,7 @@ sudo ./stork-install-agent.sh</textarea>
                     id="unauthorized-select-button"
                 >
                     <ng-template #item let-item>
-                        <span class="p-togglebutton-label">{{ item.label }}</span
-                        ><p-badge
+                        <span class="p-togglebutton-label">{{ item.label }}</span><p-badge
                             *ngIf="item.hasBadge"
                             severity="info"
                             [value]="unauthorizedMachinesCount$ | async"
