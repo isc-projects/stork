@@ -6,6 +6,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { ActivatedRoute, provideRouter } from '@angular/router'
 import { UntypedFormBuilder } from '@angular/forms'
 import { MessageService } from '@openng/optimus-ui/api'
+import { Password } from '@openng/optimus-ui/password'
 import { BreadcrumbsComponent } from '../breadcrumbs/breadcrumbs.component'
 import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { AuthService } from '../auth.service'
@@ -281,5 +282,26 @@ describe('PasswordChangePageComponent', () => {
         const message = component.buildFeedbackMessage('newPassword', false)
         expect(message).not.toContain('New password must be different from current password.')
         expect(message).not.toContain('Passwords must match.')
+    })
+
+    it('should only reserve space for the password strength panel while it is shown', () => {
+        const passwordDebugElement = fixture.debugElement
+            .queryAll(By.directive(Password))
+            .find((de) => de.attributes['inputId'] === 'new-password')
+        expect(passwordDebugElement).not.toBeNull()
+
+        const passwordComponent = passwordDebugElement.componentInstance as Password
+        const hostElement: HTMLElement = passwordDebugElement.nativeElement
+
+        // No space is reserved until the strength panel actually opens.
+        expect(hostElement.classList.contains('password-feedback-spacer')).toBeFalse()
+
+        passwordComponent.overlayVisible = true
+        fixture.detectChanges()
+        expect(hostElement.classList.contains('password-feedback-spacer')).toBeTrue()
+
+        passwordComponent.overlayVisible = false
+        fixture.detectChanges()
+        expect(hostElement.classList.contains('password-feedback-spacer')).toBeFalse()
     })
 })
