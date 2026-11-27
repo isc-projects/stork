@@ -23,8 +23,11 @@ You can generate them explicitly ``rake sbom`` or for specific components
 will be generated and included in packages.
 
 You can verify if the SBOM files meet the requirements. There are various tools,
-but one we've been using in the past is `sbom-conformance`. Once the SBOM files
-are generate, you can verify them:
+but one we've been using in the past is `sbom-conformance`. This is a separate,
+optional tool that can be installed independently. See
+https://github.com/google/sbom-conformance for details.
+
+Once the SBOM files are generated, you can verify them:
 
 .. code-block:: shell
 
