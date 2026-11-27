@@ -10,7 +10,7 @@ import {
     WritableSignal,
 } from '@angular/core'
 import { toObservable, toSignal } from '@angular/core/rxjs-interop'
-import { merge, map, switchMap, tap, of, share, filter, catchError, Observable, Subscription } from 'rxjs'
+import { merge, map, switchMap, tap, of, share, filter, pairwise, catchError, Observable, Subscription } from 'rxjs'
 import { MessageService } from '@openng/optimus-ui/api'
 import { ButtonModule } from '@openng/optimus-ui/button'
 import { LeaseHistogram } from '../backend/model/leaseHistogram'
@@ -91,20 +91,8 @@ export class HeatMapComponent implements OnInit, OnDestroy {
     /**
      * The current blob: URL for the chart contents.
      */
-    private _chartBlobURL: string | null = null
-
-    get chartBlobURL(): string | null {
-        return this._chartBlobURL
-    }
-
-    set chartBlobURL(newURL: string | null) {
-        if (this._chartBlobURL != null) {
-            // Allow the browser to clean up the internal resources it allocated
-            // to store the prior blob and its mapping to a URL.
-            URL.revokeObjectURL(this._chartBlobURL)
-        }
-        this._chartBlobURL = newURL
-    }
+    chartBlobURL: WritableSignal<string | null> = signal(null)
+    private chartBlobURL$ = toObservable(this.chartBlobURL)
 
     /**
      * Merge the two inputs into one observable.
@@ -288,7 +276,7 @@ export class HeatMapComponent implements OnInit, OnDestroy {
         // ctx.strokeRect(0, 0, ctx.canvas.width, ctx.canvas.height)
         this.renderLegend(ctx, histogram.legendMin, histogram.legendMax)
         this.renderGrid(ctx, histogram)
-        this.updateChartBlobURL()
+        this.updateChartBlobURL(!histogram)
     }
 
     /**
@@ -385,8 +373,8 @@ export class HeatMapComponent implements OnInit, OnDestroy {
     }
 
     /**
-     * Describe the parameters of the histogram (top, bottom, bucket size) for use
-     * in explanatory text.
+     * Describe the parameters of the histogram (top, bottom, bucket size) for
+     * use in explanatory text.
      */
     private describeHistogramParams(histogram: LeaseHistogram): string {
         if (!histogram || !histogram.buckets || histogram.buckets.length != 256) {
@@ -405,9 +393,16 @@ export class HeatMapComponent implements OnInit, OnDestroy {
 
     /**
      * Create a blob: URL for the chart image and set as the href for the "Save
-     * Image" button.
+     * Image" button. If toEmpty is true, it clears the URL instead (which
+     * disables the button).
      */
-    updateChartBlobURL() {
+    updateChartBlobURL(toEmpty: boolean) {
+        const downloadButton = this.downloadButton().nativeElement
+        if (toEmpty) {
+            this.chartBlobURL = null
+            downloadButton.href = '#'
+            return
+        }
         this.canvas().nativeElement.toBlob((blob) => {
             if (!blob) {
                 this.messageService.add({
@@ -419,9 +414,8 @@ export class HeatMapComponent implements OnInit, OnDestroy {
                 return
             }
             const blobURL = URL.createObjectURL(blob)
-            const downloadButton = this.downloadButton().nativeElement
             downloadButton.href = blobURL
-            this.chartBlobURL = blobURL
+            this.chartBlobURL.set(blobURL)
             const now = new Date()
             const dateStr = now.toISOString()
             const fsSafeDateStr = dateStr.replaceAll(/[:\.]/g, '-')
@@ -447,12 +441,21 @@ export class HeatMapComponent implements OnInit, OnDestroy {
                 },
             })
         )
+        this._subscriptions.add(
+            this.chartBlobURL$.pipe(pairwise()).subscribe(([prev, _current]) => {
+                if (prev != null) {
+                    URL.revokeObjectURL(prev)
+                }
+            })
+        )
     }
 
     ngOnDestroy(): void {
-        this._subscriptions.unsubscribe()
-        // The setter for this property releases the blob URL, so this has an
+        // The pipeline for this signal releases the blob URL, so this has an
         // important side effect.
-        this.chartBlobURL = null
+        this.chartBlobURL.set(null)
+        // The pipeline that releases the signal is one of the subscriptions, so
+        // this must happen second.
+        this._subscriptions.unsubscribe()
     }
 }

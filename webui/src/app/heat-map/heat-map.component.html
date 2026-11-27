@@ -2,7 +2,6 @@
     @if (chartTitle()) {
         <div class="text-center">{{ chartTitle() }}</div>
     }
-    <a #downloadButton pButton class="p-button-text" size="small" download>Save Image <i class="pi pi-download"></i></a>
     <figure class="relative">
         @if (warning()) {
             <p class="absolute text-red-500">{{ warning() }}</p>
@@ -11,6 +10,18 @@
              content of the canvas element should contain a description
              of the chart that conveys equivalent information. -->
         <canvas #heatmapCanvas width="600" height="600" class="self-center"></canvas>
-        <figcaption>{{ chartDescription() }}</figcaption>
+        <div class="flex">
+            <figcaption>{{ chartDescription() }}</figcaption>
+            <a
+                #downloadButton
+                pButton
+                aria-label="Save Image"
+                class="p-button-text flex-none"
+                [class]="{ chart__button_disabled: chartBlobURL() === null }"
+                size="small"
+                download
+                ><i class="pi pi-download"></i
+            ></a>
+        </div>
     </figure>
 </div>

@@ -136,7 +136,7 @@ describe('SubnetTabComponent', () => {
         expect(charts.length).toBe(1)
 
         // Heat Map.
-        expect(fieldsets[3].nativeElement.innerText).toContain('Save Image')
+        expect(fieldsets[3].nativeElement.innerText).toContain('Heat Maps')
 
         // User contexts.
         expect(fieldsets[4].nativeElement.innerText).toContain('User Context')
