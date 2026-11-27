@@ -1,3 +1,46 @@
+Stork 2.4.3 released on 2026-12-09.
+
+* 630 [sec] slawek
+
+    Deactivated multipath TCP support to protect users against the
+    CVE-2026-98432 vulnerability.
+    (Gitlab #2787)
+
+* 629 [doc] marcin
+
+    Updated Stork ARM listing directories that the stork-server needs
+    access to.
+    (Gitlab #2768)
+
+* 628 [sec] piotrek
+
+    Improved the security of the machine registration REST API
+    endpoint. Disabling the machine registration setting now prevents
+    machine re-registration attempts where the agent token differs from
+    the value known to the Stork server, unless the server token is
+    provided. The agent certificate is no longer signed for rejected
+    registration requests. The Stork UI now displays a reminder to
+    disable the machine registration setting whenever possible.
+    (Gitlab #2822)
+
+* 627 [sec] marcin
+
+    Fixed CVE-2026-112196 vulnerability. The vulnerability
+    allowed for accessing events stream by unauthenticated
+    users.
+    (Gitlab #2767)
+
+* 626 [build] piotrek
+
+    Updated Go to 1.26.11 and dependencies for frontend, backend,
+    Python and Ruby.
+    (Gitlab #2780)
+
+* 625 [build] tsawka
+
+    Fix system test build.
+    (Gitlab #2804)
+
 Stork 2.4.2 released on 2026-10-07.
 
 * 624 [build] marcin
