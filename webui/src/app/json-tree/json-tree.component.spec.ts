@@ -716,6 +716,28 @@ describe('JsonTreeComponent', () => {
         const identifierValue = valueElement.nativeElement.textContent
         expect(identifierValue).toContain('ABCDEF')
     })
+
+    it('should not display a numeric ID-like value as an identifier', async () => {
+        component.key = 'pool-id'
+        component.value = 10082
+
+        fixture.detectChanges()
+
+        const valueElement = fixture.debugElement.query(By.css('.tree-level--leaf .tree-level__value'))
+        expect(valueElement.query(By.directive(IdentifierComponent))).toBeNull()
+        expect(valueElement.nativeElement.textContent).toContain('10082')
+    })
+
+    it('should not display a boolean ID-like value as an identifier', async () => {
+        component.key = 'match-client-id'
+        component.value = true
+
+        fixture.detectChanges()
+
+        const valueElement = fixture.debugElement.query(By.css('.tree-level--leaf .tree-level__value'))
+        expect(valueElement.query(By.directive(IdentifierComponent))).toBeNull()
+        expect(valueElement.nativeElement.textContent).toContain('true')
+    })
 })
 
 /**
