@@ -30,7 +30,7 @@ import (
 	storkutil "isc.org/stork/util"
 )
 
-//go:generate mockgen -package=restservice -destination=ldapauthenticatormock_test.go -source=../../ldap/authenticator.go -mock_names=Authenticator=MockLDAPAuthenticator isc.org/stork/ldap Authenticator
+//go:generate go tool mockgen -package=restservice -destination=ldapauthenticatormock_test.go -source=../../ldap/authenticator.go -mock_names=Authenticator=MockLDAPAuthenticator isc.org/stork/ldap Authenticator
 
 // Tests that create user account without necessary identifier fields is
 // rejected via REST API.

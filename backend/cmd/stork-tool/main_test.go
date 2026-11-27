@@ -67,7 +67,7 @@ func getExpectedMainFragments() []string {
 // Location of the stork-agent binary.
 const ToolBin = "./stork-tool"
 
-//go:generate mockgen -package=main -destination=ldapdrivermock_test.go isc.org/stork/ldap LDAPDriver
+//go:generate go tool mockgen -package=main -destination=ldapdrivermock_test.go isc.org/stork/ldap LDAPDriver
 
 // This test checks if all expected text fragments are documented in the man page.
 func TestCommandLineSwitchesDoc(t *testing.T) {

@@ -16,7 +16,7 @@ import (
 // Base error for the testing purposes.
 var errTest = errors.New("test error")
 
-//go:generate mockgen -package=ldap_test -destination=drivermock_test.go isc.org/stork/ldap LDAPDriver
+//go:generate go tool mockgen -package=ldap_test -destination=drivermock_test.go isc.org/stork/ldap LDAPDriver
 
 // Tests if the LDAP controller can be created.
 func TestNewLDAPController(t *testing.T) {
