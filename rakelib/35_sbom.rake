@@ -40,6 +40,7 @@ def generate_spdx_sbom(source, output, name:, version:)
     out_dir = File.dirname(output)
     FileUtils.mkdir_p(out_dir)
     sh SYFT, "scan", source,
+        "--enrich", "all",
         "--source-name", name,
         "--source-version", version,
         "--source-supplier", SBOM_SUPPLIER,
