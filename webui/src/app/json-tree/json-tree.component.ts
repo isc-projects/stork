@@ -597,9 +597,10 @@ export class JsonTreeComponent {
     /**
      * Specifies when the value is an identifier and should be displayed using
      * an identifier component.
+     * Only string values are treated as identifiers.
      */
     isIdentifier(): boolean {
-        return this.identifierRule != null
+        return typeof this._value === 'string' && this.identifierRule != null
     }
 
     /**
