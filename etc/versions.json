@@ -66,8 +66,8 @@
   "stork": {
     "currentStable": [
       {
-        "version": "2.6.0",
-        "releaseDate": "2026-10-14",
+        "version": "2.6.1",
+        "releaseDate": "2026-12-09",
         "eolDate": "2027-07-01"
       },
       {
