@@ -1,3 +1,55 @@
+Stork 2.6.1 released on 2026-12-09.
+
+* 722 [sec] slawek
+
+    Deactivated multipath TCP support to protect users against the
+    CVE-2026-98432 vulnerability.
+    (Gitlab #2787)
+
+* 721 [sec] piotrek
+
+    Improved the security of the machine registration REST API
+    endpoint. Disabling the machine registration setting now prevents
+    machine re-registration attempts where the agent token differs from
+    the value known to the Stork server, unless the server token is
+    provided. The agent certificate is no longer signed for rejected
+    registration requests. The Stork UI now displays a reminder to
+    disable the machine registration setting whenever possible.
+    (Gitlab #2802)
+
+* 720 [doc] marcin
+
+    Updated Stork ARM listing directories that the stork-server needs
+    access to.
+    (Gitlab #2766)
+
+* 719 [bug] slawek
+
+    Added more verbose and descriptive logging around the Stork agent
+    certificate and token paths that changed unintentionally in the
+    2.5.1 release. It is up to the user to move the files or re-register
+    the agent.
+    (Gitlab #2833)
+
+* 718 [sec] marcin
+
+    Fixed CVE-2026-112196 vulnerability. The vulnerability
+    allowed for accessing events stream by unauthenticated
+    users.
+    (Gitlab #2760)
+
+* 717 [build] marcin, piotrek
+
+    Updated Go to 1.26.11 and dependencies for frontend, backend,
+    Python and Ruby.
+    (Gitlab #2779)
+
+* 716 [build] tsawka
+
+    Enabled Git submodule initialization in the system tests CI job,
+    fixes tests relying on LDAP hook.
+    (Gitlab #2782)
+
 Stork 2.6.0 released on 2026-10-14.
 
 * 715 [ui] piotrek
