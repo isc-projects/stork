@@ -1465,7 +1465,7 @@ type rowBundle struct {
 //	  {LFCRows: {C, Aexp, Bexp}},
 //	  {LFCRows: {C}},
 //	}
-func mockEmitRowsWithArbitraryLFCSequence(rowSequence []rowBundle, wg *sync.WaitGroup) func() (chan []string, chan [][]string) {
+func mockEmitRowsWithArbitraryLFCSequence(rowSequence []rowBundle) func() (chan []string, chan [][]string) {
 	return func() (chan []string, chan [][]string) {
 		channel := make(chan []string)
 		afterLFCChan := make(chan [][]string)
@@ -1479,7 +1479,6 @@ func mockEmitRowsWithArbitraryLFCSequence(rowSequence []rowBundle, wg *sync.Wait
 					afterLFCChan <- bundle.LFCRows
 				}
 			}
-			wg.Done()
 		}()
 		return channel, afterLFCChan
 	}
@@ -1488,7 +1487,7 @@ func mockEmitRowsWithArbitraryLFCSequence(rowSequence []rowBundle, wg *sync.Wait
 // Create a mock RowSource which will emit the groups of rows, one at a time,
 // into the channel when started, pausing between each group until signaled via
 // the readCh. It will signal the wait group when this is all complete.
-func makeMockRowSourceWithLFCSwap(ctrl *gomock.Controller, beforeRows, lfcRows, afterRows [][]string) (RowSource, *sync.WaitGroup) {
+func makeMockRowSourceWithLFCSwap(ctrl *gomock.Controller, beforeRows, lfcRows, afterRows [][]string) RowSource {
 	return makeMockRowSourceWithArbitraryLFCSequence(ctrl,
 		[]rowBundle{
 			{RegularRows: beforeRows},
@@ -1502,16 +1501,14 @@ func makeMockRowSourceWithLFCSwap(ctrl *gomock.Controller, beforeRows, lfcRows, 
 // WaitGroup when this is all complete. See
 // [mockEmitRowsWithArbitraryLFCSequence] for an explanation of what goes in
 // rowSequence.
-func makeMockRowSourceWithArbitraryLFCSequence(ctrl *gomock.Controller, rowSequence []rowBundle) (RowSource, *sync.WaitGroup) {
+func makeMockRowSourceWithArbitraryLFCSequence(ctrl *gomock.Controller, rowSequence []rowBundle) RowSource {
 	rowSource := NewMockRowSource(ctrl)
-	wg := sync.WaitGroup{}
-	wg.Add(1)
 	rowSource.
 		EXPECT().
 		Start().
-		DoAndReturn(mockEmitRowsWithArbitraryLFCSequence(rowSequence, &wg))
+		DoAndReturn(mockEmitRowsWithArbitraryLFCSequence(rowSequence))
 	rowSource.EXPECT().Stop()
-	return rowSource, &wg
+	return rowSource
 }
 
 // Verify that [MemfileSnooper.GetSnapshot] omits leases from the
@@ -1535,7 +1532,7 @@ func TestMemfileSnooperGetSnapshotExcludesDeletedLeasesAfterLFC(t *testing.T) {
 			{"192.0.2.4", "00:01:02:03:04:04", "", "180", "1784635778", "1", "0", "0", "", "0", "", "0"},
 		}
 
-		rowSource, wg := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, lfcRows, [][]string{})
+		rowSource := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, lfcRows, [][]string{})
 
 		memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
 		require.NoError(t, err)
@@ -1544,7 +1541,6 @@ func TestMemfileSnooperGetSnapshotExcludesDeletedLeasesAfterLFC(t *testing.T) {
 		err = memfileSnooper.Start()
 		require.NoError(t, err)
 
-		wg.Wait()
 		// Require that all of the goroutines in this bubble become blocked on
 		// channel reads, ensuring that the postLFCChan message is handled prior to
 		// taking the snapshot.
@@ -1580,7 +1576,7 @@ func TestMemfileSnooperGetSnapshotOmitsLFCLeasesSupersededByNewData(t *testing.T
 			{"192.0.2.4", "00:01:02:03:04:04", "01:02:03:04", "0", "1791493393", "1", "0", "0", "", "2", "", "0"},
 		}
 
-		rowSource, wg := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, lfcRows, afterRows)
+		rowSource := makeMockRowSourceWithLFCSwap(ctrl, beforeRows, lfcRows, afterRows)
 
 		memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
 		require.NoError(t, err)
@@ -1589,7 +1585,6 @@ func TestMemfileSnooperGetSnapshotOmitsLFCLeasesSupersededByNewData(t *testing.T
 		err = memfileSnooper.Start()
 		require.NoError(t, err)
 
-		wg.Wait()
 		// Require that all of the goroutines in this bubble become blocked on
 		// channel reads, ensuring that the postLFCChan message is handled prior to
 		// taking the snapshot.
@@ -1665,7 +1660,7 @@ func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
-			rowSource, wg := makeMockRowSourceWithArbitraryLFCSequence(ctrl, rowSequence[:limit])
+			rowSource := makeMockRowSourceWithArbitraryLFCSequence(ctrl, rowSequence[:limit])
 
 			memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
 			require.NoError(t, err)
@@ -1674,7 +1669,6 @@ func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
 			err = memfileSnooper.Start()
 			require.NoError(t, err)
 
-			wg.Wait()
 			// Require that all of the goroutines in this bubble become blocked on
 			// channel reads, ensuring that the postLFCChan message is handled prior to
 			// taking the snapshot.
@@ -1684,16 +1678,10 @@ func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
 			memfileSnooper.Stop()
 
 			// Assert
-			switch limit {
-			case 1:
+			switch {
+			case limit <= 2:
 				require.Len(t, finalSnapshot, 1, "Incorrect results after limit %d", limit)
-			case 2:
-				require.Len(t, finalSnapshot, 1, "Incorrect results after limit %d", limit)
-			case 3:
-				require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
-			case 4:
-				require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
-			case 5:
+			default:
 				require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
 			}
 		})
