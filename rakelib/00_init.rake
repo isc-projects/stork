@@ -64,7 +64,7 @@ end
 # Prints the version of the task or a not-found message if it is a prerequisite.
 # missing_message - optional custom text when the tool is not in PATH (useful for
 # optional tools that should not tell the user they "must" install it).
-def report_version_task(task_name, label: nil, version_flag: '--version', version_pattern:, missing_message: nil)
+def report_version(task_name, label: nil, version_flag: '--version', version_pattern:, missing_message: nil)
     if !Rake::Task.task_defined? task_name
         fail "Unknown task #{task_name}"
     end
@@ -850,11 +850,11 @@ DOCKER_BUILDX = docker_plugin("docker-buildx", "buildx")
 
 # Toolkits
 node = require_manual_install_on("node", any_system)
-report_version_task(node, label: "Node.js", version_pattern: /^v(\d+\.\d+(?:\.\d+)?)/)
+report_version(node, label: "Node.js", version_pattern: /^v(\d+\.\d+(?:\.\d+)?)/)
 
 NPM = require_manual_install_on("npm", any_system)
 Rake::Task[NPM].enhance [node]
-report_version_task(NPM, label: "npm", version_pattern: /^(\d+\.\d+(?:\.\d+)?)/)
+report_version(NPM, label: "npm", version_pattern: /^(\d+\.\d+(?:\.\d+)?)/)
 
 NPX = require_manual_install_on("npx", any_system)
 Rake::Task[NPX].enhance [NPM]
@@ -867,11 +867,11 @@ end
 add_version_guard(OPENAPI_GENERATOR, openapi_generator_ver)
 
 GO = require_manual_install_on("go", any_system)
-report_version_task(GO, label: "Go", version_flag: "version", version_pattern: /go version go(\d+\.\d+(?:\.\d+)?)/)
+report_version(GO, label: "Go", version_flag: "version", version_pattern: /go version go(\d+\.\d+(?:\.\d+)?)/)
 
 # Optional OS tool (unlike NODE/NPM/GO).
 SYFT = require_manual_install_on("syft", any_system)
-report_version_task(SYFT, label: "Syft", version_flag: "version",
+report_version(SYFT, label: "Syft", version_flag: "version",
                     version_pattern: /Version:\s+(\d+\.\d+(?:\.\d+)?)/,
                     missing_message: "Syft not found; SBOM generation will be skipped")
 
