@@ -11,6 +11,7 @@ import (
 	"go.uber.org/mock/gomock"
 	agentapi "isc.org/stork/api"
 	keaconfig "isc.org/stork/daemoncfg/kea"
+	keadata "isc.org/stork/daemondata/kea"
 	"isc.org/stork/datamodel/daemonname"
 	dbops "isc.org/stork/server/database"
 	dbmodel "isc.org/stork/server/database/model"
@@ -1278,4 +1279,72 @@ func TestGetLeasesFromDaemonRemovesExpiredOrDeletedLeases(t *testing.T) {
 	require.EqualValues(t, count, 1)
 	require.Len(t, pulledLeases, 1)
 	require.Equal(t, "192.168.1.180", pulledLeases[0].IPAddress)
+}
+
+// Verify that [getLeasesFromDaemon] drops expired-reclaimed and released
+// leases.
+func TestGetLeasesFromDaemonDropsExpiredReclaimedReleasedLeases(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	_ = dbmodel.InitializeSettings(db, 0)
+
+	daemonServer, _ := dbmodeltest.NewKeaDHCPv4Server(db)
+	err := daemonServer.Configure(`{ "Dhcp4": {
+		"lease-database": {
+			"type": "memfile",
+			"lfc-interval": 3600,
+			"name": "/var/lib/kea/kea-leases4.csv"
+		},
+		"subnet4": [
+			{ "id": 67, "subnet": "192.168.1.0/24" }
+		]
+	}}`)
+	require.NoError(t, err)
+	daemon, err := daemonServer.GetDaemon()
+	require.NoError(t, err)
+
+	testHelperAddDemoSubnet(t, db, daemon, "192.168.1.0/24")
+
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	mockLeases := storkutil.ZipPairs(
+		[]*agentapi.ReceiveKeaLeasesRsp{{Lease: &agentapi.Lease{
+			IpAddress:     "192.168.1.7",
+			HwAddress:     "01:02:03:04:05:06",
+			State:         keadata.LeaseStateExpiredReclaimed,
+			Cltt:          1001,
+			ValidLifetime: 3600,
+			SubnetID:      67,
+			Family:        4,
+		}}, {Lease: &agentapi.Lease{
+			IpAddress:     "192.168.1.8",
+			HwAddress:     "02:03:04:05:06:07",
+			State:         keadata.LeaseStateReleased,
+			Cltt:          1002,
+			ValidLifetime: 3600,
+			SubnetID:      67,
+			Family:        4,
+		}}},
+		[]error{nil},
+	)
+	fa := NewMockConnectedAgents(ctrl)
+	fa.EXPECT().ReceiveKeaLeases(gomock.Any(), gomock.Any(), gomock.Eq(uint64(0))).Return(mockLeases)
+
+	puller, err := NewLeasesPuller(db, fa)
+	require.NoError(t, err)
+	defer puller.Shutdown()
+	filters := dbmodel.LeasesByPageFilters{}
+
+	// Act
+	err = puller.getLeasesFromDaemon(daemon)
+	pulledLeases, count, errSecond := dbmodel.GetLeasesByPage(db, 0, 10, filters, "", "")
+
+	// Assert
+	require.NoError(t, err)
+	require.NoError(t, errSecond)
+	require.EqualValues(t, count, 0)
+	require.Len(t, pulledLeases, 0)
 }

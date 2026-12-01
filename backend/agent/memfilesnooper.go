@@ -660,7 +660,7 @@ func (ms *RealMemfileSnooper) getSnapshotLockless() []*keadata.Lease {
 			log.WithField("existingLease", existingLease).Trace("getSnapshotLockless: matches existing lease")
 			// Delete the lease from the snapshot if it was deleted or is expired.
 			switch {
-			case !lease.DeletedAt.IsZero() || lease.State == keadata.LeaseStateExpiredReclaimed:
+			case !lease.DeletedAt.IsZero() || lease.State == keadata.LeaseStateExpiredReclaimed || lease.State == keadata.LeaseStateReleased:
 				log.Trace("getSnapshotLockless: deleting lease because it's deleted or expired")
 				delete(index, key)
 				deletedIndices[existsIdx] = struct{}{}
@@ -680,7 +680,7 @@ func (ms *RealMemfileSnooper) getSnapshotLockless() []*keadata.Lease {
 		} else {
 			log.Trace("getSnapshotLockless: lease is new")
 			// Don't add to the snapshot if the lease is already deleted or expired.
-			if lease.DeletedAt.IsZero() && lease.State != keadata.LeaseStateExpiredReclaimed {
+			if lease.DeletedAt.IsZero() && lease.State != keadata.LeaseStateExpiredReclaimed && lease.State != keadata.LeaseStateReleased {
 				log.Trace("getSnapshotLockless: added lease to snapshot")
 				snapshot = append(snapshot, lease)
 				index[key] = len(snapshot) - 1
@@ -783,7 +783,7 @@ func (ms *RealMemfileSnooper) processLFCSnapshot(snapshot [][]string) {
 		}
 		key := newLeaseKey(update)
 		snapshotLease, isStillInLeasefile := leasesInSnapshot[key]
-		if !isStillInLeasefile || snapshotLease.State == keadata.LeaseStateExpiredReclaimed {
+		if !isStillInLeasefile || snapshotLease.State == keadata.LeaseStateExpiredReclaimed || snapshotLease.State == keadata.LeaseStateReleased {
 			update.DeletedAt = deletedNow
 		}
 	}

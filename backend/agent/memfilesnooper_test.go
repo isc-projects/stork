@@ -1628,9 +1628,9 @@ func TestMemfileSnooperGetSnapshotPreservesLeasesThatWereDeletedThenReplaced(t *
 	require.Equal(t, keadata.LeaseStateDefault, snapshot[0].State)
 }
 
-// Verify that the [GetSnapshot] function doesn't include leases that
-// are in the expired-reclaimed state in particular circumstances
-// identified here:
+// Verify that the [GetSnapshot] function doesn't include leases that are in the
+// expired-reclaimed or released states in particular circumstances identified
+// here:
 // https://gitlab.isc.org/isc-projects/stork/-/merge_requests/1548#note_788807
 func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
 	exampleRow := func(state uint32, lifetime uint64) []string {
@@ -1649,41 +1649,44 @@ func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
 			"0",
 		}
 	}
-	rowSequence := []rowBundle{
-		{RegularRows: [][]string{exampleRow(keadata.LeaseStateDefault, 72)}},
-		{LFCRows: [][]string{exampleRow(keadata.LeaseStateDefault, 72)}},
-		{LFCRows: [][]string{exampleRow(keadata.LeaseStateExpiredReclaimed, 72)}},
-		{RegularRows: [][]string{exampleRow(keadata.LeaseStateExpiredReclaimed, 0)}},
-		{LFCRows: [][]string{}},
-	}
-	for limit := 1; limit <= len(rowSequence); limit++ {
-		synctest.Test(t, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			defer ctrl.Finish()
-			rowSource := makeMockRowSourceWithArbitraryLFCSequence(ctrl, rowSequence[:limit])
+	excludedStates := []uint32{keadata.LeaseStateExpiredReclaimed, keadata.LeaseStateReleased}
+	for _, excludedState := range excludedStates {
+		rowSequence := []rowBundle{
+			{RegularRows: [][]string{exampleRow(keadata.LeaseStateDefault, 72)}},
+			{LFCRows: [][]string{exampleRow(keadata.LeaseStateDefault, 72)}},
+			{LFCRows: [][]string{exampleRow(excludedState, 72)}},
+			{RegularRows: [][]string{exampleRow(excludedState, 0)}},
+			{LFCRows: [][]string{}},
+		}
+		for limit := 1; limit <= len(rowSequence); limit++ {
+			synctest.Test(t, func(t *testing.T) {
+				ctrl := gomock.NewController(t)
+				defer ctrl.Finish()
+				rowSource := makeMockRowSourceWithArbitraryLFCSequence(ctrl, rowSequence[:limit])
 
-			memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
-			require.NoError(t, err)
+				memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
+				require.NoError(t, err)
 
-			// Act
-			err = memfileSnooper.Start()
-			require.NoError(t, err)
+				// Act
+				err = memfileSnooper.Start()
+				require.NoError(t, err)
 
-			// Require that all of the goroutines in this bubble become blocked on
-			// channel reads, ensuring that the postLFCChan message is handled prior to
-			// taking the snapshot.
-			synctest.Wait()
+				// Require that all of the goroutines in this bubble become blocked on
+				// channel reads, ensuring that the postLFCChan message is handled prior to
+				// taking the snapshot.
+				synctest.Wait()
 
-			finalSnapshot := memfileSnooper.GetSnapshot()
-			memfileSnooper.Stop()
+				finalSnapshot := memfileSnooper.GetSnapshot()
+				memfileSnooper.Stop()
 
-			// Assert
-			switch {
-			case limit <= 2:
-				require.Len(t, finalSnapshot, 1, "Incorrect results after limit %d", limit)
-			default:
-				require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
-			}
-		})
+				// Assert
+				switch {
+				case limit <= 2:
+					require.Len(t, finalSnapshot, 1, "Incorrect results after limit %d", limit)
+				default:
+					require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
+				}
+			})
+		}
 	}
 }

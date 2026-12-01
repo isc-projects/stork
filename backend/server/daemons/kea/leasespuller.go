@@ -271,7 +271,7 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 				if response.Lease == nil {
 					return errors.New("unexpected nil Lease inside ReceiveKeaLeases response")
 				}
-				if response.Lease.State == keadata.LeaseStateExpiredReclaimed {
+				if response.Lease.State == keadata.LeaseStateExpiredReclaimed || response.Lease.State == keadata.LeaseStateReleased {
 					// Don't store expired-reclaimed leases.
 					log.WithField("ip", response.Lease.IpAddress).Warn("Discarding expired-reclaimed lease to IP")
 					continue
