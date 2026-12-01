@@ -4,6 +4,44 @@ import { ConfirmationService, MessageService } from '@openng/optimus-ui/api'
 import { HostTabComponent } from './host-tab.component'
 import { toastDecorator } from '../utils-stories'
 import { provideRouter, withHashLocation } from '@angular/router'
+import { within, expect } from 'storybook/test'
+
+/**
+ * Mocked response with the leases of the host. The delay makes the lease
+ * search progress visible in the stories.
+ */
+const leasesMock = {
+    url: 'http://localhost/api/leases?hostId=1',
+    method: 'GET',
+    status: 200,
+    delay: 2000,
+    response: {
+        items: [
+            {
+                clientId: '61:62:61:62',
+                cltt: 1798789879,
+                daemonId: 4,
+                daemonLabel: 'DHCPv4@agent-kea',
+                hostname: 'client-1.example.org',
+                hwAddress: '1f:1e:1f:1e:1f:1e',
+                id: 1,
+                ipAddress: '192.0.2.23',
+                localSubnetId: 1,
+                state: 0,
+                userContext: {
+                    'lease-context': {
+                        array: [42, 0.24, 'string', true, null],
+                        nested: { bool: true, nested: { array: [1, 2, 3] }, number: 42, string: 'foobar' },
+                    },
+                },
+                validLifetime: 3600,
+            },
+        ],
+        conflicts: null,
+        erredDaemons: null,
+        total: 1,
+    },
+}
 
 export default {
     title: 'App/HostTab',
@@ -26,19 +64,7 @@ export default {
         toastDecorator,
     ],
     parameters: {
-        mockData: [
-            {
-                url: 'http://localhost/api/leases?hostId=1',
-                method: 'GET',
-                status: 200,
-                delay: 2000,
-                response: {
-                    items: [],
-                    conflicts: 0,
-                    erredDaemons: 0,
-                },
-            },
-        ],
+        mockData: [leasesMock],
     },
 } as Meta
 
@@ -71,6 +97,7 @@ export const ViewDhcpv4Host: Story = {
                     nextServer: '192.0.2.2',
                     serverHostname: 'myserver.example.org',
                     bootFileName: '/tmp/bootfile',
+                    ipReservations: [{ address: '192.0.2.23' }],
                 },
                 {
                     daemonId: 2,
@@ -80,6 +107,7 @@ export const ViewDhcpv4Host: Story = {
                     nextServer: '192.0.2.2',
                     serverHostname: 'myserver.example.org',
                     bootFileName: '/tmp/bootfile',
+                    ipReservations: [{ address: '192.0.2.23' }],
                 },
             ],
         },
@@ -134,5 +162,36 @@ export const ViewDhcpv6Host: Story = {
                 },
             ],
         },
+    },
+}
+
+export const TestLeasesAreFetched: Story = {
+    args: ViewDhcpv4Host.args,
+    globals: {
+        role: 'super-admin',
+    },
+    parameters: {
+        // Respond quickly to keep the test short.
+        mockData: [{ ...leasesMock, delay: 200 }],
+    },
+    play: async ({ canvasElement, userEvent }) => {
+        // Arrange
+        const canvas = within(canvasElement)
+        const reservationsFieldset = await canvas.findByRole('group', { name: /IP Reservations/ })
+        const reservations = within(reservationsFieldset)
+
+        // Act + Assert
+        await expect(reservations.queryByText(/No IP reservations configured/)).not.toBeInTheDocument()
+        // We should have a "lease in use" information.
+        await expect(await reservations.findByText(/in use/, {}, { timeout: 1000 })).toBeInTheDocument()
+        // Lease details are hidden up front. We need to click the toggle button.
+        const reservationRow = (await reservations.findByText('192.0.2.23')).closest('tr') as HTMLElement
+        await expect(reservationRow).not.toBeNull()
+        const button = within(reservationRow).getByRole('button')
+        await userEvent.click(button)
+
+        await expect(
+            await reservations.findByText(/Found 1 assigned lease with the expiration time at/)
+        ).toBeInTheDocument()
     },
 }
