@@ -43,7 +43,7 @@ describe('HostTabComponent', () => {
         msgService = fixture.debugElement.injector.get(MessageService)
         authService = fixture.debugElement.injector.get(AuthService)
         spyOn(authService, 'superAdmin').and.returnValue(true)
-        component.canGetLeases = true
+        component.canGetLeases.set(true)
         fixture.detectChanges()
     })
 
@@ -310,6 +310,8 @@ describe('HostTabComponent', () => {
             id: 1,
         }
         component.host = host
+        // The leases are fetched by an effect that runs during change detection.
+        fixture.detectChanges()
         expect(dhcpApi.getLeases).toHaveBeenCalled()
         expect(msgService.add).toHaveBeenCalled()
     })
@@ -547,7 +549,7 @@ describe('HostTabComponent', () => {
         }
         fakeLeases.conflicts.push(2)
         spy.and.returnValue(of(fakeLeases))
-        component.canGetLeases = true
+        component.canGetLeases.set(true)
         component.refreshLeases()
         expect(dhcpApi.getLeases).toHaveBeenCalled()
         fixture.detectChanges()
