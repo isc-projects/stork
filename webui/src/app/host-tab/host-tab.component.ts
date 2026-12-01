@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core'
+import { Component, EventEmitter, Input, Output, inject, signal, effect, untracked } from '@angular/core'
 
 import { ConfirmationService, MessageService } from '@openng/optimus-ui/api'
 import { Host, Lease, LeasesSearchErredDaemon, LocalHost } from '../backend'
@@ -203,7 +203,29 @@ export class HostTabComponent {
      * Flag stating whether user has privileges to get leases via Stork server.
      * This value is set by appHasAccess EventEmitter of the ManagedAccessDirective used in the HTML template of this component.
      */
-    canGetLeases: boolean = false
+    canGetLeases = signal<boolean>(false)
+
+    /**
+     * ID of the currently displayed host. It is used by the effect fetching the leases.
+     */
+    private _currentHostID = signal<number | null>(null)
+
+    /**
+     * Effect fetching the leases for the displayed host once the user's privileges are known.
+     * The privileges are reported by the ManagedAccess directive after the host input is set,
+     * so the effect reacts to both values.
+     */
+    privilegesChangeEffect = effect(() => {
+        const hostId = this._currentHostID()
+        if (hostId == null || !this.canGetLeases()) {
+            return
+        }
+        untracked(() => {
+            if (!this._leasesForHosts.has(hostId)) {
+                this._fetchLeases(hostId)
+            }
+        })
+    })
 
     /**
      * Returns information about currently selected host.
@@ -234,19 +256,18 @@ export class HostTabComponent {
             hostname: [],
             ipReservations: [],
         }
-        // The host is null if the tab with a list of hosts is selected.
+        // The host can be null when no host is provided to the component.
         if (!this.currentHost) {
+            this._currentHostID.set(null)
             return
         }
+
+        this._currentHostID.set(host.id)
         // Check if we already have lease information for this host.
         const leasesForHost = this._leasesForHosts.get(host.id)
         if (leasesForHost) {
             // We have the lease information already. Let's use it.
             this.currentLeases = leasesForHost
-        } else {
-            // We don't have lease information for this host. Need to
-            // fetch it from Kea servers via Stork server.
-            this._fetchLeases(host.id)
         }
         this.displayBootFields = !!this.currentHost.localHosts?.some(
             (lh) => lh.nextServer || lh.serverHostname || lh.bootFileName
@@ -367,7 +388,7 @@ export class HostTabComponent {
      */
     private _fetchLeases(hostId) {
         // In case of no privileges, just return.
-        if (!this.canGetLeases) {
+        if (!this.canGetLeases()) {
             return
         }
 

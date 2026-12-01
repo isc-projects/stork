@@ -32,7 +32,7 @@
                     icon="pi pi-refresh"
                     (click)="refreshLeases()"
                     appAccessEntity="leases"
-                    (appHasAccess)="canGetLeases = $event"
+                    (appHasAccess)="canGetLeases.set($event)"
                 ></p-button>
                 @if (hasAnyLocalHostFromDatabase()) {
                     <p-button
