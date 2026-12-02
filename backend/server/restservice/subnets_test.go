@@ -1565,7 +1565,6 @@ func TestCreateSubnet4BeginSubmit(t *testing.T) {
 									"ddns-replace-client-name": "client-name",
 									"ddns-send-updates": true,
 									"ddns-update-on-renew": true,
-									"ddns-conflict-resolution-mode": "",
 									"option-data": [
 										{
 											"code": 3,
@@ -2663,7 +2662,6 @@ func TestUpdateSubnet4BeginSubmit(t *testing.T) {
 									"ddns-replace-client-name": "client-name",
 									"ddns-send-updates": true,
 									"ddns-update-on-renew": true,
-									"ddns-conflict-resolution-mode": "",
 									"hostname-char-replacement": "x",
 									"hostname-char-set":         "[^A-Za-z0-9.-]",
 									"option-data": [
@@ -3789,7 +3787,6 @@ func TestUpdateSubnet6BeginSubmit(t *testing.T) {
 									"ddns-replace-client-name": "client-name",
 									"ddns-send-updates": true,
 									"ddns-update-on-renew": true,
-									"ddns-conflict-resolution-mode": "",
 									"pool-id": 2345,
 									"option-data": [
 										{

@@ -42,7 +42,7 @@ func convertSharedNetworkParametersToRestAPI(keaParameters keaconfig.SharedNetwo
 			DdnsSendUpdates:            keaParameters.DDNSSendUpdates,
 			DdnsUpdateOnRenew:          keaParameters.DDNSUpdateOnRenew,
 			DdnsUseConflictResolution:  keaParameters.DDNSUseConflictResolution,
-			DdnsConflictResolutionMode: keaParameters.DDNSConflictResolutionMode,
+			DdnsConflictResolutionMode: storkutil.NullifyEmptyString(keaParameters.DDNSConflictResolutionMode),
 			DdnsTTLPercent:             keaParameters.DDNSTTLPercent,
 		},
 		KeaConfigHostnameCharParameters: models.KeaConfigHostnameCharParameters{
@@ -207,7 +207,7 @@ func (r *RestAPI) convertSharedNetworkFromRestAPI(restSharedNetwork *models.Shar
 					DDNSSendUpdates:            keaParameters.DdnsSendUpdates,
 					DDNSUpdateOnRenew:          keaParameters.DdnsUpdateOnRenew,
 					DDNSUseConflictResolution:  keaParameters.DdnsUseConflictResolution,
-					DDNSConflictResolutionMode: keaParameters.DdnsConflictResolutionMode,
+					DDNSConflictResolutionMode: storkutil.NullifyEmptyString(keaParameters.DdnsConflictResolutionMode),
 					DDNSTTLPercent:             keaParameters.DdnsTTLPercent,
 				},
 				HostnameCharParameters: keaconfig.HostnameCharParameters{
