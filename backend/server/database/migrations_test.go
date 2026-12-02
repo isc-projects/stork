@@ -6,7 +6,6 @@ import (
 	"math/big"
 	"math/rand"
 	"sort"
-	"strings"
 	"testing"
 
 	"github.com/go-pg/pg/v10"
@@ -24,7 +23,7 @@ import (
 
 // Current schema version. This value must be bumped up every
 // time the schema is updated.
-const expectedSchemaVersion int64 = 80
+const expectedSchemaVersion int64 = 81
 
 // Common function which tests a selected migration action.
 func testMigrateAction(t *testing.T, db *dbops.PgDB, expectedOldVersion, expectedNewVersion int64, action ...string) {
@@ -1024,14 +1023,14 @@ func TestMigration73BackfillServerTag(t *testing.T) {
 	require.Nil(t, daemons[3].KeaDaemon.ServerTag)
 }
 
-// Test that the user can log in after the 80 migration increases the bcrypt
+// Test that the user can log in after the 81 migration increases the bcrypt
 // cost of the password hash, and after the migration is reverted.
-func TestMigration80BcryptHashCost(t *testing.T) {
+func TestMigration81BcryptHashCost(t *testing.T) {
 	// Arrange
 	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
 	defer teardown()
 
-	_, _, err := dbops.Migrate(db, "down", "79")
+	_, _, err := dbops.Migrate(db, "down", "80")
 	require.NoError(t, err)
 
 	user := &dbmodel.SystemUser{
@@ -1040,39 +1039,39 @@ func TestMigration80BcryptHashCost(t *testing.T) {
 		Lastname: "Kowalski",
 		Name:     "Jan",
 	}
-	_, err = dbmodel.CreateUserWithPassword(db, user, "pass79")
+	_, err = dbmodel.CreateUserWithPassword(db, user, "pass80")
 	require.NoError(t, err)
 
 	// Act
-	_, _, err = dbops.Migrate(db, "up", "80")
+	_, _, err = dbops.Migrate(db, "up", "81")
 	require.NoError(t, err)
 
 	// Assert
 	// The password hashed before the migration is still valid.
-	ok, err := dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass79")
+	ok, err := dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass80")
 	require.NoError(t, err)
 	require.True(t, ok)
 
 	// Password is updated so it is now hashed with the higher cost.
-	err = dbmodel.SetPassword(db, user.ID, "pass80")
+	err = dbmodel.SetPassword(db, user.ID, "pass81")
 	require.NoError(t, err)
 
-	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass80")
+	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass81")
 	require.NoError(t, err)
 	require.True(t, ok)
 
 	// Act
-	_, _, err = dbops.Migrate(db, "down", "79")
+	_, _, err = dbops.Migrate(db, "down", "80")
 	require.NoError(t, err)
 
 	// Assert
 	// The password hashed with the higher cost is still valid after the
 	// migration is reverted.
-	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass80")
+	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass81")
 	require.NoError(t, err)
 	require.True(t, ok)
 
-	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass79")
+	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass80")
 	require.NoError(t, err)
 	require.False(t, ok)
 }
