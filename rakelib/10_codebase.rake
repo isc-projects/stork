@@ -69,10 +69,12 @@ CLEAN.append CODE_GEN_BINARY_FILE
 ### Swagger ###
 ###############
 
+yamlinc_codebase = ["backend/cmd/yamlinc/main.go"]
+
 SWAGGER_FILE = 'api/swagger.yaml'
 swagger_api_files = FileList['api/*.yaml'].exclude(SWAGGER_FILE)
-file SWAGGER_FILE => swagger_api_files do
-    sh "api/merge.sh"
+file SWAGGER_FILE => [GO] + swagger_api_files + yamlinc_codebase do
+    sh GO, "run", "backend/cmd/yamlinc/main.go", "-input", "api/swagger.in.yaml", "-output", "api/swagger.yaml"
     sh "touch", "-c", SWAGGER_FILE
 end
 CLEAN.append SWAGGER_FILE
