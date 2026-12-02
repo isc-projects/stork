@@ -327,6 +327,11 @@ func (rs *FSNotifyRowSource) readToEOF() {
 func (rs *FSNotifyRowSource) readToEOFAfterLFC() {
 	lfcFile, err := os.Open(rs.lfcPath)
 	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			log.WithField("lfcPath", rs.lfcPath).
+				Trace("readToEOFAfterLFC: LFC file does not exist, which is fine")
+			return
+		}
 		log.WithError(err).Warn("unable to open post-LFC lease file")
 		return
 	}
@@ -387,6 +392,7 @@ func (rs *FSNotifyRowSource) Start() (chan []string, chan [][]string) {
 	}
 	go func() {
 		// Ensure that we read everything that's already in the file when this starts.
+		rs.readToEOFAfterLFC()
 		rs.readToEOF()
 		for {
 			select {
@@ -756,7 +762,11 @@ func (ms *RealMemfileSnooper) appendLease(lease *keadata.Lease) {
 }
 
 func (ms *RealMemfileSnooper) processLFCSnapshot(snapshot [][]string) {
+	// TODO: review the time and memory complexity of this function if we have
+	// performance problems.
 	leasesInSnapshot := map[leaseKey]*keadata.Lease{}
+	// Step 1: parse the rows of the LFC snapshot into lease structures and build
+	// an index of them, keyed on IP/DUID/MAC/ClientID.
 	for _, row := range snapshot {
 		// Always use CLTT 0 so that none of the rows are suppressed;
 		// we need duplicates to tell what was deleted.
@@ -777,6 +787,11 @@ func (ms *RealMemfileSnooper) processLFCSnapshot(snapshot [][]string) {
 	deletedNow := time.Now()
 	ms.mutex.Lock()
 	defer ms.mutex.Unlock()
+	// Step 2: Check each lease update that has been stored so far against the
+	// index of leases from the LFC snapshot. Mark the lease update as deleted if
+	// it does not appear in the LFC snapshot. Mark the LFC snapshot entry as used
+	// if it matched a lease update that's already known about.
+	snapshotLeasesUsed := map[leaseKey]any{}
 	for _, update := range ms.leaseUpdates {
 		if !update.DeletedAt.IsZero() {
 			continue
@@ -785,6 +800,17 @@ func (ms *RealMemfileSnooper) processLFCSnapshot(snapshot [][]string) {
 		snapshotLease, isStillInLeasefile := leasesInSnapshot[key]
 		if !isStillInLeasefile || snapshotLease.State == keadata.LeaseStateExpiredReclaimed || snapshotLease.State == keadata.LeaseStateReleased {
 			update.DeletedAt = deletedNow
+		} else if isStillInLeasefile {
+			snapshotLeasesUsed[key] = true
+		}
+	}
+	// Step 3: The LFC snapshot leases that aren't marked as used are leases which
+	// correspond to updates that the agent did not see. Put those leases into
+	// history of updates.
+	for key, snapshotLease := range leasesInSnapshot {
+		_, snapshotLeaseUsed := snapshotLeasesUsed[key]
+		if !snapshotLeaseUsed {
+			ms.leaseUpdates = append(ms.leaseUpdates, snapshotLease)
 		}
 	}
 }

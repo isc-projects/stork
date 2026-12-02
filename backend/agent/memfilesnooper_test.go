@@ -262,6 +262,7 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 			time.Sleep(delay)
 
 			// Collect the after LFC rows from that channel.
+			startupLFCRows := <-afterLFCChan
 			afterLFCRows := <-afterLFCChan
 			log.Trace("stored from afterLFCRows")
 
@@ -275,6 +276,7 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 			// Assert
 			require.NoError(t, collectErr1)
 			require.NoError(t, collectErr2)
+			require.Len(t, startupLFCRows, 0)           // Should be nothing in the LFC file
 			require.Len(t, parsedRows, expectedRows1)   // Initial file contents
 			require.Len(t, parsedRows2, expectedRows2)  // Second file contents
 			require.Len(t, afterLFCRows, expectedRows1) // Same as initial file
@@ -467,6 +469,65 @@ func TestRowSourcePreconditions(t *testing.T) {
 		grCount2 := runtime.NumGoroutine()
 		require.Equal(t, grCount, grCount2, "the number of goroutines running changed after calling .Start() a second time")
 	})
+}
+
+// Verify that [RowSource] emits LFC rows if there's anything in the LFC file
+// when it starts.
+func TestRowSourceProducesRowsFromLFCFileOnStartup(t *testing.T) {
+	// Arrange
+	infile := "testdata/small-leases4-initlfc.csv"
+	expectedHeaders := []string{
+		"address",
+		"hwaddr",
+		"client_id",
+		"valid_lifetime",
+		"expire",
+		"subnet_id",
+		"fqdn_fwd",
+		"fqdn_rev",
+		"hostname",
+		"state",
+		"user_context",
+		"pool_id",
+	}
+	expectedRow1 := []string{
+		"192.110.111.2",
+		"03:00:00:00:00:00",
+		"01:03:00:00:00:00:00",
+		"3600",
+		"1761257849",
+		"123",
+		"0",
+		"0",
+		"",
+		"0",
+		"",
+		"0",
+	}
+	rowsource, err := NewRowSource(infile)
+	require.NoError(t, err)
+
+	// Act
+	channel, lfcChan := rowsource.Start()
+	defer rowsource.Stop()
+	actual, err := readChanToLimit(channel, 1)
+	actualLFC := func() [][]string {
+		select {
+		case result := <-lfcChan:
+			return result
+		case <-time.After(time.Second):
+			require.Fail(t, "timed out while reading from lfcChan")
+			return nil
+		}
+	}()
+	// Assert
+
+	require.NoError(t, err, "Got error while reading channel")
+	require.Len(t, actual, 1)
+	require.NotNil(t, actualLFC)
+	require.Equal(t, expectedHeaders, actual[0])
+	require.Equal(t, expectedHeaders, actualLFC[0])
+	require.Equal(t, expectedRow1, actualLFC[1])
 }
 
 // Confirm that ParseRowAsLease4 handles the various kinds of rows as expected.
@@ -1633,13 +1694,14 @@ func TestMemfileSnooperGetSnapshotPreservesLeasesThatWereDeletedThenReplaced(t *
 // here:
 // https://gitlab.isc.org/isc-projects/stork/-/merge_requests/1548#note_788807
 func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
+	exampleTime := 1795643019
 	exampleRow := func(state uint32, lifetime uint64) []string {
 		return []string{
 			"192.168.50.231",
 			"00:00:5E:00:53:01",
 			"A7:5D:28:76:32:49:16",
 			fmt.Sprintf("%d", lifetime),
-			"1795643019",
+			fmt.Sprintf("%d", exampleTime),
 			"4",
 			"0",
 			"0",
@@ -1649,14 +1711,39 @@ func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
 			"0",
 		}
 	}
+	exampleRowPreserved := func(cltt int) []string {
+		return []string{
+			"192.168.50.210",
+			"00:00:5E:00:53:D2",
+			"A7:5D:28:76:32:49:17",
+			"72",
+			fmt.Sprintf("%d", cltt),
+			"4",
+			"0",
+			"0",
+			"",
+			"0",
+			"",
+			"0",
+		}
+	}
 	excludedStates := []uint32{keadata.LeaseStateExpiredReclaimed, keadata.LeaseStateReleased}
 	for _, excludedState := range excludedStates {
 		rowSequence := []rowBundle{
-			{RegularRows: [][]string{exampleRow(keadata.LeaseStateDefault, 72)}},
-			{LFCRows: [][]string{exampleRow(keadata.LeaseStateDefault, 72)}},
-			{LFCRows: [][]string{exampleRow(excludedState, 72)}},
+			{RegularRows: [][]string{
+				exampleRow(keadata.LeaseStateDefault, 72),
+				exampleRowPreserved(exampleTime),
+			}},
+			{LFCRows: [][]string{
+				exampleRow(keadata.LeaseStateDefault, 72),
+				exampleRowPreserved(exampleTime),
+			}},
+			{LFCRows: [][]string{
+				exampleRow(excludedState, 72),
+				exampleRowPreserved(exampleTime + 72),
+			}},
 			{RegularRows: [][]string{exampleRow(excludedState, 0)}},
-			{LFCRows: [][]string{}},
+			{LFCRows: [][]string{exampleRowPreserved(exampleTime + 3600)}},
 		}
 		for limit := 1; limit <= len(rowSequence); limit++ {
 			synctest.Test(t, func(t *testing.T) {
@@ -1682,11 +1769,56 @@ func TestMemfileSnooperGetSnapshotAvoidsLingeringLeases(t *testing.T) {
 				// Assert
 				switch {
 				case limit <= 2:
-					require.Len(t, finalSnapshot, 1, "Incorrect results after limit %d", limit)
+					require.Len(t, finalSnapshot, 2, "Incorrect results after limit %d", limit)
 				default:
-					require.Len(t, finalSnapshot, 0, "Incorrect results after limit %d", limit)
+					require.Len(t, finalSnapshot, 1, "Incorrect results after limit %d", limit)
 				}
 			})
 		}
 	}
+}
+
+// Verify that [processLFCSnapshot] adds any leases that aren't already in the
+// list of updates.
+func TestMemfileSnooperProcessLFCSnapshotAddsLeasesFromLFC(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		rowSequence := []rowBundle{
+			{LFCRows: [][]string{{
+				"192.168.50.210",
+				"00:00:5E:00:53:D2",
+				"A7:5D:28:76:32:49:17",
+				"72",
+				"1795643019",
+				"4",
+				"0",
+				"0",
+				"",
+				"0",
+				"",
+				"0",
+			}}},
+		}
+		rowSource := makeMockRowSourceWithArbitraryLFCSequence(ctrl, rowSequence)
+
+		memfileSnooper, err := NewMemfileSnooper(10, daemonname.DHCPv4, rowSource)
+		require.NoError(t, err)
+
+		// Act
+		err = memfileSnooper.Start()
+		require.NoError(t, err)
+
+		// Require that all of the goroutines in this bubble become blocked on
+		// channel reads, ensuring that the postLFCChan message is handled prior to
+		// taking the snapshot.
+		synctest.Wait()
+
+		finalSnapshot := memfileSnooper.GetSnapshot()
+		memfileSnooper.Stop()
+
+		// Assert
+		require.Len(t, finalSnapshot, 1)
+		require.Equal(t, "192.168.50.210", finalSnapshot[0].IPAddress)
+	})
 }
