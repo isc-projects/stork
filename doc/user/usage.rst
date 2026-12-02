@@ -138,8 +138,8 @@ To access these options, select ``Configuration`` from the menu and choose
 ``Security`` settings currently contain only one option, which controls whether
 the machine registration REST API endpoint is enabled. New machines
 connect to this endpoint when they begin the registration, and the same
-endpoint is used for re-registering already-connected machines when they are
-restarted. To reduce the risk of malicious registration requests, it is
+endpoint is used to verify the registration of already-connected machines when
+they start up. To reduce the risk of malicious registration requests, it is
 practical to uncheck the ``Enable machine registration`` option when no new
 machine registrations or re-registrations with a different agent token are
 expected. The option can be re-enabled at any time when such registrations or
