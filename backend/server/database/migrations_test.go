@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"math/rand"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/go-pg/pg/v10"
@@ -1023,6 +1024,14 @@ func TestMigration73BackfillServerTag(t *testing.T) {
 	require.Nil(t, daemons[3].KeaDaemon.ServerTag)
 }
 
+// Helper function returning the password hash stored in the database for the given user.
+func getPasswordHash(t *testing.T, db *dbops.PgDB, id int64) string {
+	password := dbmodel.SystemUserPassword{ID: id}
+	err := db.Model(&password).WherePK().Select()
+	require.NoError(t, err)
+	return password.Password
+}
+
 // Test that the user can log in after the 81 migration increases the bcrypt
 // cost of the password hash, and after the migration is reverted.
 func TestMigration81BcryptHashCost(t *testing.T) {
@@ -1041,6 +1050,9 @@ func TestMigration81BcryptHashCost(t *testing.T) {
 	}
 	_, err = dbmodel.CreateUserWithPassword(db, user, "pass80")
 	require.NoError(t, err)
+	// The hash encryption cost can be extracted from hash prefix.
+	// We're expecting default pgcrypto cost, i.e. 6.
+	require.True(t, strings.HasPrefix(getPasswordHash(t, db, user.ID), "$2a$06$"))
 
 	// Act
 	_, _, err = dbops.Migrate(db, "up", "81")
@@ -1052,9 +1064,13 @@ func TestMigration81BcryptHashCost(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 
-	// Password is updated so it is now hashed with the higher cost.
+	// The hash of the existing password is not changed by the migration.
+	require.True(t, strings.HasPrefix(getPasswordHash(t, db, user.ID), "$2a$06$"))
+
+	// The new password is hashed with the higher cost, i.e. 12.
 	err = dbmodel.SetPassword(db, user.ID, "pass81")
 	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(getPasswordHash(t, db, user.ID), "$2a$12$"))
 
 	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass81")
 	require.NoError(t, err)
@@ -1074,4 +1090,13 @@ func TestMigration81BcryptHashCost(t *testing.T) {
 	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass80")
 	require.NoError(t, err)
 	require.False(t, ok)
+
+	// The new password is hashed with the default cost again.
+	err = dbmodel.SetPassword(db, user.ID, "pass80")
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(getPasswordHash(t, db, user.ID), "$2a$06$"))
+
+	ok, err = dbmodel.Authenticate(db, &dbmodel.SystemUser{Login: "jan"}, "pass80")
+	require.NoError(t, err)
+	require.True(t, ok)
 }
