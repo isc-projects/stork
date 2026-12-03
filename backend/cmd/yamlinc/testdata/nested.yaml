@@ -1,4 +1,0 @@
-$include: top.yaml
-
-baz:
-  $include: indented.yaml

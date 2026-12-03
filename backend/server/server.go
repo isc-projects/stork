@@ -51,7 +51,7 @@ import (
 // warning. Visit the link for more details. deprecation-name=issue-845-fix
 // url=https://vektra.github.io/mockery/v2.51/deprecations/#issue-845-fix
 // version=v2.51.0
-//go:generate go run ../cmd/yamlinc/main.go -input ../../api/swagger.in.yaml -output ../../api/swagger.yaml
+//go:generate ../../api/merge.sh
 //go:generate go tool swagger generate server -m ./gen/models -s ./gen/restapi --exclude-main --name Stork --regenerate-configureapi --spec ../../api/swagger.yaml --template stratoscale
 //go:generate sed -i.bak "/\\/\\/go:generate mockery .*/d" ./gen/restapi/configure_stork.go
 

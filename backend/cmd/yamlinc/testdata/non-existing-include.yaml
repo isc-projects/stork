@@ -1,3 +1,0 @@
-# This file doesn't exist. And this comment is necessary to check if the line
-# number is included in the error message.
-$include: non-exist.yaml
