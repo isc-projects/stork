@@ -71,8 +71,8 @@ CLEAN.append CODE_GEN_BINARY_FILE
 
 SWAGGER_FILE = 'api/swagger.yaml'
 swagger_api_files = FileList['api/*.yaml'].exclude(SWAGGER_FILE)
-file SWAGGER_FILE => swagger_api_files do
-    sh "api/merge.sh"
+file SWAGGER_FILE => [PERL] + swagger_api_files do
+    sh "api/merge.pl"
     sh "touch", "-c", SWAGGER_FILE
 end
 CLEAN.append SWAGGER_FILE
