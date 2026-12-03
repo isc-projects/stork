@@ -38,6 +38,19 @@ import (
 // the packages config.
 // However, we don't use these mocks in the project, so we strip the
 // directives to avoid the warnings.
+//
+// The following warnings are printed by the mockery tool multiple times:
+//
+// WRN DEPRECATION: use of the packages config will be the only way to
+// generate mocks in v3. Please migrate your config to use the packages
+// feature. deprecation-name=packages
+// migration=https://vektra.github.io/mockery/v2.51/migrating_to_packages/
+// url=https://vektra.github.io/mockery/v2.51/features/#packages-configuration version=v2.51.0
+//
+// WRN DEPRECATION: issue-845-fix must be set to True to remove this
+// warning. Visit the link for more details. deprecation-name=issue-845-fix
+// url=https://vektra.github.io/mockery/v2.51/deprecations/#issue-845-fix
+// version=v2.51.0
 //go:generate go run ../cmd/yamlinc/main.go -input ../../api/swagger.in.yaml -output ../../api/swagger.yaml
 //go:generate go tool swagger generate server -m ./gen/models -s ./gen/restapi --exclude-main --name Stork --regenerate-configureapi --spec ../../api/swagger.yaml --template stratoscale
 //go:generate sed -i.bak "/\\/\\/go:generate mockery .*/d" ./gen/restapi/configure_stork.go
