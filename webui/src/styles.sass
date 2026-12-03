@@ -210,16 +210,17 @@
   // below so that it doesn't cover up the message telling you that you still
   // need to add a specific character class or make it longer. OptimusUI does
   // the positioning with inline styles, so regrettably this needs !important.
-  .p-password .p-overlay
-    top: auto !important
-    bottom: 100% !important
-    margin-top: 0 !important
+  .p-password.inverted-overlay
+    .p-overlay
+      top: auto !important
+      bottom: 100% !important
+      margin-top: 0 !important
 
-  .p-password-overlay
-    top: auto !important
-    bottom: 100% !important
-    margin-bottom: 2px
-    transform-origin: bottom !important
+    .p-password-overlay
+      top: auto !important
+      bottom: 100% !important
+      margin-bottom: 2px
+      transform-origin: bottom !important
 
 // No css @layer - global styles, that have the highest priority.
 // These rules overwrite low, OptimusUI and high layers if necessary.
