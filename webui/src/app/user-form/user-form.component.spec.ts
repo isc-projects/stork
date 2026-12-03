@@ -1,11 +1,9 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing'
-import { By } from '@angular/platform-browser'
 
 import { UserFormComponent } from './user-form.component'
 import { provideHttpClientTesting } from '@angular/common/http/testing'
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { MessageService } from '@openng/optimus-ui/api'
-import { Password } from '@openng/optimus-ui/password'
 import { provideNoopAnimations } from '@angular/platform-browser/animations'
 import { UserFormState } from '../forms/user-form'
 
@@ -51,25 +49,4 @@ describe('UserFormComponent', () => {
         // The form should be validated ok.
         expect(component.formGroup.valid).toBeTrue()
     }))
-
-    it('should only reserve space for the password strength panel while it is shown', () => {
-        const passwordDebugElement = fixture.debugElement
-            .queryAll(By.directive(Password))
-            .find((de) => de.attributes['inputId'] === 'userPassword')
-        expect(passwordDebugElement).not.toBeNull()
-
-        const passwordComponent = passwordDebugElement.componentInstance as Password
-        const hostElement: HTMLElement = passwordDebugElement.nativeElement
-
-        // No space is reserved until the strength panel actually opens.
-        expect(hostElement.classList.contains('password-feedback-spacer')).toBeFalse()
-
-        passwordComponent.overlayVisible = true
-        fixture.detectChanges()
-        expect(hostElement.classList.contains('password-feedback-spacer')).toBeTrue()
-
-        passwordComponent.overlayVisible = false
-        fixture.detectChanges()
-        expect(hostElement.classList.contains('password-feedback-spacer')).toBeFalse()
-    })
 })

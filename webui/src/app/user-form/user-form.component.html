@@ -178,11 +178,9 @@
                         <label for="userPassword" class="col-12 sm:col-3">Password*:</label>
                         <div class="col-12 sm:col-9">
                             <p-password
-                                #userPasswordRef
                                 formControlName="userPassword"
                                 inputId="userPassword"
-                                class="max-w-form"
-                                [class.password-feedback-spacer]="userPasswordRef.overlayVisible"
+                                class="max-w-form password-feedback-offset"
                                 [pattern]="passwordPattern"
                                 title="Must contain an uppercase and lowercase letter, a digit, and special, or whitespace characters, and must be at least 12 characters long."
                                 [toggleMask]="true"
