@@ -312,6 +312,10 @@ def add_guard(task_name, identifier, suffix)
         # Creates a new stamp with a timestamp before the guarded task
         # execution.
         FileUtils.touch [stamp], mtime: task.timestamp
+        # The modification date of the directory changes when a file in it is
+        # created.
+        stamp_dir = File.dirname stamp
+        FileUtils.touch [stamp_dir], mtime: task.timestamp
     end
 end
 
