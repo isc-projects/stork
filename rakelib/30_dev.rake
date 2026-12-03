@@ -1340,7 +1340,9 @@ namespace :gen do
         desc 'Generate all Go mocks'
         task :mocks => [GO] + go_codebase do
             Dir.chdir("backend") do
-                sh GO, "generate", "./..."
+                sh GO, "generate",
+                    "-run", "go tool mockgen",
+                     "./..."
             end
         end
     end
