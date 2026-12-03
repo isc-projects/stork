@@ -19,13 +19,14 @@
 
 use strict;
 use warnings;
-use FindBin;
+use File::Basename;
 
 my $input_path = "swagger.in.yaml";
 my $output_path = "swagger.yaml";
 
 # Run in the directory containing this script.
-chdir($FindBin::Bin) or die "Error: cannot change directory to $FindBin::Bin: $!\n";
+my $script_dir = dirname($0);
+chdir($script_dir) or die "Error: cannot change directory to $script_dir: $!\n";
 
 # Open the input and output files.
 open(my $in, "<", $input_path)
