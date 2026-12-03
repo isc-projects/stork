@@ -80,6 +80,11 @@ func (r *RestAPI) internalAuthentication(params users.CreateSessionParams) (*dbm
 	if !ok {
 		return nil, err
 	}
+	// Upgrade the password hash if it was created with a weaker bcrypt cost.
+	// It should not block successful authentication, so only print a warning.
+	if rehashErr := dbmodel.RehashPasswordIfNeeded(r.DB, user.ID, secret); rehashErr != nil {
+		log.WithError(rehashErr).WithField("user", user.Identity()).Warn("Failed to upgrade the password hash")
+	}
 	return user, err
 }
 

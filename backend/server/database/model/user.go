@@ -335,6 +335,26 @@ func Authenticate(db *pg.DB, user *SystemUser, password string) (bool, error) {
 	return true, err
 }
 
+// Prefix of the password hashes created with the current bcrypt cost. It must
+// be updated together with the cost used in the system_user_hash_password()
+// database function (see migration 81).
+const currentPasswordHashPrefix = "$2a$12$"
+
+// Rehashes the user's password if it was hashed with a different bcrypt cost
+// than the current one. It does nothing if the password is already hashed with
+// the current cost.
+func RehashPasswordIfNeeded(db pg.DBI, id int64, password string) error {
+	_, err := db.Model(&SystemUserPassword{ID: id}).
+		Set("password_hash = ?", password).
+		WherePK().
+		Where("password_hash NOT LIKE ?", currentPasswordHashPrefix+"%").
+		Update()
+	if err != nil {
+		return pkgerrors.Wrapf(err, "database operation error while trying to rehash the password for user ID %d", id)
+	}
+	return nil
+}
+
 // Container for values filtering users fetched by page.
 type UsersByPageFilters struct {
 	Text *string
