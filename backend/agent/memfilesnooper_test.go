@@ -511,15 +511,12 @@ func TestRowSourceProducesRowsFromLFCFileOnStartup(t *testing.T) {
 	channel, lfcChan := rowsource.Start()
 	defer rowsource.Stop()
 	actual, err := readChanToLimit(channel, 1)
-	actualLFC := func() [][]string {
-		select {
-		case result := <-lfcChan:
-			return result
-		case <-time.After(time.Second):
-			require.Fail(t, "timed out while reading from lfcChan")
-			return nil
-		}
-	}()
+	var actualLFC [][]string
+	select {
+	case actualLFC = <-lfcChan:
+	case <-time.After(time.Second):
+		require.FailNow(t, "timed out while reading from lfcChan")
+	}
 	// Assert
 
 	require.NoError(t, err, "Got error while reading channel")
