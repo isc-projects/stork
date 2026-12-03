@@ -1001,19 +1001,19 @@ namespace :prepare do
             end
 
             # Parse output.
-            tools = stdout
+            tools = stdout.
                 # Split by lines.
-                .split("\n")
+                split("\n").
                 # Trim whitespace.
-                .map(&:strip)
+                map(&:strip).
                 # Remove empty lines.
-                .reject(&:empty?)
+                reject(&:empty?).
                 # Installed non-built-in tools are listed in format:
                 # "tool (tool package)", when uninstalled tools are listed in
                 # format: "(tool package)". Select the last word in the line
                 # (package name).
                 # Trim the parentheses from the package name.
-                .map { |t| t.split(" ")[-1].gsub("(", "").gsub(")", "") }
+                map { |t| t.split(" ")[-1].gsub("(", "").gsub(")", "") }
 
             # Fetch, build and install each tool.
             tools.each do |tool|
