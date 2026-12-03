@@ -1,0 +1,10 @@
+// #2507: leave space for the password strength meter now that it's above the
+// input element, and also fix the wonky alignment for the label. This could
+// be selected with div:has(#userPassword):not(:has(div #userPassword)), but
+// that seemed too obtuse, so I made a class. Putting the margin on the input
+// itself pushes the popup further up the page too, which is undesirable.
+.userform--div-passwordcontainer
+  // The popup is 4.1em tall (65.45px).
+  margin-top: 4.1em
+label[for="userPassword"]
+  align-self: last baseline

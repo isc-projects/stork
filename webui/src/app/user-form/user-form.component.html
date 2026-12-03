@@ -176,11 +176,11 @@
                 @if (isInternalUser()) {
                     <div class="field grid">
                         <label for="userPassword" class="col-12 sm:col-3">Password*:</label>
-                        <div class="col-12 sm:col-9">
+                        <div class="col-12 sm:col-9 userform--div-passwordcontainer">
                             <p-password
                                 formControlName="userPassword"
                                 inputId="userPassword"
-                                class="max-w-form password-feedback-offset"
+                                class="max-w-form"
                                 [pattern]="passwordPattern"
                                 title="Must contain an uppercase and lowercase letter, a digit, and special, or whitespace characters, and must be at least 12 characters long."
                                 [toggleMask]="true"
