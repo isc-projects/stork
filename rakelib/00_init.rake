@@ -1030,12 +1030,15 @@ namespace :prepare do
             end
         end
     end
+
+    desc 'Install all system-level dependencies'
+    task :system_deps do
+        find_and_prepare_deps(__FILE__)
+    end
 end
 
-desc 'Install all system-level dependencies'
-task :prepare => ["prepare:go_tools"] do
-    find_and_prepare_deps(__FILE__)
-end
+desc 'Install all system-level dependencies and Go tools'
+task :prepare => ["prepare:system_deps", "prepare:go_tools"]
 
 desc 'Check all system-level dependencies'
 task :check do

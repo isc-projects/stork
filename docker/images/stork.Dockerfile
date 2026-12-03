@@ -113,7 +113,7 @@ COPY rakelib/init_deps ./
 WORKDIR /app
 COPY Rakefile ./
 # It must be split into separate stages.
-RUN rake prepare
+RUN rake prepare:system_deps
 
 # Backend dependencies installation
 FROM prepare AS gopath-prepare
@@ -121,7 +121,7 @@ WORKDIR /app/rakelib
 COPY rakelib/10_codebase.rake ./
 WORKDIR /app/backend
 COPY backend/go.mod backend/go.sum ./
-RUN rake prepare:backend_deps && go mod vendor && rm -rf $(go env GOMODCACHE) $(go env GOPATH)
+RUN rake prepare:go_tools && rake prepare:backend_deps && go mod vendor && rm -rf $(go env GOMODCACHE) $(go env GOPATH)
 
 # Frontend dependencies installation
 FROM prepare AS nodemodules-prepare
