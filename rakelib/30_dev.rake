@@ -801,7 +801,7 @@ namespace :lint do
         files = []
         Open3.pipeline_r(
             [GIT, "ls-files"],
-            ["grep", "-E", "\.sh$|\.prerm$|\.postinst"],
+            ["grep", "-E", "\.sh$|\.prerm$|\.postrm$|\.preinst|\.postinst"],
         ) {|output|
           output.each_line {|line|
             files.append line.rstrip
