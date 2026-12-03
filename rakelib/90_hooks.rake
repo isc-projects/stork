@@ -386,12 +386,6 @@ namespace :hook do
             end
         end
     end
-
-    desc "Audit the hook dependencies for known vulnerabilities.
-        HOOK_DIR - the hook (plugin) directory - optional, default: #{default_hook_directory_rel}"
-    task :audit => [GO] do
-        fail "Command no longer supported due to technical limitations of go tool."
-    end
 end
 
 namespace :run do
