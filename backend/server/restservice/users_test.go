@@ -1482,6 +1482,60 @@ func TestCreateSession(t *testing.T) {
 	require.IsType(t, &users.DeleteSessionOK{}, rsp)
 }
 
+// Test that the password hashed with a lower bcrypt cost is rehashed with
+// the current cost when the user logs in.
+func TestCreateSessionRehashesPassword(t *testing.T) {
+	// Arrange
+	db, dbSettings, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	ctx := t.Context()
+	hookManager := hookmanager.NewHookManager()
+	rapi, _ := NewRestAPI(dbSettings, db, hookManager)
+
+	user := &dbmodel.SystemUser{
+		Email:    "jan@example.org",
+		Lastname: "Kowalski",
+		Name:     "Jan",
+	}
+	password := "pass"
+	_, err := dbmodel.CreateUserWithPassword(db, user, password)
+	require.NoError(t, err)
+
+	// Store the password hashed with the lower cost, bypassing the trigger,
+	// as it would be hashed before the cost was increased.
+	_, err = db.Exec("ALTER TABLE system_user_password DISABLE TRIGGER system_user_password_before_insert_update")
+	require.NoError(t, err)
+	_, err = db.Exec("UPDATE system_user_password SET password_hash = crypt(?, gen_salt('bf', 6)) WHERE id = ?", password, user.ID)
+	require.NoError(t, err)
+	_, err = db.Exec("ALTER TABLE system_user_password ENABLE TRIGGER system_user_password_before_insert_update")
+	require.NoError(t, err)
+
+	userPassword := dbmodel.SystemUserPassword{ID: user.ID}
+	err = db.Model(&userPassword).WherePK().Select()
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(userPassword.Password, "$2a$06$"))
+
+	ctx2, err := rapi.SessionManager.Load(ctx, "")
+	require.NoError(t, err)
+
+	params := users.CreateSessionParams{
+		Credentials: &models.SessionCredentials{
+			Identifier: &user.Email,
+			Secret:     &password,
+		},
+	}
+
+	// Act
+	rsp := rapi.CreateSession(ctx2, params)
+	err = db.Model(&userPassword).WherePK().Select()
+	require.NoError(t, err)
+
+	// Assert
+	require.IsType(t, &users.CreateSessionOK{}, rsp)
+	require.True(t, strings.HasPrefix(userPassword.Password, "$2a$12$"))
+}
+
 // Test that the deleting session of the user authorized by an external service
 // works properly.
 func TestDeleteSessionOfExternalUser(t *testing.T) {

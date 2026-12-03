@@ -2,6 +2,7 @@ package dbmodel
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/go-pg/pg/v10"
@@ -500,6 +501,89 @@ func TestSetPassword(t *testing.T) {
 	authOk, err = Authenticate(db, user, "pass")
 	require.NoError(t, err)
 	require.False(t, authOk)
+}
+
+// Helper function returning the password hash stored in the database for the given user.
+func getPasswordHash(t *testing.T, db *dbops.PgDB, id int64) string {
+	password := SystemUserPassword{ID: id}
+	err := db.Model(&password).WherePK().Select()
+	require.NoError(t, err)
+	return password.Password
+}
+
+// Test that the password hashed with a lower bcrypt cost is rehashed with
+// the current cost, and that the password still works afterwards.
+func TestRehashPasswordIfNeeded(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	user := &SystemUser{
+		Email:    "jan@example.org",
+		Lastname: "Kowalski",
+		Name:     "Jan",
+	}
+	_, err := CreateUserWithPassword(db, user, "pass")
+	require.NoError(t, err)
+	// Store the password hashed with the lower cost, bypassing the trigger,
+	// as it would be hashed before the cost was increased.
+	_, err = db.Exec("ALTER TABLE system_user_password DISABLE TRIGGER system_user_password_before_insert_update")
+	require.NoError(t, err)
+	_, err = db.Exec("UPDATE system_user_password SET password_hash = crypt(?, gen_salt('bf', 6)) WHERE id = ?", "pass", user.ID)
+	require.NoError(t, err)
+	_, err = db.Exec("ALTER TABLE system_user_password ENABLE TRIGGER system_user_password_before_insert_update")
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(getPasswordHash(t, db, user.ID), "$2a$06$"))
+
+	// Act
+	err = RehashPasswordIfNeeded(db, user.ID, "pass")
+
+	// Assert
+	require.NoError(t, err)
+	require.True(t, strings.HasPrefix(getPasswordHash(t, db, user.ID), currentPasswordHashPrefix))
+
+	ok, err := Authenticate(db, &SystemUser{Email: user.Email}, "pass")
+	require.NoError(t, err)
+	require.True(t, ok)
+}
+
+// Test that the password already hashed with the current bcrypt cost is not
+// rehashed.
+func TestRehashPasswordIfNeededCurrentCost(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	user := &SystemUser{
+		Email:    "jan@example.org",
+		Lastname: "Kowalski",
+		Name:     "Jan",
+	}
+	_, err := CreateUserWithPassword(db, user, "pass")
+	require.NoError(t, err)
+	hash := getPasswordHash(t, db, user.ID)
+	require.True(t, strings.HasPrefix(hash, currentPasswordHashPrefix))
+
+	// Act
+	err = RehashPasswordIfNeeded(db, user.ID, "pass")
+
+	// Assert
+	require.NoError(t, err)
+	// The hash would differ if it was rehashed because of the random salt.
+	require.Equal(t, hash, getPasswordHash(t, db, user.ID))
+}
+
+// Test that rehashing the password of a non-existing user is not an error.
+func TestRehashPasswordIfNeededNoUser(t *testing.T) {
+	// Arrange
+	db, _, teardown := dbtest.SetupDatabaseTestCase(t)
+	defer teardown()
+
+	// Act
+	err := RehashPasswordIfNeeded(db, 123, "pass")
+
+	// Assert
+	require.NoError(t, err)
 }
 
 // Tests that password update fails when user does not exist.
