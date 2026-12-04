@@ -1,6 +1,7 @@
 package keaconfig
 
 import (
+	"encoding/json"
 	"testing"
 
 	require "github.com/stretchr/testify/require"
@@ -140,4 +141,36 @@ func TestDHCPOptionDefinitionFieldTypeRecordNoRecordTypes(t *testing.T) {
 	fieldType, ok := GetDHCPOptionDefinitionFieldType(def, 0)
 	require.False(t, ok)
 	require.Empty(t, fieldType)
+}
+
+// Test that the DHCP option definition is unmarshalled properly.
+func TestUnmarshalKeaDHCPOptionDefinition(t *testing.T) {
+	// Arrange
+	raw := `{
+		"name": "foo",
+		"code": 222,
+		"type": "uint32",
+		"array": true,
+		"record-types": "ipv4-address, uint16, boolean, string",
+		"space": "dhcp4",
+		"encapsulate": "ABC"
+	}`
+	var definition dhcpOptionDefinition
+
+	// Act
+	err := json.Unmarshal([]byte(raw), &definition)
+
+	// Assert
+	require.NoError(t, err)
+	require.Equal(t, "foo", definition.Name)
+	require.EqualValues(t, 222, definition.Code)
+	require.Equal(t, "unit32", definition.OptionType)
+	require.True(t, definition.Array)
+	require.Len(t, definition.RecordTypes, 4)
+	require.Equal(t, "ipv4-address", definition.RecordTypes[0])
+	require.Equal(t, "uint16", definition.RecordTypes[1])
+	require.Equal(t, "boolean", definition.RecordTypes[2])
+	require.Equal(t, "string", definition.RecordTypes[4])
+	require.Equal(t, "dhcp4", definition.Space)
+	require.Equal(t, "ABC", definition.Encapsulate)
 }
