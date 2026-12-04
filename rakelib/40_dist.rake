@@ -290,10 +290,12 @@ file server_dist_dir => server_dist_dir_tool_part + server_dist_dir_man_part + s
 server_hooks = FileList["etc/hooks/**/isc-stork-server.post*", "etc/hooks/**/isc-stork-server.pre*"]
 
 server_nfpm_config_file = "etc/dist/server.yaml"
+server_hook_ldap_transitional_nfpm_config_file = "etc/dist/server-hook-ldap-transitional.yaml"
 
 SERVER_PACKAGE_STUB_FILE = File.join(pkgs_dir, "server-built.pkg")
 file SERVER_PACKAGE_STUB_FILE => [
-    NFPM, server_nfpm_config_file, server_dist_dir, pkgs_dir,
+    NFPM, server_nfpm_config_file, server_hook_ldap_transitional_nfpm_config_file,
+    server_dist_dir, pkgs_dir,
     SERVER_BINARY_FILE, TOOL_BINARY_FILE, "webui/package.json", "webui/package-lock.json"
 ] + server_hooks do
     ENV["PKG_NAME"] = "server"
@@ -309,6 +311,17 @@ file SERVER_PACKAGE_STUB_FILE => [
 
     package_path = get_last_package
     FileUtils.cp(server_sbom_dist_file, "#{package_path}.spdx.json")
+
+    # The transitional LDAP hook package is needed only for deb; the rpm and
+    # apk server packages take over the hook package on their own.
+    # TODO: Remove the transitional package (this block and its nfpm config
+    # etc/dist/server-hook-ldap-transitional.yaml) once it is no longer needed.
+    if get_package_manager_type() == "deb"
+        sh NFPM, "package",
+            "--config", server_hook_ldap_transitional_nfpm_config_file,
+            "--packager", "deb",
+            "--target", pkgs_dir
+    end
 
     sh "touch", SERVER_PACKAGE_STUB_FILE
 end

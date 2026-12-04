@@ -1436,9 +1436,10 @@ Upgrading from the LDAP Hook
 Stork versions earlier than 2.7.0 provided LDAP authentication with the ``stork-server-ldap`` hook. The hook is no longer needed:
 the Stork server skips it and logs a warning if it is still present in the hook directory.
 
-On RPM- and Alpine-based systems, the ``isc-stork-server-hook-ldap`` package is removed automatically during
-the Stork server upgrade. On Debian-based systems, the package is not removed automatically; uninstall it
-after the upgrade:
+The ``isc-stork-server`` package takes over the ``isc-stork-server-hook-ldap`` package, so no manual steps are
+needed when upgrading from packages. On RPM- and Alpine-based systems, the hook package is removed during the
+upgrade. On Debian-based systems, the hook package is upgraded to an empty transitional package, which can be
+safely removed afterwards:
 
 .. code-block:: console
 

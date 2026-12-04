@@ -1,0 +1,31 @@
+# TODO: this file is to be removed in the future!
+#
+# nfpm configuration file for building the transitional (empty) Stork server
+# LDAP hook package. Built for deb only.
+#
+# LDAP authentication is built into the Stork server, which conflicts with the
+# LDAP hook packages older than 2.7.0. Without this package, apt keeps the
+# server back on "apt upgrade" when the old LDAP hook package is installed, and
+# proposes removing the server when the user installs the old hook package by
+# mistake. The transitional package is a newer version of the hook package
+# that contains no files and can be safely removed.
+#
+# check https://nfpm.goreleaser.com/configuration for detailed usage
+#
+arch: "${STORK_NFPM_ARCH}"
+version: "${STORK_NFPM_VERSION}"
+
+name: "isc-stork-server-hook-ldap"
+platform: "linux"
+section: "oldlibs"
+priority: "optional"
+depends:
+- isc-stork-server (>= ${STORK_NFPM_VERSION})
+maintainer: "Stork team <stork-users@lists.isc.org>"
+description: "ISC Stork server LDAP hook - transitional package
+
+LDAP authentication is now built into the Stork server. This is an empty
+transitional package that can be safely removed."
+vendor: "Internet Systems Consortium, Inc."
+homepage: "https://stork.isc.org"
+license: "MPL 2.0"

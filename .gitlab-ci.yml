@@ -871,7 +871,7 @@ install_debs_amd64:
     - "man stork-server > /dev/null"
     - "man stork-tool > /dev/null"
     - "dpkg -r isc-stork-agent"
-    - "dpkg -r isc-stork-server"
+    - "dpkg -r isc-stork-server-hook-ldap isc-stork-server"
   needs:
     - build_debs_amd64
 
@@ -898,7 +898,7 @@ install_debs_amd64_ubuntu_lts:
     - "man stork-server > /dev/null"
     - "man stork-tool > /dev/null"
     - "dpkg -r isc-stork-agent"
-    - "dpkg -r isc-stork-server"
+    - "dpkg -r isc-stork-server-hook-ldap isc-stork-server"
   needs:
     - build_debs_amd64
 
