@@ -328,7 +328,7 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 			log.WithFields(log.Fields{
 				"daemon_id": daemon.ID,
 				"count":     unknownSubnetCount,
-			}).Warn("Skipped leases in subnets that Stork doesn't know yet")
+			}).Warn("Skipped leases in subnets unknown to Stork")
 		}
 		if invalidCount > 0 {
 			log.WithFields(log.Fields{
