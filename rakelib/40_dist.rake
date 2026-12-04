@@ -316,7 +316,8 @@ file SERVER_PACKAGE_STUB_FILE => [
     # apk server packages take over the hook package on their own.
     # TODO: Remove the transitional package (this block and its nfpm config
     # etc/dist/server-hook-ldap-transitional.yaml) once it is no longer needed.
-    if get_package_manager_type() == "deb"
+    if get_package_manager_type() == "deb" &&
+            Gem::Version.new(STORK_VERSION) >= Gem::Version.new("2.7.0") # transitional package must not be built for versions < 2.7.0
         sh NFPM, "package",
             "--config", server_hook_ldap_transitional_nfpm_config_file,
             "--packager", "deb",
