@@ -280,7 +280,7 @@ func (puller *LeasesPuller) getLeasesFromDaemon(daemon *dbmodel.Daemon) error {
 				}
 				if response.Lease.State == keadata.LeaseStateExpiredReclaimed || response.Lease.State == keadata.LeaseStateReleased {
 					// Don't store expired-reclaimed leases.
-					log.WithField("ip", response.Lease.IpAddress).Warn("Discarding expired-reclaimed lease to IP")
+					log.WithField("ip", response.Lease.IpAddress).Debug("Discarding expired-reclaimed lease to IP")
 					continue
 				}
 				subnetID, err := dbmodel.GetSubnetIDByDaemonIDAndLocalID(
