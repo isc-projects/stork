@@ -185,6 +185,10 @@ namespace :fmt do
         end
         Dir.chdir('webui') do
             sh NPX, "prettier", "--config", ".prettierrc", "--write", scope
+            # Format JSONs in the common directory.
+            if ENV["SCOPE"].nil?
+                sh NPX, "prettier", "--config", ".prettierrc", "--write", "../common/**/*.json"
+            end
         end
     end
 

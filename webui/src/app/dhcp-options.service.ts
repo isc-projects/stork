@@ -1,8 +1,45 @@
 import { Injectable } from '@angular/core'
 import { DhcpOptionDef } from './dhcp-option-def'
 
-import stdDhcpv4OptionDefs from './std-dhcpv4-option-defs.json'
-import stdDhcpv6OptionDefs from './std-dhcpv6-option-defs.json'
+import stdDhcpv4OptionDefsRaw from './std-dhcpv4-option-defs.json'
+import stdDhcpv6OptionDefsRaw from './std-dhcpv6-option-defs.json'
+
+/**
+ * Describes the format of DHCP option definitions in the JSON file shared
+ * between the frontend and backend.
+ */
+interface DhcpOptionDefRaw {
+    name: string
+    code: number
+    space: string
+    type: string
+    array: boolean
+    'record-types'?: string[]
+}
+
+/**
+ * Convert the DHCP option definitions from a common format that is shared
+ * between the frontend and backend to a format convenient for TypeScript.
+ * It renames the field "type" because type is a keyword in TS and the field
+ * "record-types" because it is inconvenient to access a property with a dash
+ * in name.
+ */
+function normalizeOptionDefinitions(rawEntries: DhcpOptionDefRaw[]): DhcpOptionDef[] {
+    return rawEntries.map<DhcpOptionDef>((r) => ({
+        name: r.name,
+        array: r.array,
+        code: r.code,
+        space: r.space,
+        encapsulate: '',
+        optionType: r.type,
+        recordTypes: r['record-types'],
+    }))
+}
+
+// Normalized standard DHCPv4 option definitions.
+export const stdDhcpv4OptionDefs = normalizeOptionDefinitions(stdDhcpv4OptionDefsRaw)
+// Normalized standard DHCPv6 option definitions.
+export const stdDhcpv6OptionDefs = normalizeOptionDefinitions(stdDhcpv6OptionDefsRaw)
 
 /**
  * An interface to a DHCP option description.
@@ -19,7 +56,7 @@ export interface DhcpOptionListItem {
  * option codes and friendly names.
  *
  * A full list of options returned by this service can be used in the
- * forms containing a list of available options. In the componwnents
+ * forms containing a list of available options. In the components
  * that display configured options it is useful to find option name by
  * the option code value. This service provides such a capability.
  */

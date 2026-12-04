@@ -1,8 +1,6 @@
 import { TestBed } from '@angular/core/testing'
 
-import { DhcpOptionsService } from './dhcp-options.service'
-import stdDhcpv4OptionDefs from './std-dhcpv4-option-defs.json'
-import stdDhcpv6OptionDefs from './std-dhcpv6-option-defs.json'
+import { DhcpOptionsService, stdDhcpv4OptionDefs, stdDhcpv6OptionDefs } from './dhcp-options.service'
 
 describe('DhcpOptionsService', () => {
     let service: DhcpOptionsService
