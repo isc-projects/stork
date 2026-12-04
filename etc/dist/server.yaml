@@ -10,15 +10,15 @@ platform: "linux"
 section: "admin"
 priority: "required"
 # LDAP authentication is built into the server. The obsolete LDAP hook package
-# is removed on upgrade (Conflicts + Replaces in deb, Obsoletes in rpm).
+# is removed on upgrade only for RPM and APK packages.
+# DEB packages require manual "apt remove".
 replaces:
 - isc-stork-server-hook-ldap
 provides: []
 depends: []
 recommends: []
 suggests: []
-conflicts:
-- isc-stork-server-hook-ldap
+conflicts: []
 maintainer: "Stork team <stork-users@lists.isc.org>"
 description: "ISC Stork Server
 
@@ -68,12 +68,23 @@ overrides:
       preremove:   etc/hooks/deb/isc-stork-server.prerm
       postremove:  etc/hooks/deb/isc-stork-server.postrm
   rpm:
+    provides:
+    - isc-stork-server-hook-ldap = ${STORK_NFPM_VERSION}
+    replaces:
+    - isc-stork-server-hook-ldap < ${STORK_NFPM_VERSION}
+    conflicts:
+    - isc-stork-server-hook-ldap < ${STORK_NFPM_VERSION}
     scripts:
       preinstall:  etc/hooks/rpm/isc-stork-server.preinst
       postinstall: etc/hooks/rpm/isc-stork-server.postinst
       preremove:   etc/hooks/rpm/isc-stork-server.prerm
       postremove:  etc/hooks/rpm/isc-stork-server.postrm
   apk:
+    provides:
+    - isc-stork-server-hook-ldap=${STORK_NFPM_VERSION}
+    replaces:
+    - isc-stork-server-hook-ldap
+    conflicts: []
     scripts:
       preinstall:  etc/hooks/apk/isc-stork-server.preinst
       preremove:   etc/hooks/apk/isc-stork-server.prerm

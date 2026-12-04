@@ -1434,8 +1434,17 @@ Upgrading from the LDAP Hook
 ----------------------------
 
 Stork versions earlier than 2.7.0 provided LDAP authentication with the ``stork-server-ldap`` hook. The hook is no longer needed:
-the Stork server skips it and logs a warning if it is still present in the hook directory. Uninstall the
-``isc-stork-server-hook-ldap`` package or remove the ``stork-server-ldap.so`` file from the hook directory
+the Stork server skips it and logs a warning if it is still present in the hook directory.
+
+On RPM- and Alpine-based systems, the ``isc-stork-server-hook-ldap`` package is removed automatically during
+the Stork server upgrade. On Debian-based systems, the package is not removed automatically; uninstall it
+after the upgrade:
+
+.. code-block:: console
+
+   $ sudo apt remove isc-stork-server-hook-ldap
+
+If the hook was installed manually, remove the ``stork-server-ldap.so`` file from the hook directory
 (``/usr/lib/stork-server/hooks`` by default).
 
 The configuration options keep the same names as in the hook: the command-line options have the ``--ldap.``
