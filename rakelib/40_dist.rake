@@ -74,11 +74,14 @@ def get_package_manager_type(allow_unknown = false)
     return supported_types[0]
 end
 
-# Returns a path to the last created package.
+# Returns a path to the last created server or agent package. Other files in
+# the packages directory (e.g., SBOM files and the transitional LDAP hook
+# package) are skipped.
 def get_last_package()
     packages = Dir.glob(
-        File.join("dist/pkgs/isc-stork-*")
-    ).sort_by {|filename| File.mtime(filename) }
+        File.join("dist/pkgs/isc-stork-*.{deb,rpm,apk}")
+    ).reject {|filename| File.basename(filename).include?("-hook-") }
+    .sort_by {|filename| File.mtime(filename) }
 
     if packages.empty?
         return nil

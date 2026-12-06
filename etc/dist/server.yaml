@@ -14,12 +14,8 @@ priority: "required"
 # first version without the hook). In rpm and apk (see the overrides below),
 # the server provides the hook package name with its own version and removes
 # the hook package on upgrade.
-# In deb, apt ignores the server's provide when a real package of the same
-# name exists. Therefore, an empty transitional hook package (version 2.7.0 or
-# newer) is built, too (see etc/dist/server-hook-ldap-transitional.yaml). It
-# upgrades the old hook package and lets apt upgrade the server without
-# removing any package. The bound is fixed, so the transitional package
-# doesn't have to be shipped with every release.
+# In deb, following https://wiki.debian.org/PackageTransition (case "Merge"),
+# server uses Breaks + Replaces.
 replaces:
 - isc-stork-server-hook-ldap (<< 2.7.0~)
 provides:
@@ -27,8 +23,10 @@ provides:
 depends: []
 recommends: []
 suggests: []
-conflicts:
-- isc-stork-server-hook-ldap (<< 2.7.0~)
+conflicts: []
+deb:
+  breaks:
+  - isc-stork-server-hook-ldap (<< 2.7.0~)
 maintainer: "Stork team <stork-users@lists.isc.org>"
 description: "ISC Stork Server
 
@@ -81,8 +79,6 @@ overrides:
     provides:
     - isc-stork-server-hook-ldap = ${STORK_NFPM_VERSION}
     replaces:
-    - isc-stork-server-hook-ldap < ${STORK_NFPM_VERSION}
-    conflicts:
     - isc-stork-server-hook-ldap < ${STORK_NFPM_VERSION}
     scripts:
       preinstall:  etc/hooks/rpm/isc-stork-server.preinst
