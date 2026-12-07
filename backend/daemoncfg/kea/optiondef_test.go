@@ -164,13 +164,209 @@ func TestUnmarshalKeaDHCPOptionDefinition(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "foo", definition.Name)
 	require.EqualValues(t, 222, definition.Code)
-	require.Equal(t, "unit32", definition.OptionType)
+	require.Equal(t, "uint32", definition.OptionType)
 	require.True(t, definition.Array)
 	require.Len(t, definition.RecordTypes, 4)
 	require.Equal(t, "ipv4-address", definition.RecordTypes[0])
 	require.Equal(t, "uint16", definition.RecordTypes[1])
 	require.Equal(t, "boolean", definition.RecordTypes[2])
-	require.Equal(t, "string", definition.RecordTypes[4])
+	require.Equal(t, "string", definition.RecordTypes[3])
 	require.Equal(t, "dhcp4", definition.Space)
 	require.Equal(t, "ABC", definition.Encapsulate)
+}
+
+// Test that the DHCP option definition is marshalled properly.
+func TestMarshalKeaDHCPOptionDefinition(t *testing.T) {
+	// Arrange
+	definition := dhcpOptionDefinition{
+		Name:        "foo",
+		Code:        222,
+		OptionType:  "uint32",
+		Array:       true,
+		RecordTypes: DHCPOptionTypes{"ipv4-address", "uint16", "boolean", "string"},
+		Space:       "dhcp4",
+		Encapsulate: "ABC",
+	}
+
+	// Act
+	data, err := json.Marshal(&definition)
+
+	// Assert
+	require.NoError(t, err)
+	require.JSONEq(t, `{
+		"name": "foo",
+		"code": 222,
+		"type": "uint32",
+		"array": true,
+		"record-types": "ipv4-address, uint16, boolean, string",
+		"space": "dhcp4",
+		"encapsulate": "ABC"
+	}`, string(data))
+}
+
+// Test that the option types are marshaled properly.
+func TestMarshalDHCPOptionTypes(t *testing.T) {
+	t.Run("nil", func(t *testing.T) {
+		// Arrange
+		var optionTypes DHCPOptionTypes = nil
+
+		// Act
+		data, err := json.Marshal(optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Nil(t, data)
+	})
+
+	t.Run("empty", func(t *testing.T) {
+		// Arrange
+		optionTypes := DHCPOptionTypes{}
+
+		// Act
+		data, err := json.Marshal(optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Equal(t, `""`, string(data))
+	})
+
+	t.Run("single", func(t *testing.T) {
+		// Arrange
+		optionTypes := DHCPOptionTypes{"foo"}
+
+		// Act
+		data, err := json.Marshal(optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Equal(t, `"foo"`, string(data))
+	})
+
+	t.Run("multiple", func(t *testing.T) {
+		// Arrange
+		optionTypes := DHCPOptionTypes{"foo", "bar", "baz"}
+
+		// Act
+		data, err := json.Marshal(optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Equal(t, `"foo, bar, baz"`, string(data))
+	})
+
+	t.Run("duplicates", func(t *testing.T) {
+		// Arrange
+		optionTypes := DHCPOptionTypes{"foo", "foo"}
+
+		// Act
+		data, err := json.Marshal(optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Equal(t, `"foo, foo"`, string(data))
+	})
+}
+
+// Test that the option types are unmarshaled properly.
+func TestUnmarshalDHCPOptionTypes(t *testing.T) {
+	t.Run("nil", func(t *testing.T) {
+		// Arrange
+		data := []byte(`null`)
+		var optionTypes *DHCPOptionTypes
+
+		// Act
+		err := json.Unmarshal(data, &optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Nil(t, optionTypes)
+	})
+
+	t.Run("empty", func(t *testing.T) {
+		// Arrange
+		data := []byte(`""`)
+		var optionTypes DHCPOptionTypes
+
+		// Act
+		err := json.Unmarshal(data, &optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Empty(t, optionTypes)
+	})
+
+	t.Run("single", func(t *testing.T) {
+		// Arrange
+		data := []byte(`"foo"`)
+		var optionTypes DHCPOptionTypes
+
+		// Act
+		err := json.Unmarshal(data, &optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Len(t, optionTypes, 1)
+		require.Equal(t, "foo", optionTypes[0])
+	})
+
+	t.Run("multiple", func(t *testing.T) {
+		// Arrange
+		data := []byte(`"foo, bar, baz"`)
+		var optionTypes DHCPOptionTypes
+
+		// Act
+		err := json.Unmarshal(data, &optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Len(t, optionTypes, 3)
+		require.Equal(t, "foo", optionTypes[0])
+		require.Equal(t, "bar", optionTypes[1])
+		require.Equal(t, "baz", optionTypes[2])
+	})
+
+	t.Run("duplicates", func(t *testing.T) {
+		// Arrange
+		data := []byte(`"foo, foo"`)
+		var optionTypes DHCPOptionTypes
+
+		// Act
+		err := json.Unmarshal(data, &optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Len(t, optionTypes, 2)
+		require.Equal(t, "foo", optionTypes[0])
+		require.Equal(t, "foo", optionTypes[1])
+	})
+
+	t.Run("comma surrounded by spaces", func(t *testing.T) {
+		// Arrange
+		data := []byte(`"foo  ,   bar"`)
+		var optionTypes DHCPOptionTypes
+
+		// Act
+		err := json.Unmarshal(data, &optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Len(t, optionTypes, 2)
+		require.Equal(t, "foo", optionTypes[0])
+		require.Equal(t, "bar", optionTypes[1])
+	})
+
+	t.Run("comma without space", func(t *testing.T) {
+		// Arrange
+		data := []byte(`"foo,bar"`)
+		var optionTypes DHCPOptionTypes
+
+		// Act
+		err := json.Unmarshal(data, &optionTypes)
+
+		// Assert
+		require.NoError(t, err)
+		require.Len(t, optionTypes, 2)
+		require.Equal(t, "foo", optionTypes[0])
+		require.Equal(t, "bar", optionTypes[1])
+	})
 }

@@ -1,6 +1,12 @@
 package keaconfig
 
-import dhcpmodel "isc.org/stork/datamodel/dhcp"
+import (
+	"encoding/json"
+	"strings"
+
+	"github.com/pkg/errors"
+	dhcpmodel "isc.org/stork/datamodel/dhcp"
+)
 
 // DHCP option type enum, as defined in Kea.
 type DHCPOptionType = string
@@ -25,15 +31,57 @@ const (
 	RecordOption      DHCPOptionType = "record"
 )
 
+// Slice of the DHCP option type with a custom JSON marshaller. Kea specifies
+// the record types in a DHCP option definition as a string with types
+// delimited by a comma (with optional space).
+// This type ensures that the record-types member is convenient to use and
+// compliant with the Kea format.
+type DHCPOptionTypes []DHCPOptionType
+
+var (
+	_ json.Marshaler   = (*DHCPOptionTypes)(nil)
+	_ json.Unmarshaler = (*DHCPOptionTypes)(nil)
+)
+
+// Marshals the DHCP option types into a single, comma-delimited string.
+func (t DHCPOptionTypes) MarshalJSON() (out []byte, err error) {
+	str := strings.Join(t, ", ")
+	out, err = json.Marshal(str)
+	return out, errors.WithStack(err)
+}
+
+// Unmarshals the DHCP option types from a single, comma-delimited string.
+func (t *DHCPOptionTypes) UnmarshalJSON(data []byte) (err error) {
+	if data == nil {
+		*t = nil
+		return
+	}
+	var str string
+	if err = json.Unmarshal(data, &str); err != nil {
+		return
+	}
+	if str == "" {
+		t = &DHCPOptionTypes{}
+		return
+	}
+
+	values := strings.Split(str, ",")
+	for i, value := range values {
+		values[i] = strings.TrimSpace(value)
+	}
+	*t = values
+	return
+}
+
 // DHCP option definition in the format used by Kea.
 type dhcpOptionDefinition struct {
-	Array       bool             `json:"array,omitempty"`
-	Code        uint16           `json:"code"`
-	Encapsulate string           `json:"encapsulate"`
-	Name        string           `json:"name"`
-	RecordTypes []DHCPOptionType `json:"record-types"`
-	Space       string           `json:"space"`
-	OptionType  DHCPOptionType   `json:"type"`
+	Array       bool            `json:"array,omitempty"`
+	Code        uint16          `json:"code"`
+	Encapsulate string          `json:"encapsulate"`
+	Name        string          `json:"name"`
+	RecordTypes DHCPOptionTypes `json:"record-types"`
+	Space       string          `json:"space"`
+	OptionType  DHCPOptionType  `json:"type"`
 }
 
 // DHCP option definition interface.
