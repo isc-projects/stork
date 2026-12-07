@@ -80,8 +80,8 @@ end
 def get_last_package()
     packages = Dir.glob(
         File.join("dist/pkgs/isc-stork-*.{deb,rpm,apk}")
-    ).reject {|filename| File.basename(filename).include?("-hook-") }
-    .sort_by {|filename| File.mtime(filename) }
+    ).reject {|filename| File.basename(filename).include?("-hook-") }.
+    sort_by {|filename| File.mtime(filename) }
 
     if packages.empty?
         return nil
