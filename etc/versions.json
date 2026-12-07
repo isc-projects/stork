@@ -2,28 +2,28 @@
   "bind9": {
     "currentStable": [
       {
-        "version": "9.20.29",
-        "releaseDate": "2026-09-16",
+        "version": "9.20.31",
+        "releaseDate": "2026-11-18",
         "eolDate": "2028-07-01",
         "ESV": "true"
       }
     ],
     "latestDev": {
-      "version": "9.21.26",
-      "releaseDate": "2026-09-16"
+      "version": "9.21.28",
+      "releaseDate": "2026-11-18"
     },
     "latestSecure": [
       {
-        "version": "9.20.29",
-        "releaseDate": "2026-09-16"
+        "version": "9.20.30",
+        "releaseDate": "2026-10-21"
       },
       {
         "version": "9.18.49",
         "releaseDate": "2026-05-20"
       },
       {
-        "version": "9.21.26",
-        "releaseDate": "2026-09-16"
+        "version": "9.21.27",
+        "releaseDate": "2026-10-21"
       }
     ]
   },
@@ -35,14 +35,14 @@
         "eolDate": "2027-07-01"
       },
       {
-        "version": "3.0.4",
-        "releaseDate": "2026-07-29",
+        "version": "3.0.5",
+        "releaseDate": "2026-10-28",
         "eolDate": "2028-06-01"
       }
     ],
     "latestDev": {
-      "version": "3.3.2",
-      "releaseDate": "2026-09-30"
+      "version": "3.3.4",
+      "releaseDate": "2026-11-25"
     },
     "latestSecure": [
       {
@@ -68,7 +68,7 @@
       {
         "version": "2.6.0",
         "releaseDate": "2026-10-14",
-        "eolDate": "2027-07-14"
+        "eolDate": "2027-07-01"
       },
       {
         "version": "2.4.2",
@@ -77,8 +77,8 @@
       }
     ],
     "latestDev": {
-      "version": "2.5.1",
-      "releaseDate": "2026-08-12"
+      "version": "2.7.0",
+      "releaseDate": "2026-12-09"
     },
     "latestSecure": [
       {
@@ -91,5 +91,5 @@
       }
     ]
   },
-  "date": "2026-10-09"
+  "date": "2026-12-07"
 }
