@@ -3,8 +3,8 @@
 # nfpm configuration file for building the transitional (empty) Stork server
 # LDAP hook package. Built for deb only.
 #
-# LDAP authentication is built into the Stork server, which conflicts with the
-# LDAP hook packages older than 2.7.0. Without this package, apt keeps the
+# LDAP authentication is built into the Stork server, which breaks the LDAP
+# hook packages older than 2.7.0. Without this package, apt keeps the
 # server back on "apt upgrade" when the old LDAP hook package is installed, and
 # proposes removing the server when the user installs the old hook package by
 # mistake. The transitional package is a newer version of the hook package

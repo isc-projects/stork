@@ -15,7 +15,9 @@ priority: "required"
 # the server provides the hook package name with its own version and removes
 # the hook package on upgrade.
 # In deb, following https://wiki.debian.org/PackageTransition (case "Merge"),
-# server uses Breaks + Replaces.
+# server uses Breaks + Replaces. Without a newer hook package, apt upgrade
+# keeps the server back, so an empty transitional hook package (version 2.7.0
+# or newer) is built, too (see etc/dist/server-hook-ldap-transitional.yaml).
 replaces:
 - isc-stork-server-hook-ldap (<< 2.7.0~)
 provides:
