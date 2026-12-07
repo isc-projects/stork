@@ -30,8 +30,12 @@ import (
 	"isc.org/stork/server/restservice"
 )
 
-// Merges the Swagger API definitions into a single file and then generates
-// the server code.
+// Generates the server code.
+//
+// The Swagger API definitions must be merged into a single file before. It
+// isn't called here because we haven't found a simple, maintainable,
+// portable, and zero-dependency way to do it, so it is still a responsibility
+// of the Rake task.
 //
 // The Stratoscale template generates the go generate directives for mockery.
 // These directives are obsolete because the mockery recommends now using
@@ -51,7 +55,6 @@ import (
 // warning. Visit the link for more details. deprecation-name=issue-845-fix
 // url=https://vektra.github.io/mockery/v2.51/deprecations/#issue-845-fix
 // version=v2.51.0
-//go:generate ../../api/merge.pl
 //go:generate go tool swagger generate server -m ./gen/models -s ./gen/restapi --exclude-main --name Stork --regenerate-configureapi --spec ../../api/swagger.yaml --template stratoscale
 //go:generate sed -i.bak "/\\/\\/go:generate mockery .*/d" ./gen/restapi/configure_stork.go
 
