@@ -12,7 +12,12 @@
         "importHelpers": true,
         "target": "ES2022",
         "typeRoots": ["node_modules/@types"],
-        "useDefineForClassFields": false
+        "useDefineForClassFields": false,
+        // Allows import JSON files.
+        "resolveJsonModule": true,
+        // Necessary to import JSON files and assign the data to a variable
+        // defined as a default import.
+        "allowSyntheticDefaultImports": true
     },
     "angularCompilerOptions": {
         "fullTemplateTypeCheck": true,
