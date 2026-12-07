@@ -707,6 +707,72 @@ This section describes the solutions for some common issues with the Stork serve
               same method is never used, even if the built-in LDAP
               authentication is not configured.
 
+---------------
+
+:Issue:       Upgrading the Stork server with ``dpkg -i`` on a Debian-based
+              system fails with the following error:
+
+              .. code-block:: text
+
+                dpkg: error processing archive isc-stork-server_[VERSION]_[ARCH].deb (--install):
+                 installing isc-stork-server would break isc-stork-server-hook-ldap, and
+                 deconfiguration is not permitted (--auto-deconfigure might help)
+
+:Description: The ``isc-stork-server-hook-ldap`` package from a Stork version
+              earlier than 2.7.0 is installed.
+:Solution 1:  Upgrade with ``apt`` instead, e.g., ``apt upgrade``,
+              ``apt install isc-stork-server``, or
+              ``apt install ./isc-stork-server_[VERSION]_[ARCH].deb`` for a
+              downloaded package.
+:Solution 2:  Install the server package and the transitional
+              ``isc-stork-server-hook-ldap`` package of the same version
+              together with ``dpkg -i --auto-deconfigure``.
+:Explanation: LDAP authentication is built into the Stork server as of
+              version 2.7.0, and the new server package breaks the old LDAP
+              hook package. ``apt`` resolves it by upgrading the hook package
+              to an empty transitional package, which can be safely removed
+              afterwards. ``dpkg -i`` does not resolve dependencies, so it
+              refuses to install the server alone.
+
+---------------
+
+:Issue:       Upgrading the Stork server from a local ``.apk`` file on an
+              Alpine-based system fails with the following error:
+
+              .. code-block:: text
+
+                ERROR: unable to select packages:
+                  isc-stork-server-[OLD VERSION]:
+                    breaks: world[isc-stork-server><Q1...=]
+
+:Description: The ``isc-stork-server-hook-ldap`` package from a Stork version
+              earlier than 2.7.0 was installed from a local ``.apk`` file.
+:Solution:    Uninstall the hook package before upgrading the server:
+              ``apk del isc-stork-server-hook-ldap``, then
+              ``apk add ./isc-stork-server-[VERSION].apk``.
+:Explanation: LDAP authentication is built into the Stork server as of
+              version 2.7.0, and the new server package replaces the old LDAP
+              hook package. apk never removes a package that was explicitly
+              installed from a local file, so it cannot select the new server
+              version.
+
+---------------
+
+:Issue:       ``apk upgrade`` on an Alpine-based system reports no error, but
+              the Stork server remains at a version earlier than 2.7.0.
+:Description: The ``isc-stork-server-hook-ldap`` package was installed from a
+              local ``.apk`` file, and a newer Stork server is available in
+              the repository.
+:Solution:    Uninstall the hook package and upgrade again:
+              ``apk del isc-stork-server-hook-ldap``, then ``apk upgrade``. If
+              the server package was also installed from a local file,
+              install the new server package from a file, too:
+              ``apk add ./isc-stork-server-[VERSION].apk``.
+:Explanation: The new server package replaces the old LDAP hook package, but
+              apk never removes a package that was explicitly installed from a
+              local file. ``apk upgrade`` then keeps the old server version
+              without reporting an error.
+
 High Virtual Memory Usage
 =========================
 
