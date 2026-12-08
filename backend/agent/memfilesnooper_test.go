@@ -531,6 +531,65 @@ func TestRowSourceProducesRowsFromLFCFileOnStartup(t *testing.T) {
 	require.Equal(t, expectedRow1, actualLFC[1])
 }
 
+// Verify that [RowSource] handles lease files which contain real data in the
+// User Context column (stork#2734).
+func TestRowSourceHandlesKeaUserContext(t *testing.T) {
+	// Arrange
+	infile := "testdata/userdata-leases6.csv"
+	expected0 := []string{
+		"address",
+		"duid",
+		"valid_lifetime",
+		"expire",
+		"subnet_id",
+		"pref_lifetime",
+		"lease_type",
+		"iaid",
+		"prefix_len",
+		"fqdn_fwd",
+		"fqdn_rev",
+		"hostname",
+		"hwaddr",
+		"state",
+		"user_context",
+		"hwtype",
+		"hwaddr_source",
+		"pool_id",
+	}
+	expected1 := []string{
+		"2001:db8:1:0:1::",
+		"00:01:00:01:32:60:c2:e1:00:0c:01:02:03:04",
+		"7200",
+		"1791894145",
+		"1",
+		"4500",
+		"0",
+		"1",
+		"128",
+		"0",
+		"0",
+		"",
+		"00:0c:01:02:03:04",
+		"0",
+		"{ \"ISC\": { \"client-classes\": [ \"ALL\"&#x2c \"all\"&#x2c \"UNKNOWN\" ] } }",
+		"1",
+		"2",
+		"0",
+	}
+	rowsource, err := NewRowSource(infile)
+	require.NoError(t, err)
+
+	// Act
+	channel, _ := rowsource.Start()
+	defer rowsource.Stop()
+	actual, err := readChanToLimit(channel, 2)
+	// Assert
+
+	require.NoError(t, err, "Got error while reading channel")
+	require.Equal(t, expected0, actual[0])
+	require.Equal(t, expected1, actual[1])
+}
+
 // Confirm that ParseRowAsLease4 handles the various kinds of rows as expected.
 func TestParseRowAsLease4(t *testing.T) {
 	// Arrange
@@ -595,6 +654,41 @@ func TestParseRowAsLease4(t *testing.T) {
 				LocalSubnetID: 123,
 				State:         0,
 				UserContext:   map[string]any{"potato": "mashed"},
+			},
+			"",
+		},
+		// This is how Kea formats the user context in real lease files.
+		{
+			"Valid IPv4 data with &#x2c instead of commas in the user context, which it should parse.",
+			[]string{
+				"192.110.111.2",
+				"03:00:00:00:00:00",
+				"",
+				"3600",
+				"1761257849",
+				"123",
+				"0",
+				"0",
+				"",
+				"0",
+				"{ \"ISC\": { \"client-classes\": [ \"ALL\"&#x2c \"all\"&#x2c \"UNKNOWN\" ] } }",
+				"0",
+			},
+			0,
+			&keadata.Lease{
+				Family:        storkutil.IPv4,
+				IPAddress:     "192.110.111.2",
+				HWAddress:     "03:00:00:00:00:00",
+				ClientID:      keadata.NewColonSepHexStrZero(),
+				CLTT:          1761254249,
+				ValidLifetime: 3600,
+				LocalSubnetID: 123,
+				State:         0,
+				UserContext: map[string]any{
+					"ISC": map[string]any{
+						"client-classes": []any{"ALL", "all", "UNKNOWN"},
+					},
+				},
 			},
 			"",
 		},
@@ -753,6 +847,8 @@ func TestParseRowAsLease4(t *testing.T) {
 			// Assert
 			if tc.expectedErr != "" {
 				require.ErrorContains(t, err, tc.expectedErr)
+			} else {
+				require.NoError(t, err)
 			}
 			require.Equal(t, tc.expected, actual)
 		})
@@ -865,6 +961,53 @@ func TestParseRowAsLease6(t *testing.T) {
 				HWType:            &hwtype,
 				HWAddressSource:   "DOCSIS CMTS",
 				UserContext:       map[string]any{"potato": "fried"},
+			},
+			"",
+		},
+		// This is how Kea formats the user context in real lease files.
+		{
+			"Valid IPv6 data with &#x2c instead of commas in the user context, which it should parse",
+			[]string{
+				"51a4:14ec:1::",
+				"01:00:00:00:00:00",
+				"3600",
+				"1761672649",
+				"123",
+				"2250",
+				"0",
+				"1",
+				"128",
+				"0",
+				"0",
+				"",
+				exampleHWAddr,
+				"2",
+				"{ \"ISC\": { \"client-classes\": [ \"ALL\"&#x2c \"all\"&#x2c \"UNKNOWN\" ] } }",
+				"7",
+				"DOCSIS CMTS",
+				"0",
+			},
+			0,
+			&keadata.Lease{
+				Type:              "0",
+				Family:            storkutil.IPv6,
+				IPAddress:         "51a4:14ec:1::",
+				DUID:              keadata.NewColonSepHexStr(&exampleDUID),
+				HWAddress:         exampleHWAddr,
+				CLTT:              1761669049,
+				ValidLifetime:     3600,
+				LocalSubnetID:     123,
+				State:             2,
+				PrefixLength:      128,
+				IAID:              1,
+				PreferredLifetime: 2250,
+				HWType:            &hwtype,
+				HWAddressSource:   "DOCSIS CMTS",
+				UserContext: map[string]any{
+					"ISC": map[string]any{
+						"client-classes": []any{"ALL", "all", "UNKNOWN"},
+					},
+				},
 			},
 			"",
 		},
@@ -1059,6 +1202,8 @@ func TestParseRowAsLease6(t *testing.T) {
 			// Assert
 			if tc.expectedErr != "" {
 				require.ErrorContains(t, err, tc.expectedErr)
+			} else {
+				require.NoError(t, err)
 			}
 			require.Equal(t, tc.expected, actual)
 		})

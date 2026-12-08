@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -69,6 +70,9 @@ const LeaseUpdateCountLimit = 100_000
 // about it. (Warning every time LFC runs is noisy for no reason.)
 var ErrHeaders = errors.New("cannot parse column headers as a lease structure")
 
+// A regular expression which matches Kea's CSV file escape sequences.
+var keaCSVEscapeRegex = regexp.MustCompile(`&#x[0-9a-f][0-9a-f]`)
+
 // How does this module work?
 // Users of this module are expected to create a RowSource, then feed its output one-at-a-time into ParseRowAsLease4 or ParseRowAsLease6.
 // This creates a pipeline of goroutines connected with channels which looks like this:
@@ -85,6 +89,36 @@ func checkUint32(input string, fieldName string) (uint32, error) {
 		return 0, errors.Wrapf(err, "%s is not a valid uint32: %s", fieldName, input)
 	}
 	return uint32(input64), nil
+}
+
+// Reverse the XML-like escaping done to certain CSV lease file fields.
+//
+// Kea applies a peculiar kind of escaping to some of the fields in the lease
+// CSV file in order to avoid making an invalid CSV file. Instead of following
+// conventional and widely supported CSV quoting rules, comma characters are
+// converted to a thing that looks like an XML numeric (hexadecimal) character
+// reference, but without the trailing semicolon. The decoder here mimics the
+// decoder in Kea, so if Kea starts escaping some other characters in the
+// future, this function should be able to stay the same.
+func unescapeKeaCSVField(field string) string {
+	return keaCSVEscapeRegex.ReplaceAllStringFunc(field, func(escSeq string) string {
+		// Kea performs this transformation using the escapeCharacters function
+		// (src/lib/util/csv_file.cc:455,
+		// (https://gitlab.isc.org/isc-projects/kea/-/blob/cb234dc5eb609c421ae954fc5efeabbf71177954/src/lib/util/csv_file.cc#L455),
+		// which is called in append (src/lib/dhcpsrv/csv_lease_file4.cc:71):
+		// https://gitlab.isc.org/isc-projects/kea/-/blob/cb234dc5eb609c421ae954fc5efeabbf71177954/src/lib/dhcpsrv/csv_lease_file4.cc#L71
+		// and append (src/lib/dhcpsrv/csv_lease_file6.cc:73):
+		// https://gitlab.isc.org/isc-projects/kea/-/blob/cb234dc5eb609c421ae954fc5efeabbf71177954/src/lib/dhcpsrv/csv_lease_file6.cc#L73
+		// so the escapes are applied unilaterally to the entire field. It is not
+		// necessary to (for example) modify the JSON parser to expect `&#x2c`
+		// instead of `,`.
+		charCodeStr := strings.TrimPrefix(escSeq, "&#x")
+		charCode, err := strconv.ParseInt(charCodeStr, 16, 8)
+		if err != nil {
+			return escSeq
+		}
+		return string(rune(charCode))
+	})
 }
 
 // Create a new Lease4 from a CSV row, and the already-parsed values.
@@ -115,7 +149,10 @@ func newLease4(record []string, cltt uint64, lifetime uint32) (*keadata.Lease, e
 	// separate the model Lease type from the API lease type, which I
 	// already did in the opposite direction per code review request
 	// when developing this the first time.
-	userCtxStr := record[v4UserCtx]
+	//
+	// #2734: Kea escapes commas in the user context field; Stork must unescape
+	// them before handing the string to a JSON parser.
+	userCtxStr := unescapeKeaCSVField(record[v4UserCtx])
 	var userCtx map[string]any
 	if userCtxStr != "" {
 		err = json.Unmarshal([]byte(userCtxStr), &userCtx)
@@ -132,7 +169,8 @@ func newLease4(record []string, cltt uint64, lifetime uint32) (*keadata.Lease, e
 		subnet,
 		fqdnFwd,
 		fqdnRev,
-		record[v4Hostname],
+		// #2734: Kea calls the escaped write function for the hostname too.
+		unescapeKeaCSVField(record[v4Hostname]),
 		state,
 		userCtx,
 	)
@@ -187,7 +225,9 @@ func newLease6(record []string, cltt uint64, lifetime uint32) (*keadata.Lease, e
 		}
 		hwtype = &hwtypeUint
 	}
-	userCtxStr := record[v6UserCtx]
+	// #2734: Kea escapes commas in the user context field; Stork must unescape
+	// them before handing the string to a JSON parser.
+	userCtxStr := unescapeKeaCSVField(record[v6UserCtx])
 	var userCtx map[string]any
 	if userCtxStr != "" {
 		err = json.Unmarshal([]byte(userCtxStr), &userCtx)
@@ -208,7 +248,8 @@ func newLease6(record []string, cltt uint64, lifetime uint32) (*keadata.Lease, e
 		prefixLen,
 		fqdnFwd,
 		fqdnRev,
-		record[v6Hostname],
+		// #2734: Kea calls the escaped write function for the hostname too.
+		unescapeKeaCSVField(record[v6Hostname]),
 		record[v6HWAddr],
 		state,
 		userCtx,
@@ -282,6 +323,9 @@ func NewRowSource(path string) (RowSource, error) {
 		return nil, err
 	}
 	reader := csv.NewReader(memfile)
+	// #2734: Kea uses a custom encoding for putting JSON into the memfile (user
+	// context). It is incompatible with standard CSV quoting rules.
+	reader.LazyQuotes = true
 	rs := FSNotifyRowSource{
 		realPath,
 		lfcPath,
@@ -315,7 +359,7 @@ func (rs *FSNotifyRowSource) readToEOF() {
 		if slices.Equal(rs.lastSeen, record) {
 			log.Trace("readToEOF: skipping sending this row to channel because it's the same as the last seen row.")
 		} else {
-			log.Trace("readToEOF: sent row to channel")
+			log.WithField("row", record).Trace("readToEOF: sent row to channel")
 			rs.results <- record
 			rs.lastSeen = record
 		}

@@ -1,0 +1,2 @@
+address,duid,valid_lifetime,expire,subnet_id,pref_lifetime,lease_type,iaid,prefix_len,fqdn_fwd,fqdn_rev,hostname,hwaddr,state,user_context,hwtype,hwaddr_source,pool_id
+2001:db8:1:0:1::,00:01:00:01:32:60:c2:e1:00:0c:01:02:03:04,7200,1791894145,1,4500,0,1,128,0,0,,00:0c:01:02:03:04,0,{ "ISC": { "client-classes": [ "ALL"&#x2c "all"&#x2c "UNKNOWN" ] } },1,2,0
