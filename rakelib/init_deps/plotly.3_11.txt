@@ -4,9 +4,9 @@
 #
 #    pip-compile --output-file=rakelib/init_deps/plotly.3_11.txt --strip-extras rakelib/init_deps/plotly.in
 #
-narwhals==2.28.0
+narwhals==2.31.0
     # via plotly
-packaging==26.3
+packaging==26.4
     # via plotly
-plotly==7.1.0
+plotly==7.2.0
     # via -r rakelib/init_deps/plotly.in
