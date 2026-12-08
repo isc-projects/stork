@@ -82,12 +82,16 @@ var errChanClosed = errors.New("channel closed unexpectedly")
 func readChanToLimit(c chan []string, limit int) ([][]string, error) {
 	results := make([][]string, 0, limit)
 	for len(results) < limit {
-		row, ok := <-c
-		if !ok {
-			return results, errChanClosed
+		select {
+		case row, ok := <-c:
+			if !ok {
+				return results, errChanClosed
+			}
+			log.WithField("row", row).Trace("readChanToLimit: got row")
+			results = append(results, row)
+		case <-time.After(time.Second):
+			return results, errors.New("timed out")
 		}
-		log.WithField("row", row).Trace("readChanToLimit: got row")
-		results = append(results, row)
 	}
 	return results, nil
 }
@@ -255,16 +259,16 @@ func TestRowSourceFollowsAcrossFileSwap(t *testing.T) {
 			log.Trace("read from readCh")
 			parsedRows, collectErr1 := readChanToLimit(results, expectedRows1)
 			log.Trace("read chan to limit")
-			writeCh <- struct{}{}
-			log.Trace("sent to writeCh")
-
 			// Wait for the required delay.
 			time.Sleep(delay)
+
+			writeCh <- struct{}{}
+			log.Trace("sent to writeCh")
 
 			// Collect the after LFC rows from that channel.
 			startupLFCRows := <-afterLFCChan
 			afterLFCRows := <-afterLFCChan
-			log.Trace("stored from afterLFCRows")
+			log.WithField("afterLFCRows", afterLFCRows).Trace("stored from afterLFCRows")
 
 			// Wait for the second batch of rows to be read before allowing the hepler
 			// to exit
