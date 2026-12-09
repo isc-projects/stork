@@ -1,6 +1,6 @@
 module isc.org/stork
 
-go 1.26.11
+go 1.26.12
 
 // It disables the multipath TCP support in the Go runtime to prevent users
 // against CVE-2026-98432 - RCE attack via multipath TCP. See the #2787
