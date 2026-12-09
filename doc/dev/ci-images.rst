@@ -145,6 +145,12 @@ Changelog
 
 Below is the list of changes of CI images for particular tags.
 
+**Tag: 25**
+
+    - ``pkgs-alpine``:
+
+        Introduced in the #2864 ticket, used in the #2883 ticket. Upgrades the base image to Alpine 3.25, Golang to 1.26.12, NodeJS to 26.13, Python to 3.14.
+
 **Tag: 24**
 
     - ``pkgs-alpine``:
