@@ -664,6 +664,9 @@ any_system = true
 
 ### Define package versions
 # Golang-related
+# Minimal protoc version that builds API for Stork is 36.0 (due to usage of the
+# --golang_prefix flag).
+protoc_ver = '36.2'
 # TODO: In case of a new release, check if the false-positive detection in
 # the "isInternalRun" function in "backend/server/configreview/dispatcher.go"
 # is observed. If it isn't, remove the gosec suppression.
@@ -682,9 +685,11 @@ case OS
 when "macos"
     case ARCH
     when "amd64"
+        protoc_suffix = "osx-x86_64"
         golangcilint_suffix = "darwin-amd64"
         shellcheck_suffix = "darwin.x86_64"
     when "arm64"
+        protoc_suffix = "osx-aarch_64"
         golangcilint_suffix = "darwin-arm64"
         shellcheck_suffix = "darwin.aarch64"
         # Shellcheck has no binaries for Darwin ARM: https://github.com/koalaman/shellcheck/issues/2714
@@ -694,9 +699,11 @@ when "macos"
 when "linux"
     case ARCH
     when "amd64"
+        protoc_suffix = "linux-x86_64"
         golangcilint_suffix = "linux-amd64"
         shellcheck_suffix = "linux.x86_64"
     when "arm64"
+        protoc_suffix = "linux-aarch_64"
         golangcilint_suffix = "linux-arm64"
         shellcheck_suffix = "linux.aarch64"
     end
@@ -735,7 +742,7 @@ pythonpath = File.join(python_tools_dir, "lib")
 pip_cache_dir = File.join(python_tools_dir, "pip_cache")
 
 # Environment variables
-ENV["PATH"] = "#{tools_dir}:#{ENV["PATH"]}"
+ENV["PATH"] = "#{go_tools_dir}:#{tools_dir}:#{ENV["PATH"]}"
 ENV["PYTHONPATH"] = pythonpath
 ENV["VIRTUAL_ENV"] = python_tools_dir
 ENV["PIP_CACHE_DIR"] = pip_cache_dir
@@ -837,6 +844,19 @@ SYFT = require_manual_install_on("syft", any_system)
 report_version(SYFT, label: "Syft", version_flag: "version",
                     version_pattern: /Version:\s+(\d+\.\d+(?:\.\d+)?)/,
                     missing_message: "Syft not found; SBOM generation will be skipped")
+
+protoc = File.join(go_tools_dir, "protoc")
+file protoc => [WGET, UNZIP, go_tools_dir] do
+    Dir.chdir(go_tools_dir) do
+        fetch_file "https://github.com/protocolbuffers/protobuf/releases/download/v#{protoc_ver}/protoc-#{protoc_ver}-#{protoc_suffix}.zip", "protoc.zip"
+        sh UNZIP, "-o", "-j", "protoc.zip", "bin/protoc"
+        sh "rm", "protoc.zip"
+    end
+    sh protoc, "--version"
+    sh "touch", "-c", protoc
+end
+PROTOC = require_manual_install_on(protoc, freebsd_system, openbsd_system)
+add_version_guard(PROTOC, protoc_ver)
 
 golangcilint = File.join(go_tools_dir, "golangci-lint")
 file golangcilint => [WGET, GO, TAR, go_tools_dir] do

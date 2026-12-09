@@ -98,7 +98,7 @@ stages:
 
 # template with alpine image
 .image_alpine: &image_alpine
-  image: registry.gitlab.isc.org/isc-projects/stork/pkgs-alpine:25
+  image: registry.gitlab.isc.org/isc-projects/stork/pkgs-alpine:24
   variables:
     # CGO is disabled by default in official images from Go 1.23.
     CGO_ENABLED: 1
@@ -121,6 +121,7 @@ stages:
   paths:
     - tools/golang
     - .go
+    - /root/.cache/go-build
   policy: $CACHE_POLICY
 
 .utils_cache_paths: &utils_cache_paths
@@ -346,6 +347,7 @@ stages:
   script:
     - rake prepare:dist
     - rake prepare:deps
+    - rake prepare:go_tools
 
 # job template for rebuilding cache for redhat image
 .cache_job_template_redhat: &cache_job_template_redhat

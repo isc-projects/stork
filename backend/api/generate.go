@@ -11,4 +11,4 @@ package api
 // containing the protobuf files and a buf.gen.yaml file, which specifies the
 // generation rules, including which plugins to use and their configurations.
 
-//go:generate go tool buf generate
+//go:generate protoc "--go_prefix=go tool" "--go-grpc_prefix=go tool" --proto_path=. --go_out=. --go-grpc_out=. agent.proto
