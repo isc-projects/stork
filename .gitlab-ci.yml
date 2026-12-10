@@ -1025,7 +1025,7 @@ system_test:
     # 2.For MR pipelines fallback to CI_MERGE_REQUEST_TARGET_BRANCH_NAME which should be equal to
     #   "master" or "stork_vX_Y"
     - |
-      repo="https://gitlab.isc.org/${CI_PROJECT_NAMESPACE}/stork-tests.git"
+      repo="https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.isc.org/${CI_PROJECT_NAMESPACE}/stork-tests.git"
       ref=""
       for candidate in "${CI_COMMIT_REF_NAME}" "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"; do
         if test -n "${candidate}" &&
