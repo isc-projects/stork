@@ -361,6 +361,46 @@ describe('ConfigCheckerPreferencePickerComponent', () => {
         ])
     })
 
+    it('should emit an event when the cancel button is clicked in minimal mode', () => {
+        const cancelledSpy = jasmine.createSpy('pickerCancelled')
+        component.pickerCancelled.subscribe(cancelledSpy)
+
+        fixture.componentRef.setInput('minimal', true)
+        component.loading.set(false)
+        fixture.componentRef.setInput('checkers', [
+            {
+                globallyEnabled: true,
+                name: 'foo',
+                selectors: [],
+                state: ConfigChecker.StateEnum.Inherit,
+                triggers: [],
+            },
+        ])
+        fixture.detectChanges()
+
+        const cancelButton = fixture.debugElement.query(By.css('p-button[label="Cancel"]'))
+        expect(cancelButton).not.toBeNull()
+        cancelButton.triggerEventHandler('onClick')
+
+        expect(cancelledSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('should not display the cancel button in full mode', () => {
+        component.loading.set(false)
+        fixture.componentRef.setInput('checkers', [
+            {
+                globallyEnabled: true,
+                name: 'foo',
+                selectors: [],
+                state: ConfigChecker.StateEnum.Inherit,
+                triggers: [],
+            },
+        ])
+        fixture.detectChanges()
+
+        expect(fixture.debugElement.query(By.css('p-button[label="Cancel"]'))).toBeNull()
+    })
+
     it('should handle the reset button', () => {
         fixture.componentRef.setInput('checkers', [
             {

@@ -46,6 +46,11 @@ export class ConfigCheckerPreferencePickerComponent {
     changePreferences = output<ConfigCheckerPreference[]>()
 
     /**
+     * Output emitting when the picker's Cancel button is clicked.
+     */
+    pickerCancelled = output<void>()
+
+    /**
      * Use tri-state checkboxes to specify the checker state
      */
     allowInheritState = input<boolean>(false)
