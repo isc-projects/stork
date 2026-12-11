@@ -63,5 +63,5 @@ export class ParameterViewComponent {
      * Used only when {@link isParameterBasicType} is true; the cast mirrors
      * {@link parameterAsRecord} / {@link parameterAsArray} for the other branches.
      */
-    parameterAsAny = computed(() => this.parameter() as string | number | boolean | null)
+    parameterAsBasic = computed(() => this.parameter() as string | number | boolean | null)
 }

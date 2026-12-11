@@ -15,11 +15,29 @@ import { PositivePipe } from '../pipes/positive.pipe'
  * together, and utilization may be back-filled from them.
  */
 interface NetworkData {
+    /**
+     * Total number of leases fetched from the statistics.
+     */
     total: bigint | null
+    /**
+     * Number of assigned leases fetched from the statistics.
+     */
     assigned: bigint | null
+    /**
+     * Number of declined leases fetched from the statistics.
+     */
     declined: bigint | null
+    /**
+     * Address or delegated prefix utilization fetched from the statistics.
+     */
     utilization: number | null
+    /**
+     * Specifies which type of a chart is currently displayed.
+     */
     chartCase: 'valid' | 'utilization' | 'invalid' | null
+    /**
+     * Pie chart data initialized during the component initialization.
+     */
     data: { labels: string[]; datasets: any[] } | null
 }
 
