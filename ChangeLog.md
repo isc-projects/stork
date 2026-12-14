@@ -1,3 +1,10 @@
+Stork 2.4.4 released on 2026-12-16.
+
+* 631 [build] piotrek
+
+    Updated Go to 1.26.12 and dependencies for backend.
+    (Gitlab #2883)
+
 Stork 2.4.3 released on 2026-12-09.
 
 * 630 [sec] slawek
