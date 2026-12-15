@@ -80,8 +80,7 @@ export class JsonTreeComponent {
      * When recursion level is equal to @maxRecursionLevel then nested components
      * aren't rendered. User can force rendering next nested nodes -- via
      * onClickResetRecursionLevel() below, which is why this is a model()
-     * rather than a plain input(): it's a genuine self-write, the same
-     * category as ConfigCheckerPreferencePickerComponent's `loading`.
+     * rather than a plain input().
      */
     recursionLevel = model<number>(0)
 
@@ -152,8 +151,7 @@ export class JsonTreeComponent {
      *
      * A signal(), not a plain field: mutated asynchronously from the
      * setTimeout() in onEnterJumpToPage() below, so it needs a genuine
-     * writable signal for template reads to see the update -- same
-     * category as AccessPointKeyComponent's `key`.
+     * writable signal for template reads to see the update.
      */
     childStart = signal(0)
 
@@ -165,10 +163,6 @@ export class JsonTreeComponent {
      * The default value of 60 seems sufficient to show most of the nodes
      * in Stork without pagination. The Kea configuration may have up to 55
      * top-level properties now (it may change in the future).
-     *
-     * No longer needs a getter/setter split now that it isn't backing an
-     * @Input(): it never changes after construction, so a plain readonly
-     * field is enough.
      */
     readonly childStep = 60
 

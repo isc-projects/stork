@@ -61,10 +61,6 @@ export class ConfigMigrationTableComponent {
 
     /**
      * Flag keeping track of whether table data is loading.
-     *
-     * A signal(), not a plain field: mutated from loadData()'s
-     * .then()/.catch()/.finally() callbacks below, i.e. async-mutated
-     * local state rather than something driven by a template event.
      */
     dataLoading = signal(false)
 
