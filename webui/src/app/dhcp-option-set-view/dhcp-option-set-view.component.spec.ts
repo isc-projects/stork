@@ -111,71 +111,70 @@ describe('DhcpOptionSetViewComponent', () => {
         ]
         fixture.componentRef.setInput('options', options)
         fixture.componentRef.setInput('levels', ['subnet'])
-        component.ngOnInit()
         fixture.detectChanges()
 
-        expect(component.optionNodes[0].length).toBe(3)
+        expect(component.optionNodes()[0].length).toBe(3)
 
         // Option 1024.
-        expect((component.optionNodes[0][0] as TreeNode<OptionNode>).data.alwaysSend).toBeTrue()
-        expect((component.optionNodes[0][0] as TreeNode<OptionNode>).data.code).toBe(1024)
+        expect((component.optionNodes()[0][0] as TreeNode<OptionNode>).data.alwaysSend).toBeTrue()
+        expect((component.optionNodes()[0][0] as TreeNode<OptionNode>).data.code).toBe(1024)
 
         // Option 1024 fields.
-        expect(component.optionNodes[0][0].children.length).toBe(4)
-        expect(component.optionNodes[0][0].children[0].type).toBe('field')
-        expect(component.optionNodes[0][0].children[0].expanded).toBeTrue()
-        expect((component.optionNodes[0][0].children[0] as TreeNode<OptionFieldNode>).data.fieldType).toBe('uint32')
-        expect((component.optionNodes[0][0].children[0] as TreeNode<OptionFieldNode>).data.value).toBe('111')
-        expect(component.optionNodes[0][0].children[1].type).toBe('field')
-        expect(component.optionNodes[0][0].children[1].expanded).toBeTrue()
-        expect((component.optionNodes[0][0].children[1] as TreeNode<OptionFieldNode>).data.fieldType).toBe(
+        expect(component.optionNodes()[0][0].children.length).toBe(4)
+        expect(component.optionNodes()[0][0].children[0].type).toBe('field')
+        expect(component.optionNodes()[0][0].children[0].expanded).toBeTrue()
+        expect((component.optionNodes()[0][0].children[0] as TreeNode<OptionFieldNode>).data.fieldType).toBe('uint32')
+        expect((component.optionNodes()[0][0].children[0] as TreeNode<OptionFieldNode>).data.value).toBe('111')
+        expect(component.optionNodes()[0][0].children[1].type).toBe('field')
+        expect(component.optionNodes()[0][0].children[1].expanded).toBeTrue()
+        expect((component.optionNodes()[0][0].children[1] as TreeNode<OptionFieldNode>).data.fieldType).toBe(
             'ipv6-prefix'
         )
-        expect((component.optionNodes[0][0].children[1] as TreeNode<OptionFieldNode>).data.value).toBe('3000::/64')
+        expect((component.optionNodes()[0][0].children[1] as TreeNode<OptionFieldNode>).data.value).toBe('3000::/64')
 
         // Option 1024 suboptions.
-        expect((component.optionNodes[0][0].children[2] as TreeNode<OptionNode>).data.code).toBe(1025)
-        expect(component.optionNodes[0][0].children[2].children.length).toBe(0)
+        expect((component.optionNodes()[0][0].children[2] as TreeNode<OptionNode>).data.code).toBe(1025)
+        expect(component.optionNodes()[0][0].children[2].children.length).toBe(0)
 
         // Suboption 1026.
-        expect((component.optionNodes[0][0].children[3] as TreeNode<OptionNode>).data.code).toBe(1026)
+        expect((component.optionNodes()[0][0].children[3] as TreeNode<OptionNode>).data.code).toBe(1026)
 
         // Suboption 1026 fields.
-        expect(component.optionNodes[0][0].children[3].children.length).toBe(2)
-        expect((component.optionNodes[0][0].children[3].children[0] as TreeNode<OptionFieldNode>).data.fieldType).toBe(
-            'ipv6-address'
-        )
-        expect((component.optionNodes[0][0].children[3].children[0] as TreeNode<OptionFieldNode>).data.value).toBe(
+        expect(component.optionNodes()[0][0].children[3].children.length).toBe(2)
+        expect(
+            (component.optionNodes()[0][0].children[3].children[0] as TreeNode<OptionFieldNode>).data.fieldType
+        ).toBe('ipv6-address')
+        expect((component.optionNodes()[0][0].children[3].children[0] as TreeNode<OptionFieldNode>).data.value).toBe(
             '2001:db8:1::1'
         )
-        expect((component.optionNodes[0][0].children[3].children[1] as TreeNode<OptionFieldNode>).data.fieldType).toBe(
-            'ipv6-address'
-        )
-        expect((component.optionNodes[0][0].children[3].children[1] as TreeNode<OptionFieldNode>).data.value).toBe(
+        expect(
+            (component.optionNodes()[0][0].children[3].children[1] as TreeNode<OptionFieldNode>).data.fieldType
+        ).toBe('ipv6-address')
+        expect((component.optionNodes()[0][0].children[3].children[1] as TreeNode<OptionFieldNode>).data.value).toBe(
             '2001:db8:2::1'
         )
         // Option 1027.
-        expect((component.optionNodes[0][1] as TreeNode<OptionNode>).data.alwaysSend).toBeFalsy()
-        expect((component.optionNodes[0][1] as TreeNode<OptionNode>).data.code).toBe(1027)
-        expect(component.optionNodes[0][1].children.length).toBe(2)
-        expect(component.optionNodes[0][1].children[0].type).toBe('field')
-        expect(component.optionNodes[0][1].children[0].expanded).toBeTrue()
-        expect((component.optionNodes[0][1].children[0] as TreeNode<OptionFieldNode>).data.fieldType).toBe('bool')
-        expect((component.optionNodes[0][1].children[0] as TreeNode<OptionFieldNode>).data.value).toBe('true')
-        expect(component.optionNodes[0][1].children[1].type).toBe('client-classes')
-        expect(component.optionNodes[0][1].children[1].expanded).toBeTrue()
+        expect((component.optionNodes()[0][1] as TreeNode<OptionNode>).data.alwaysSend).toBeFalsy()
+        expect((component.optionNodes()[0][1] as TreeNode<OptionNode>).data.code).toBe(1027)
+        expect(component.optionNodes()[0][1].children.length).toBe(2)
+        expect(component.optionNodes()[0][1].children[0].type).toBe('field')
+        expect(component.optionNodes()[0][1].children[0].expanded).toBeTrue()
+        expect((component.optionNodes()[0][1].children[0] as TreeNode<OptionFieldNode>).data.fieldType).toBe('bool')
+        expect((component.optionNodes()[0][1].children[0] as TreeNode<OptionFieldNode>).data.value).toBe('true')
+        expect(component.optionNodes()[0][1].children[1].type).toBe('client-classes')
+        expect(component.optionNodes()[0][1].children[1].expanded).toBeTrue()
         expect(
-            (component.optionNodes[0][1].children[1] as TreeNode<OptionClientClassesNode>).data.clientClasses
+            (component.optionNodes()[0][1].children[1] as TreeNode<OptionClientClassesNode>).data.clientClasses
         ).toEqual(['access-point', 'router', 'DROP', 'custom'])
 
         // Option 1028.
-        expect((component.optionNodes[0][2] as TreeNode<OptionNode>).data.alwaysSend).toBeFalsy()
-        expect((component.optionNodes[0][2] as TreeNode<OptionNode>).data.neverSend).toBeTrue()
-        expect((component.optionNodes[0][2] as TreeNode<OptionNode>).data.code).toBe(1028)
-        expect(component.optionNodes[0][2].children.length).toBe(1)
+        expect((component.optionNodes()[0][2] as TreeNode<OptionNode>).data.alwaysSend).toBeFalsy()
+        expect((component.optionNodes()[0][2] as TreeNode<OptionNode>).data.neverSend).toBeTrue()
+        expect((component.optionNodes()[0][2] as TreeNode<OptionNode>).data.code).toBe(1028)
+        expect(component.optionNodes()[0][2].children.length).toBe(1)
 
         // Suboption 1029.
-        const option1029 = component.optionNodes[0][2].children[0] as TreeNode<OptionNode>
+        const option1029 = component.optionNodes()[0][2].children[0] as TreeNode<OptionNode>
         expect(option1029.data.code).toBe(1029)
         expect(option1029.children.length).toBe(2)
 
@@ -223,7 +222,6 @@ describe('DhcpOptionSetViewComponent', () => {
         ]
         fixture.componentRef.setInput('options', options)
         fixture.componentRef.setInput('levels', ['subnet'])
-        component.ngOnInit()
         fixture.detectChanges()
 
         let optionSet = fixture.debugElement.query(By.css('p-tree'))
@@ -247,7 +245,6 @@ describe('DhcpOptionSetViewComponent', () => {
         ]
         fixture.componentRef.setInput('options', options)
         fixture.componentRef.setInput('levels', ['subnet'])
-        component.ngOnInit()
         fixture.detectChanges()
 
         let optionSet = fixture.debugElement.query(By.css('p-tree'))
@@ -313,39 +310,68 @@ describe('DhcpOptionSetViewComponent', () => {
         ]
         fixture.componentRef.setInput('options', options)
         fixture.componentRef.setInput('levels', ['subnet', 'global'])
-        component.ngOnInit()
         fixture.detectChanges()
 
         // Initially, all options should be visible.
-        expect(component.currentLevelOnlyMode).toBeFalse()
-        expect(component.displayedOptionNodes.length).toBe(4)
+        expect(component.currentLevelOnlyMode()).toBeFalse()
+        expect(component.displayedOptionNodes().length).toBe(4)
 
-        expect((component.displayedOptionNodes[0] as TreeNode<OptionNode>).data.code).toBe(1024)
-        expect((component.displayedOptionNodes[1] as TreeNode<OptionNode>).data.code).toBe(1027)
-        expect((component.displayedOptionNodes[2] as TreeNode<OptionNode>).data.code).toBe(1028)
-        expect((component.displayedOptionNodes[3] as TreeNode<OptionNode>).data.code).toBe(1030)
+        expect((component.displayedOptionNodes()[0] as TreeNode<OptionNode>).data.code).toBe(1024)
+        expect((component.displayedOptionNodes()[1] as TreeNode<OptionNode>).data.code).toBe(1027)
+        expect((component.displayedOptionNodes()[2] as TreeNode<OptionNode>).data.code).toBe(1028)
+        expect((component.displayedOptionNodes()[3] as TreeNode<OptionNode>).data.code).toBe(1030)
 
         // Make sure that subnet-level option 1027 has been taken, rather than global.
-        expect(component.displayedOptionNodes[1].children.length).toBe(1)
-        expect(component.displayedOptionNodes[1].children[0].type).toBe('field')
-        expect((component.displayedOptionNodes[1].children[0] as TreeNode<OptionFieldNode>).data.value).toBe('true')
+        expect(component.displayedOptionNodes()[1].children.length).toBe(1)
+        expect(component.displayedOptionNodes()[1].children[0].type).toBe('field')
+        expect((component.displayedOptionNodes()[1].children[0] as TreeNode<OptionFieldNode>).data.value).toBe('true')
 
         // Toggle displaying all options to subnet-level options only.
-        component.currentLevelOnlyMode = true
-        component.onCombinedChange()
+        component.currentLevelOnlyMode.set(true)
 
         // Now, we should have 3 options only.
-        expect(component.displayedOptionNodes.length).toBe(3)
+        expect(component.displayedOptionNodes().length).toBe(3)
 
-        expect((component.displayedOptionNodes[0] as TreeNode<OptionNode>).data.code).toBe(1024)
-        expect((component.displayedOptionNodes[1] as TreeNode<OptionNode>).data.code).toBe(1027)
-        expect((component.displayedOptionNodes[2] as TreeNode<OptionNode>).data.code).toBe(1028)
+        expect((component.displayedOptionNodes()[0] as TreeNode<OptionNode>).data.code).toBe(1024)
+        expect((component.displayedOptionNodes()[1] as TreeNode<OptionNode>).data.code).toBe(1027)
+        expect((component.displayedOptionNodes()[2] as TreeNode<OptionNode>).data.code).toBe(1028)
 
         // Toggle again and we should be back to 4 options.
-        component.currentLevelOnlyMode = false
-        component.onCombinedChange()
+        component.currentLevelOnlyMode.set(false)
 
-        expect(component.displayedOptionNodes.length).toBe(4)
+        expect(component.displayedOptionNodes().length).toBe(4)
+    })
+
+    it('should recompute the option nodes when the inputs change', () => {
+        fixture.componentRef.setInput('options', [[{ code: 1024, universe: 6 }]])
+        fixture.componentRef.setInput('levels', ['subnet'])
+        fixture.detectChanges()
+
+        expect(component.optionNodes().length).toBe(1)
+        expect(component.displayedOptionNodes().length).toBe(1)
+        expect((component.displayedOptionNodes()[0] as TreeNode<OptionNode>).data.code).toBe(1024)
+        expect(fixture.debugElement.query(By.css('p-checkbox'))).toBeFalsy()
+
+        // Replace the inputs after initialization. The displayed options
+        // must follow.
+        fixture.componentRef.setInput('options', [
+            [
+                { code: 1025, universe: 6 },
+                { code: 1026, universe: 6 },
+            ],
+            [{ code: 1027, universe: 6 }],
+        ])
+        fixture.componentRef.setInput('levels', ['subnet', 'global'])
+        fixture.detectChanges()
+
+        expect(component.optionNodes().length).toBe(2)
+        expect(component.displayedOptionNodes().length).toBe(3)
+        expect((component.displayedOptionNodes()[0] as TreeNode<OptionNode>).data.code).toBe(1025)
+        expect((component.displayedOptionNodes()[1] as TreeNode<OptionNode>).data.code).toBe(1026)
+        expect((component.displayedOptionNodes()[2] as TreeNode<OptionNode>).data.code).toBe(1027)
+        expect((component.displayedOptionNodes()[2] as TreeNode<OptionNode>).data.level).toBe('global')
+        expect(fixture.debugElement.query(By.css('p-checkbox'))).toBeTruthy()
+        expect(fixture.debugElement.query(By.css('p-tree')).nativeElement.innerText).toContain('Option 1027')
     })
 
     it('should not show the toggle button for a single inheritance level', () => {
@@ -359,7 +385,6 @@ describe('DhcpOptionSetViewComponent', () => {
         ]
         fixture.componentRef.setInput('options', options)
         fixture.componentRef.setInput('levels', ['host'])
-        component.ngOnInit()
         fixture.detectChanges()
 
         expect(fixture.debugElement.query(By.css('p-checkbox'))).toBeFalsy()
@@ -382,7 +407,6 @@ describe('DhcpOptionSetViewComponent', () => {
         ]
         fixture.componentRef.setInput('options', options)
         fixture.componentRef.setInput('levels', ['subnet', 'global'])
-        component.ngOnInit()
         fixture.detectChanges()
 
         expect(fixture.debugElement.query(By.css('p-checkbox'))).toBeTruthy()

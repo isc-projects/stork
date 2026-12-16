@@ -1,4 +1,4 @@
-<p-tree [value]="displayedOptionNodes" emptyMessage="No options configured.">
+<p-tree [value]="displayedOptionNodes()" emptyMessage="No options configured.">
     <ng-template let-node pTemplate="option">
         <div class="flex align-items-center p-1">
             <i class="tree-icon fa fa-cog"></i>
@@ -20,7 +20,7 @@
                     <p-tag>empty option</p-tag>
                 </div>
             }
-            @if (!currentLevelOnlyMode && optionNodes.length >= 2 && node.data.level.length > 0) {
+            @if (!currentLevelOnlyMode() && optionNodes().length >= 2 && node.data.level.length > 0) {
                 <div class="ml-2">
                     <p-tag [severity]="getLevelTagSeverity(node)">{{ node.data.level }}</p-tag>
                 </div>
@@ -94,16 +94,10 @@
         </div>
     </ng-template>
 </p-tree>
-@if (optionNodes.length >= 2 && combinedOptionNodes.length > 0) {
+@if (optionNodes().length >= 2 && combinedOptionNodes().length > 0) {
     <p-divider type="dashed"></p-divider>
     <div class="flex align-items-center">
-        <p-checkbox
-            [(ngModel)]="currentLevelOnlyMode"
-            [binary]="true"
-            inputId="binary"
-            styleClass="ml-2"
-            (onChange)="onCombinedChange()"
-        ></p-checkbox>
+        <p-checkbox [(ngModel)]="currentLevelOnlyMode" [binary]="true" inputId="binary" styleClass="ml-2"></p-checkbox>
         <span class="ml-2">Show only {{ levels()[0] }} options .</span>
     </div>
 }

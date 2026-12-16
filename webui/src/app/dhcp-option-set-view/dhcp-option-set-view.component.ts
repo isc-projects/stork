@@ -1,4 +1,4 @@
-import { Component, input, OnInit, inject } from '@angular/core'
+import { Component, computed, input, inject, signal } from '@angular/core'
 import { TreeNode, PrimeTemplate } from '@openng/optimus-ui/api'
 import { DHCPOption } from '../backend/model/dHCPOption'
 import { DhcpOptionsService } from '../dhcp-options.service'
@@ -86,7 +86,7 @@ export interface OptionClientClassesNode {
         DhcpClientClassSetViewComponent,
     ],
 })
-export class DhcpOptionSetViewComponent implements OnInit {
+export class DhcpOptionSetViewComponent {
     optionsService = inject(DhcpOptionsService)
 
     /**
@@ -117,8 +117,17 @@ export class DhcpOptionSetViewComponent implements OnInit {
      * displayed as a tree.
      *
      * The array holds the options specified at each configuration level.
+     * It is recomputed whenever the @link options or @link levels inputs change.
      */
-    optionNodes: Array<Array<TreeNode<OptionNode | OptionFieldNode | OptionClientClassesNode>>> = []
+    optionNodes = computed<Array<Array<TreeNode<OptionNode | OptionFieldNode | OptionClientClassesNode>>>>(() => {
+        const options = this.options()
+        const levels = this.levels()
+        const optionNodes: Array<Array<TreeNode<OptionNode | OptionFieldNode | OptionClientClassesNode>>> = []
+        for (let i = 0; i < options?.length; i++) {
+            optionNodes.push(this.convertOptionsToNodes(options[i], levels?.[i]))
+        }
+        return optionNodes
+    })
 
     /**
      * A flat collection of the converted options into the nodes that can be
@@ -128,47 +137,14 @@ export class DhcpOptionSetViewComponent implements OnInit {
      * tree. The options from the lower configuration levels take precedence over the
      * same options specified at the higher configuration levels.
      */
-    combinedOptionNodes: Array<TreeNode<OptionNode | OptionFieldNode | OptionClientClassesNode>> = []
-
-    /**
-     * A collection of currently displayed options.
-     *
-     * This collection points to one of the @link combinedOptionNodes or @link optionNodes,
-     * depending on the @link currentLevelOnlyMode state.
-     */
-    displayedOptionNodes: Array<TreeNode<OptionNode | OptionFieldNode | OptionClientClassesNode>> = []
-
-    /**
-     * A flag indicating whether all (combined) options should be displayed or the ones
-     * from the lowest inheritance level.
-     */
-    currentLevelOnlyMode: boolean = false
-
-    /**
-     * A component lifecycle hook executed when the component is initialized.
-     *
-     * It converts input DHCP options into the nodes tree that can be displayed.
-     *
-     * optionNodes/combinedOptionNodes/displayedOptionNodes stay plain fields
-     * rather than computed()s: this derivation only ever ran once, in
-     * ngOnInit(), in the original code too -- it was never reactive to
-     * options()/levels() changing after initialization. A computed() would
-     * make it properly reactive, which is a real behavior change beyond
-     * this migration's scope.
-     */
-    ngOnInit(): void {
-        const options = this.options()
-        const levels = this.levels()
-        for (let i = 0; i < options?.length; i++) {
-            this.optionNodes.push(this.convertOptionsToNodes(options[i], levels[i]))
-        }
-
-        for (let treeOptionNodes of this.optionNodes) {
+    combinedOptionNodes = computed<Array<TreeNode<OptionNode | OptionFieldNode | OptionClientClassesNode>>>(() => {
+        const combinedOptionNodes: Array<TreeNode<OptionNode | OptionFieldNode | OptionClientClassesNode>> = []
+        for (let treeOptionNodes of this.optionNodes()) {
             for (let treeOptionNode of treeOptionNodes)
                 if (treeOptionNode.type === 'option') {
                     const optionNode = treeOptionNode.data as OptionNode
                     if (
-                        this.combinedOptionNodes
+                        combinedOptionNodes
                             .map((n) => n.data as OptionNode)
                             // Check if there is another node with the same
                             // code but different level. We allow to have the
@@ -179,12 +155,27 @@ export class DhcpOptionSetViewComponent implements OnInit {
                     ) {
                         continue
                     }
-                    this.combinedOptionNodes.push(treeOptionNode)
+                    combinedOptionNodes.push(treeOptionNode)
                 }
         }
-        // Copy combinedOptionNodes to ensure change detection works properly.
-        this.displayedOptionNodes = [...this.combinedOptionNodes]
-    }
+        return combinedOptionNodes
+    })
+
+    /**
+     * A collection of currently displayed options.
+     *
+     * This collection points to one of the @link combinedOptionNodes or @link optionNodes,
+     * depending on the @link currentLevelOnlyMode state.
+     */
+    displayedOptionNodes = computed<Array<TreeNode<OptionNode | OptionFieldNode | OptionClientClassesNode>>>(() =>
+        this.currentLevelOnlyMode() ? (this.optionNodes()[0] ?? []) : this.combinedOptionNodes()
+    )
+
+    /**
+     * A flag indicating whether all (combined) options should be displayed or the ones
+     * from the lowest inheritance level.
+     */
+    currentLevelOnlyMode = signal<boolean>(false)
 
     /**
      * Converts specified DHCP options into the nodes tree.
@@ -317,16 +308,5 @@ export class DhcpOptionSetViewComponent implements OnInit {
             return 'danger'
         }
         return 'info'
-    }
-
-    /**
-     * An event handler invoked when clicking on a checkbox that toggles options
-     * display mode.
-     *
-     * When the checkbox is on, only the first-level options are displayed. Otherwise,
-     * all options are displayed including inheritance from all levels.
-     */
-    onCombinedChange() {
-        this.displayedOptionNodes = this.currentLevelOnlyMode ? this.optionNodes[0] : this.combinedOptionNodes
     }
 }
